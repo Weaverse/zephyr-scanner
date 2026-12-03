@@ -166,8 +166,9 @@ export function pathOf(url: string): string {
   }
 }
 
+/** An HTML document, allowing leading comments such as `<!-- BRAND -->`. */
 export function looksLikeHtml(body: string): boolean {
-  return /^\s*(?:<!doctype html|<html[\s>])/i.test(body);
+  return /^\s*(?:<!--[\s\S]*?-->\s*)*(?:<!doctype html|<html[\s>])/i.test(body);
 }
 
 /**

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blockOf, type Fetched } from "../src/util/http.js";
+import { blockOf, looksLikeHtml, type Fetched } from "../src/util/http.js";
 
 const response = (status: number, body = "", headers: Record<string, string> = {}): Fetched => {
   const h = new Headers(headers);
@@ -39,5 +39,13 @@ describe("blockOf", () => {
     ],
   ])("treats %s as the store's own answer", (_name, fetched) => {
     expect(blockOf(fetched)).toBeNull();
+  });
+});
+
+describe("looksLikeHtml", () => {
+  it("recognises HTML documents, including ones that start with a comment", () => {
+    expect(looksLikeHtml("<!--\nBRAND\n-->\n<!doctype html>\n<html>")).toBe(true);
+    expect(looksLikeHtml("  <html lang=\"en\">")).toBe(true);
+    expect(looksLikeHtml("# Agent Instructions\n\n<html> in prose")).toBe(false);
   });
 });
