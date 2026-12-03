@@ -197,6 +197,23 @@ describe("cart-permalink check", () => {
       expect(r.fixHint).toMatch(/counts once, under Shopify Catalog eligibility/);
     });
 
+    // /buy failing on its own keeps its penalty, even on a password-protected store.
+    it.each([
+      ["answers 404 and /cart works", { body: "Not found", status: 404 }, redirect("/checkouts/cn/abc123"), 60],
+      ["answers 404 and so does /cart", { body: "Not found", status: 404 }, { body: "Not found", status: 404 }, 0],
+      [
+        "redirects to an unrelated page",
+        redirect("https://checkout.example.com/collections/all", 303),
+        { body: "Not found", status: 404 },
+        0,
+      ],
+    ])("keeps the penalty when /buy %s", async (_, buy, cart, score) => {
+      const r = await runCheck(cartPermalinkCheck, behind(buy, cart, passwordHome));
+      expect(r.unscored).toBeUndefined();
+      expect(r.score).toBe(score);
+      expect(r.detail).not.toMatch(/couldn't be checked/);
+    });
+
     it("still fails when that store's homepage shows no password page", async () => {
       const r = await runCheck(
         cartPermalinkCheck,

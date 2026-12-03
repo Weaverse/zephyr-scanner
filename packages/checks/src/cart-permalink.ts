@@ -4,6 +4,7 @@ import {
   catalogPasswordHost,
   describeProbe,
   landsOnPassword,
+  leadsToPasswordPage,
   permalinkFor,
   probePermalink,
   storefrontPassword,
@@ -99,9 +100,11 @@ export const cartPermalinkCheck: Check = {
         evidence,
       };
     }
-    // Nor for the password page of the Shopify store at the endpoint: Shopify
-    // Catalog eligibility counts that password, once.
-    const passwordHost = ucpAttempt ? await catalogPasswordHost(ctx, endpoint) : null;
+    // Nor for the password page of the Shopify store at the endpoint, when
+    // /buy leads there: Shopify Catalog eligibility counts that password, once.
+    // Any other /buy failure keeps its penalty.
+    const counted = ucpAttempt ? await catalogPasswordHost(ctx, endpoint) : null;
+    const passwordHost = counted && ucpAttempt && leadsToPasswordPage(ucpAttempt.probe, counted) ? counted : null;
     if (winner && ucpAttempt && passwordHost) {
       return {
         passed: true,
@@ -146,8 +149,8 @@ export const cartPermalinkCheck: Check = {
     if (ucp.kind === "blocked") return blockedResult(ucp.block, evidence);
     const decisive = (ucpAttempt ?? attempts[0])!;
     if (decisive.probe.kind === "blocked") return blockedResult(decisive.probe.block, evidence);
-    // The endpoint's store shows a password page, which Shopify Catalog
-    // eligibility counts: the endpoint can't be judged here.
+    // /buy leads to the password page of the endpoint's store, which Shopify
+    // Catalog eligibility counts: the endpoint can't be judged here.
     if (passwordHost) {
       return unscoredResult(
         "password",

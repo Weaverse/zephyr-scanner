@@ -78,6 +78,17 @@ export function landsOnPassword(probe: PermalinkProbe): boolean {
   return path.endsWith("/password");
 }
 
+/**
+ * The permalink redirected to the homepage or the password page of the store at
+ * `host`, which is where a password-protected Shopify store sends /buy links.
+ * Any other answer (a 404, a redirect elsewhere) is the permalink's own failure.
+ */
+export function leadsToPasswordPage(probe: PermalinkProbe, host: string): boolean {
+  if (probe.kind !== "elsewhere") return false;
+  const target = new URL(probe.location);
+  return target.host === host && (target.pathname === "/" || landsOnPassword(probe));
+}
+
 /** What a store's homepage says about a storefront password. */
 export type PasswordState =
   | { state: "password" }
