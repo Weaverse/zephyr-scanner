@@ -24,8 +24,10 @@ export const mcpCardCheck: Check = {
     return probeJsonDocument(ctx, url, {
       name: "MCP server card",
       note: `Server cards sit at the MCP endpoint your UCP profile advertises (${endpoint}).`,
-      passwordHint:
-        "Remove the storefront password from the Shopify store behind your MCP endpoint so agents can reach it. The password counts once, under Shopify Catalog eligibility.",
+      password: {
+        hint: "Remove the storefront password from the Shopify store behind your MCP endpoint so agents can reach it. The password counts once, under Shopify Catalog eligibility.",
+        permalinkEndpoint: ucp.kind === "ok" ? ucp.profile.permalinkEndpoint : undefined,
+      },
     });
   },
 };

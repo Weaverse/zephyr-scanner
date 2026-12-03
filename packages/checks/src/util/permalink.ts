@@ -110,46 +110,23 @@ export async function storefrontPassword(ctx: Pick<CheckContext, "fetch">, origi
 }
 
 /**
- * Whether `target` belongs to the Shopify store behind the storefront: a
- * different host from the one scanned and from where its homepage ended up.
- * A storefront whose own homepage is the password page is scored as before,
- * so nothing counts as behind it.
+ * The host of the Shopify store behind the storefront when Shopify Catalog
+ * eligibility counts its storefront password: the store at the UCP profile's
+ * permalink endpoint, on another origin than the storefront, whose homepage is
+ * the password page. These are the same requests and conditions Catalog
+ * eligibility uses, so a check left out for this password is always counted
+ * there, once. Null otherwise: no endpoint, a password Catalog eligibility
+ * doesn't see, or a storefront homepage that is itself the password page or
+ * couldn't be read (those are scored as before).
  */
-async function behindStorefront(ctx: Pick<CheckContext, "origin" | "fetch">, target: URL): Promise<boolean> {
+export async function catalogPasswordHost(
+  ctx: Pick<CheckContext, "origin" | "fetch">,
+  endpoint: string | undefined,
+): Promise<string | null> {
+  if (!endpoint) return null;
   const home = await fetchHome(ctx);
-  if (passwordStateOf(home).state === "password") return false;
-  const storefrontHosts = [new URL(ctx.origin).host, new URL(home.finalUrl || ctx.origin).host];
-  return !storefrontHosts.includes(target.host);
-}
-
-/**
- * The host of a storefront password page on the Shopify store behind the
- * storefront, when a request ended there (`finalUrl` after redirects), or null.
- * A storefront password counts once, in Shopify Catalog eligibility, so checks
- * that only reach this page are left out of the score.
- */
-export async function passwordPageBehind(
-  ctx: Pick<CheckContext, "origin" | "fetch">,
-  finalUrl: string,
-): Promise<string | null> {
-  if (!isPasswordPage(finalUrl)) return null;
-  const target = new URL(finalUrl);
-  return (await behindStorefront(ctx, target)) ? target.host : null;
-}
-
-/**
- * The host of the Shopify store behind the storefront when a permalink ends on
- * its password page: the redirect goes to /password, or to another page of a
- * store whose homepage is the password page (a password-protected Shopify store
- * sends /buy links to its homepage). Null for any other outcome.
- */
-export async function permalinkPasswordHost(
-  ctx: Pick<CheckContext, "origin" | "fetch">,
-  probe: PermalinkProbe,
-): Promise<string | null> {
-  if (probe.kind !== "elsewhere") return null;
-  const target = new URL(probe.location);
-  if (!(await behindStorefront(ctx, target))) return null;
-  if (landsOnPassword(probe)) return target.host;
-  return (await storefrontPassword(ctx, target.origin)).state === "password" ? target.host : null;
+  if (blockOf(home) || passwordStateOf(home).state === "password") return null;
+  const shop = new URL(endpoint);
+  if (shop.origin === new URL(home.finalUrl || ctx.origin).origin) return null;
+  return (await storefrontPassword(ctx, shop.origin)).state === "password" ? shop.host : null;
 }

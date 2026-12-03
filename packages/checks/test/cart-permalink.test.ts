@@ -111,13 +111,12 @@ describe("cart-permalink check", () => {
   });
 
   describe("when the advertised /buy permalink doesn't hand off and /cart answers 404", () => {
-    const withBuy = (buy: RouteMap[string], extra: RouteMap = {}) =>
+    const withBuy = (buy: RouteMap[string]) =>
       ctxFor(
         liquidStore({
           "/.well-known/ucp": ucpProfile,
           "/buy/30674260066384:1": buy,
           "/cart/30674260066384:1": { body: "Not found", status: 404 },
-          ...extra,
         }),
       );
 
@@ -139,32 +138,69 @@ describe("cart-permalink check", () => {
       expect(r.score).toBe(0);
     });
 
-    it.each([
-      ["redirects to its password page", redirect("https://shop.example.com/password"), {}, "password"],
-      // A password-protected Shopify store sends /buy links to its homepage, which shows the password page.
-      [
-        "redirects to its homepage, which shows the password page",
-        redirect("https://shop.example.com/", 303),
-        { "https://shop.example.com/": redirect("https://shop.example.com/password") },
-        "",
-      ],
-    ])(
-      "is left out of the score when /buy on the Shopify store behind the storefront %s",
-      async (_, buy, shop, path) => {
-        const r = await runCheck(cartPermalinkCheck, withBuy(buy, shop));
-        expect(r.unscored).toBe("password");
-        expect(r.detail).toBe(
-          `Couldn't check: GET https://example.com/buy/30674260066384:1 redirected to https://shop.example.com/${path} instead of a cart or checkout, and shop.example.com shows a storefront password page. This check is left out of the score.`,
-        );
-        expect(r.fixHint).toMatch(/^Remove the storefront password .* The password counts once, under Shopify Catalog eligibility\.$/);
-        expect(r.evidence).toMatchObject({ passwordAt: "shop.example.com" });
-      },
-    );
+    // The endpoint is on the storefront's own domain, so Catalog eligibility
+    // doesn't see the store behind it: the password still costs points here.
+    it("fails with the password fix when /buy lands on a password page", async () => {
+      const r = await runCheck(cartPermalinkCheck, withBuy(redirect("https://shop.example.com/password")));
+      expect(r.unscored).toBeUndefined();
+      expect(r.passed).toBe(false);
+      expect(r.detail).toMatch(/password/);
+      expect(r.fixHint).toMatch(/password page/);
+    });
+  });
 
-    it("still fails when /buy redirects to the homepage of a store that shows no password page", async () => {
+  describe("when the Shopify store at the advertised /buy endpoint, on another host, shows a password page", () => {
+    // Catalog eligibility checks this store and counts its password, so the
+    // endpoint is left out here: the password counts once.
+    const hydrogenProfile = {
+      body: fixture("ucp-profile", "profile-hydrogen.json"),
+      headers: { "content-type": "application/json" },
+    };
+    const behind = (buy: RouteMap[string], cart: RouteMap[string], shopHome: RouteMap[string]) =>
+      ctxFor(
+        liquidStore({
+          "/.well-known/ucp": hydrogenProfile,
+          "https://checkout.example.com/buy/30674260066384:1": buy,
+          "https://checkout.example.com/": shopHome,
+          "/cart/30674260066384:1": cart,
+        }),
+      );
+    const passwordHome = redirect("https://checkout.example.com/password");
+
+    it.each([
+      // A password-protected Shopify store sends /buy links to its homepage.
+      ["redirects to the store's homepage", redirect("https://checkout.example.com/", 303), "https://checkout.example.com/"],
+      ["redirects to its password page", redirect("https://checkout.example.com/password"), "https://checkout.example.com/password"],
+    ])("is left out of the score when /buy %s", async (_, buy, location) => {
       const r = await runCheck(
         cartPermalinkCheck,
-        withBuy(redirect("https://shop.example.com/", 303), { "https://shop.example.com/": "<html>Shop</html>" }),
+        behind(buy, redirect("https://checkout.example.com/password"), passwordHome),
+      );
+      expect(r.unscored).toBe("password");
+      expect(r.detail).toBe(
+        `Couldn't check: GET https://checkout.example.com/buy/30674260066384:1 redirected to ${location} instead of a cart or checkout, and checkout.example.com shows a storefront password page. This check is left out of the score.`,
+      );
+      expect(r.fixHint).toMatch(/^Remove the storefront password .* The password counts once, under Shopify Catalog eligibility\.$/);
+      expect(r.evidence).toMatchObject({ passwordAt: "checkout.example.com" });
+    });
+
+    it("passes at 90 without blaming /buy when /cart hands off", async () => {
+      const r = await runCheck(
+        cartPermalinkCheck,
+        behind(redirect("https://checkout.example.com/", 303), redirect("/checkouts/cn/abc123"), passwordHome),
+      );
+      expect(r.passed).toBe(true);
+      expect(r.score).toBe(90);
+      expect(r.detail).toMatch(
+        /The UCP permalink https:\/\/checkout\.example\.com\/buy\/30674260066384:1 couldn't be checked, because checkout\.example\.com shows a storefront password page\.$/,
+      );
+      expect(r.fixHint).toMatch(/counts once, under Shopify Catalog eligibility/);
+    });
+
+    it("still fails when that store's homepage shows no password page", async () => {
+      const r = await runCheck(
+        cartPermalinkCheck,
+        behind(redirect("https://checkout.example.com/", 303), { body: "Not found", status: 404 }, "<html>Shop</html>"),
       );
       expect(r.unscored).toBeUndefined();
       expect(r.score).toBe(0);
@@ -219,25 +255,6 @@ describe("cart-permalink check", () => {
     expect(r.score).toBe(90);
     expect(r.detail).toMatch(/The UCP permalink https:\/\/example\.com\/buy\/30674260066384:1 couldn't be checked \(HTTP 429\)/);
     expect(r.fixHint).toBeUndefined();
-  });
-
-  it("passes at 90 without blaming /buy when it ends on the password page of the Shopify store behind the storefront", async () => {
-    const r = await runCheck(
-      cartPermalinkCheck,
-      ctxFor(
-        liquidStore({
-          "/.well-known/ucp": ucpProfile,
-          "/buy/30674260066384:1": redirect("https://shop.example.com/password"),
-          "/cart/30674260066384:1": redirect("/checkouts/cn/abc123"),
-        }),
-      ),
-    );
-    expect(r.passed).toBe(true);
-    expect(r.score).toBe(90);
-    expect(r.detail).toMatch(
-      /The UCP permalink https:\/\/example\.com\/buy\/30674260066384:1 couldn't be checked, because shop\.example\.com shows a storefront password page\.$/,
-    );
-    expect(r.fixHint).toMatch(/counts once, under Shopify Catalog eligibility/);
   });
 
   // A storefront whose own homepage is the password page is scored as before.

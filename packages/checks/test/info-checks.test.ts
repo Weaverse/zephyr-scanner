@@ -23,24 +23,40 @@ describe("emerging protocol checks (information only)", () => {
     expect(calls.some((c) => c.includes("/.well-known/mcp"))).toBe(false);
   });
 
-  it("say they couldn't check the MCP server card when it redirects to the password page of the Shopify store behind the storefront", async () => {
+  const hydrogenUcp = {
+    body: fixture("ucp-profile", "profile-hydrogen.json"),
+    headers: { "content-type": "application/json" },
+  };
+  const toPassword = (origin: string) => ({ body: "", status: 302, headers: { location: `${origin}/password` } });
+
+  it("say they couldn't check the MCP server card when it redirects to a password page that Catalog eligibility counts", async () => {
+    // The store at the profile's /buy endpoint (another host) shows a password page.
     const r = await runCheck(
       mcpCardCheck,
       ctxFor({
-        "/.well-known/ucp": ucp,
-        "https://example-store.myshopify.com/api/ucp/mcp/server-card": {
-          body: "",
-          status: 302,
-          headers: { location: "https://example-store.myshopify.com/password" },
-        },
-        "https://example-store.myshopify.com/password": "<html>Opening soon</html>",
+        "/.well-known/ucp": hydrogenUcp,
+        "https://checkout.example.com/": toPassword("https://checkout.example.com"),
+        "https://example-hydrogen.myshopify.com/api/ucp/mcp/server-card": toPassword("https://example-hydrogen.myshopify.com"),
       }),
     );
     expect(r.unscored).toBe("password");
     expect(r.detail).toBe(
-      "Couldn't check: https://example-store.myshopify.com/api/ucp/mcp/server-card redirected to the storefront password page of example-store.myshopify.com. This check is left out of the score.",
+      "Couldn't check: https://example-hydrogen.myshopify.com/api/ucp/mcp/server-card redirected to the storefront password page of example-hydrogen.myshopify.com. This check is left out of the score.",
     );
     expect(r.fixHint).toMatch(/The password counts once, under Shopify Catalog eligibility\.$/);
+  });
+
+  it("still report the MCP server card as not found behind a password page Catalog eligibility doesn't see", async () => {
+    // This profile's /buy endpoint is the storefront itself, so Catalog eligibility doesn't check the store.
+    const r = await runCheck(
+      mcpCardCheck,
+      ctxFor({
+        "/.well-known/ucp": ucp,
+        "https://example-store.myshopify.com/api/ucp/mcp/server-card": toPassword("https://example-store.myshopify.com"),
+      }),
+    );
+    expect(r.unscored).toBeUndefined();
+    expect(r.passed).toBe(false);
   });
 
   it("report an ACP discovery document as found", async () => {

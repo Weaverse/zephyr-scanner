@@ -130,7 +130,7 @@ A 429 also sends `Retry-After` with the same number of seconds. Browsers hide th
 }
 ```
 
-`unscored` is set when the scanner couldn't evaluate the check, so it says nothing about the store: the store answered HTTP 429 (or 503 with `Retry-After`), refused with 401/403 or a bot challenge page, the request failed or timed out, there was nothing to test with (for example no product variant), the signal only appears after the page's JavaScript runs (`runtime-only`), the request ended on the password page of the Shopify store behind the storefront (`password`; a storefront password counts once, in Shopify Catalog eligibility), or the check itself threw. Unscored results have `passed: false` and `score: 0` but are left out of every total. A 401/403 whose body is JSON is the store's own answer (for example Hydrogen's `{"error":"Shopify UCP profile unavailable"}`) and is judged normally.
+`unscored` is set when the scanner couldn't evaluate the check, so it says nothing about the store: the store answered HTTP 429 (or 503 with `Retry-After`), refused with 401/403 or a bot challenge page, the request failed or timed out, there was nothing to test with (for example no product variant), the signal only appears after the page's JavaScript runs (`runtime-only`), the Shopify store behind the storefront shows a password page that Shopify Catalog eligibility counts (`password`; a storefront password counts once, there), or the check itself threw. Unscored results have `passed: false` and `score: 0` but are left out of every total. A 401/403 whose body is JSON is the store's own answer (for example Hydrogen's `{"error":"Shopify UCP profile unavailable"}`) and is judged normally.
 
 ---
 

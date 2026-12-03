@@ -1,6 +1,6 @@
 import type { CheckContext, CheckOutcome } from "../types.js";
-import { blockOf, blockedResult, fetchText, unscoredResult } from "./http.js";
-import { passwordPageBehind } from "./permalink.js";
+import { blockOf, blockedResult, fetchText, isPasswordPage, unscoredResult } from "./http.js";
+import { catalogPasswordHost } from "./permalink.js";
 
 /** Result of an information-only check: never scored, shown as found or not. */
 export function infoResult(found: boolean, detail: string, evidence?: Record<string, unknown>): CheckOutcome {
@@ -13,25 +13,30 @@ function isJson(contentType: string): boolean {
 
 /**
  * Look for a JSON discovery document. Found means HTTP 200 with a JSON body
- * that parses to an object. With `passwordHint`, a request that ends on the
- * password page of the Shopify store behind the storefront is left out
- * ("Couldn't check") instead of reported as not found.
+ * that parses to an object. With `password`, a request that ends on a
+ * storefront password page is left out ("Couldn't check") instead of
+ * reported as not found, when Shopify Catalog eligibility counts the password
+ * of the store at `permalinkEndpoint` (see `catalogPasswordHost`).
  */
 export async function probeJsonDocument(
   ctx: Pick<CheckContext, "fetch" | "origin">,
   url: string,
-  describe: { name: string; note: string; passwordHint?: string },
+  describe: { name: string; note: string; password?: { hint: string; permalinkEndpoint?: string } },
 ): Promise<CheckOutcome> {
   const res = await fetchText(ctx, url);
   const block = blockOf(res);
   if (block) return blockedResult(block, { url });
-  const passwordHost = describe.passwordHint ? await passwordPageBehind(ctx, res.finalUrl) : null;
-  if (passwordHost) {
+  if (
+    describe.password &&
+    isPasswordPage(res.finalUrl) &&
+    (await catalogPasswordHost(ctx, describe.password.permalinkEndpoint))
+  ) {
+    const host = new URL(res.finalUrl).host;
     return unscoredResult(
       "password",
-      `Couldn't check: ${url} redirected to the storefront password page of ${passwordHost}. This check is left out of the score.`,
-      describe.passwordHint,
-      { url, status: res.status, passwordAt: passwordHost },
+      `Couldn't check: ${url} redirected to the storefront password page of ${host}. This check is left out of the score.`,
+      describe.password.hint,
+      { url, status: res.status, passwordAt: host },
     );
   }
   let found = false;

@@ -18,9 +18,10 @@ export type CheckSeverity = "critical" | "important" | "nice-to-have" | "info";
  * - `unreachable`: the request failed or timed out.
  * - `no-sample`: nothing to test with (for example no product variant).
  * - `runtime-only`: the signal only exists after the page's JavaScript runs.
- * - `password`: the request ended on the storefront password page of the
- *   Shopify store behind the storefront. The password counts once, in
- *   Shopify Catalog eligibility.
+ * - `password`: the Shopify store behind the storefront (at the UCP profile's
+ *   permalink endpoint, on another origin) shows a storefront password page.
+ *   Shopify Catalog eligibility counts that password, once; checks that only
+ *   reach that page are left out.
  * - `error`: the check itself threw.
  */
 export type UnscoredReason =

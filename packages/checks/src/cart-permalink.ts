@@ -1,10 +1,10 @@
 import type { Check } from "./types.js";
 import { blockedResult, unscoredResult } from "./util/http.js";
 import {
+  catalogPasswordHost,
   describeProbe,
   landsOnPassword,
   permalinkFor,
-  permalinkPasswordHost,
   probePermalink,
   storefrontPassword,
   type PermalinkProbe,
@@ -99,15 +99,15 @@ export const cartPermalinkCheck: Check = {
         evidence,
       };
     }
-    // Nor for the password page of the Shopify store behind the storefront:
-    // the password counts once, in Shopify Catalog eligibility.
-    const ucpPasswordHost = winner && ucpAttempt ? await permalinkPasswordHost(ctx, ucpAttempt.probe) : null;
-    if (winner && ucpAttempt && ucpPasswordHost) {
+    // Nor for the password page of the Shopify store at the endpoint: Shopify
+    // Catalog eligibility counts that password, once.
+    const passwordHost = ucpAttempt ? await catalogPasswordHost(ctx, endpoint) : null;
+    if (winner && ucpAttempt && passwordHost) {
       return {
         passed: true,
         score: 90,
-        detail: `GET ${winner.url} ${describeProbe(winner.probe)}. The UCP permalink ${ucpAttempt.url} couldn't be checked, because ${ucpPasswordHost} shows a storefront password page.`,
-        evidence: { ...evidence, passwordAt: ucpPasswordHost },
+        detail: `GET ${winner.url} ${describeProbe(winner.probe)}. The UCP permalink ${ucpAttempt.url} couldn't be checked, because ${passwordHost} shows a storefront password page.`,
+        evidence: { ...evidence, passwordAt: passwordHost },
         fixHint: PASSWORD_BEHIND_HINT,
       };
     }
@@ -146,9 +146,8 @@ export const cartPermalinkCheck: Check = {
     if (ucp.kind === "blocked") return blockedResult(ucp.block, evidence);
     const decisive = (ucpAttempt ?? attempts[0])!;
     if (decisive.probe.kind === "blocked") return blockedResult(decisive.probe.block, evidence);
-    // It ends on the password page of the Shopify store behind the storefront:
-    // the password counts once, in Shopify Catalog eligibility.
-    const passwordHost = await permalinkPasswordHost(ctx, decisive.probe);
+    // The endpoint's store shows a password page, which Shopify Catalog
+    // eligibility counts: the endpoint can't be judged here.
     if (passwordHost) {
       return unscoredResult(
         "password",

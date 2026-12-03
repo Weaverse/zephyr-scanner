@@ -2,11 +2,10 @@ import type { Check } from "./types.js";
 import { blockOf, blockedResult } from "./util/http.js";
 import { detectStack, fetchHome, STACK_LABELS, ucpLinkOf, type Stack } from "./util/home.js";
 import {
+  catalogPasswordHost,
   describeProbe,
   landsOnPassword,
-  passwordStateOf,
   permalinkFor,
-  permalinkPasswordHost,
   probePermalink,
   storefrontPassword,
 } from "./util/permalink.js";
@@ -131,18 +130,19 @@ export const headlessWiringCheck: Check = {
       (await storefrontPassword(ctx, new URL(endpoint).origin)).state === "password"
     ) {
       // The store the permalinks point to is password-protected: no variant
-      // needed to know the handoff can't work. The password counts once, in
-      // Shopify Catalog eligibility, so the part is left out, unless the
-      // storefront's own homepage is the password page (scored as before).
-      const shopHost = new URL(endpoint).host;
-      if (passwordStateOf(home).state === "password") {
-        available += PERMALINK_POINTS;
-        parts.push(`the /buy permalink's store (${shopHost}) shows a password page`);
-        fixes.push(PASSWORD_FIX);
-      } else {
-        permalinkEvidence = { outcome: "password", passwordAt: shopHost };
-        parts.push(passwordPart(shopHost));
+      // needed to know the handoff can't work. Shopify Catalog eligibility
+      // counts that password, so the part is left out, unless Catalog
+      // eligibility can't count it because the storefront's own homepage is
+      // the password page or couldn't be read (scored as before).
+      const countedHost = await catalogPasswordHost(ctx, endpoint);
+      if (countedHost) {
+        permalinkEvidence = { outcome: "password", passwordAt: countedHost };
+        parts.push(passwordPart(countedHost));
         fixes.push(PASSWORD_BEHIND_FIX);
+      } else {
+        available += PERMALINK_POINTS;
+        parts.push(`the /buy permalink's store (${new URL(endpoint).host}) shows a password page`);
+        fixes.push(PASSWORD_FIX);
       }
     } else {
       const variant = await sampleVariant(ctx);
@@ -150,12 +150,7 @@ export const headlessWiringCheck: Check = {
         const url = permalinkFor(endpoint, variant.id);
         const probe = await probePermalink(ctx, url);
         permalinkEvidence = { url, outcome: probe.kind, ...(probe.kind === "blocked" ? {} : { status: probe.status }) };
-        const passwordHost = await permalinkPasswordHost(ctx, probe);
-        if (passwordHost) {
-          permalinkEvidence.passwordAt = passwordHost;
-          parts.push(passwordPart(passwordHost));
-          fixes.push(PASSWORD_BEHIND_FIX);
-        } else if (probe.kind !== "blocked") {
+        if (probe.kind !== "blocked") {
           available += PERMALINK_POINTS;
           if (probe.kind === "handoff") {
             points += PERMALINK_POINTS;
