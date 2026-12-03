@@ -18,7 +18,7 @@ const board = {
 };
 
 describe("sitemap.xml", () => {
-  it("lists the site's pages and every leaderboard store's result page with its latest scan date", async () => {
+  it("lists the site's pages and every leaderboard store's result page with its latest scan date, or just the pages when the leaderboard is down", async () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify(board), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
     const res = await sitemap({} as APIContext);
@@ -32,12 +32,11 @@ describe("sitemap.xml", () => {
     expect(xml).toContain("<url><loc>https://isyourstoreagentready.com/scan/kith.com</loc><lastmod>2026-12-02T08:00:00.000Z</lastmod></url>");
     expect(xml).not.toContain("junk.com");
     expect(xml.match(/<url>/g)).toHaveLength(8 + 2);
-  });
 
-  it("still lists the site's pages when the leaderboard is unavailable", async () => {
+    // When the leaderboard is unavailable, the site's pages still go out.
     vi.stubGlobal("fetch", vi.fn(async () => new Response("down", { status: 503 })));
-    const xml = await (await sitemap({} as APIContext)).text();
-    expect(xml.match(/<url>/g)).toHaveLength(8);
-    expect(xml).not.toContain("/scan/");
+    const fallback = await (await sitemap({} as APIContext)).text();
+    expect(fallback.match(/<url>/g)).toHaveLength(8);
+    expect(fallback).not.toContain("/scan/");
   });
 });

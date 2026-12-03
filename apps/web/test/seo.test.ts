@@ -75,16 +75,20 @@ const jsonLd = (html: string) =>
 const nodes = (blocks: Array<Json>) => blocks.flatMap((b) => (b["@graph"] as Array<Json> | undefined) ?? [b]);
 
 describe("page titles, descriptions and share images", () => {
-  it.each(PAGES.map((p) => [p.path, p] as const))("%s has a title of 60 characters or fewer, a description of 160 or fewer and a share image", async (_, page) => {
+  it("every page has a title of 60 characters or fewer, a description of 160 or fewer and a share image", async () => {
+    for (const page of PAGES) await expectSeo(page);
+  });
+
+  async function expectSeo(page: Page) {
     const html = await render(page);
-    expect(title(html).length).toBeGreaterThan(0);
-    expect(title(html).length).toBeLessThanOrEqual(60);
-    expect(meta(html, "description").length).toBeGreaterThan(0);
-    expect(meta(html, "description").length).toBeLessThanOrEqual(160);
+    expect(title(html).length, page.path).toBeGreaterThan(0);
+    expect(title(html).length, page.path).toBeLessThanOrEqual(60);
+    expect(meta(html, "description").length, page.path).toBeGreaterThan(0);
+    expect(meta(html, "description").length, page.path).toBeLessThanOrEqual(160);
     // The site's image, or the store's from the API (API_BASE: the API origin in production).
     expect(meta(html, "og:image")).toBe(page.params ? `${API_BASE}/og/${page.params.domain}.png` : page.path === "/leaderboard" ? "https://api.isyourstoreagentready.com/leaderboard/og.png" : `${SITE}/og.png`);
     expect(meta(html, "twitter:image")).toBe(meta(html, "og:image"));
-  });
+  }
 
   it("gives every indexable page its own description", async () => {
     const descriptions = await Promise.all(PAGES.map(async (p) => meta(await render(p), "description")));
@@ -135,16 +139,14 @@ describe("structured data", () => {
     expect(all.find((n) => n["@type"] === "Organization")).toMatchObject({ name: "Weaverse", url: "https://weaverse.io" });
   });
 
-  it("marks a result page as a page about the store, dated by its latest scan", async () => {
+  it("marks a result page as a page about the store, dated by its latest scan, and an unscanned store's page not at all", async () => {
     const all = nodes(jsonLd(await render(PAGES.at(-1)!)));
     expect(all.find((n) => n["@type"] === "WebPage")).toMatchObject({
       url: `${SITE}/scan/allbirds.com`,
       dateModified: storedScan.scannedAt,
       about: { "@type": "WebSite", name: "allbirds.com", url: "https://allbirds.com/" },
     });
-  });
-
-  it("leaves a store that hasn't been scanned without structured data", async () => {
+    // The page for a store without a scan is noindex: no markup for it.
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ error: "no scan for domain" }), { status: 404 })));
     const html = await container.renderToString(Result, { params: { domain: "newstore.com" }, request: new Request(`${SITE}/scan/newstore.com`) });
     expect(jsonLd(html)).toEqual([]);
