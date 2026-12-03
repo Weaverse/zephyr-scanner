@@ -405,8 +405,8 @@ const changelog = [
           with a link back to this site.
         </li>
         <li>
-          Each URL is requested once per scan, at most four at a time. When a store answers 429, the scanner waits
-          for its Retry-After and tries once more.
+          Each URL is requested once per scan, at most four at a time. When a store answers 429, the scanner sends
+          nothing else for its Retry-After (up to 3 seconds), then tries once more.
         </li>
         <li>
           The cart test requests one permalink for a real product and doesn't follow the redirect. Like any visit

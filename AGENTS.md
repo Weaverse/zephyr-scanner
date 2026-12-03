@@ -10,7 +10,7 @@ Before a PR: `pnpm install --frozen-lockfile`, `pnpm typecheck`, `pnpm lint`, `p
 
 Each check in `packages/checks/src` is a `Check` listed in `allChecks` (`src/index.ts`).
 
-- `run(ctx)` is a pure async function. Every request goes through `ctx.fetch`. `runAll` wraps it in the per-scan fetch (one request per URL, 4 in flight, 8 s timeout, one retry on 429), so read shared pages through the helpers in `src/util`: `fetchText`, `fetchHome`, `loadUcp`, `samplePdp`, `sampleVariant`.
+- `run(ctx)` is a pure async function. Every request goes through `ctx.fetch`. `runAll` wraps it in the per-scan fetch (one request per URL, 4 in flight, 8 s timeout; a 429 pauses the whole scan for its capped Retry-After, then the URL is retried once), so read shared pages through the helpers in `src/util`: `fetchText`, `fetchHome`, `loadUcp`, `samplePdp`, `sampleVariant`.
 - Return a 0 to 100 `score` (passes at 60), a plain-English `detail`, `evidence` for the result page, and a `fixHint` on every failure.
 - When the scanner can't evaluate the check (429, a 401/403 without a JSON body, a bot challenge page, a timeout, nothing to test with), return `blockedResult` or `unscoredResult`. The check then reads "Couldn't check" and is left out of the score.
 - Severity sets the weight: critical 3, important 2, nice-to-have 1, `info` 0 (emerging protocols, shown but never scored).
