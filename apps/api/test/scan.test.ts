@@ -91,6 +91,30 @@ describe("GET /scan", () => {
     expect(db.statements.some((s) => s.startsWith("INSERT INTO scans"))).toBe(true);
   });
 
+  // The result page scans from the visitor's browser and reads these 429s
+  // cross-origin: the reason picks its message and retryAfter is the wait.
+  it.each([
+    ["the store was scanned in the last 5 minutes", "rl:url:", String(Date.now() - 60_000), "scan rate-limited for this URL"],
+    ["the visitor's hourly quota is used up", "rl:ip:", "10", "rate limit exceeded"],
+  ])("tells a browser when %s", async (_, keyPrefix, stored, error) => {
+    const kv = {
+      get: async (key: string) => (key.startsWith(keyPrefix) ? stored : null),
+      put: async () => undefined,
+    };
+    const res = await app.request(
+      "/scan?url=shop.dev&fresh=true",
+      { headers: { Origin: "https://isyourstoreagentready.com" } },
+      { DB: fakeDb(), SCANS: kv } as unknown as Env,
+    );
+    expect(res.status).toBe(429);
+    expect(res.headers.get("access-control-allow-origin")).toBe("*");
+    const body = (await res.json()) as { error: string; retryAfter: number };
+    expect(body.error).toBe(error);
+    expect(body.retryAfter).toBeGreaterThan(0);
+    expect(res.headers.get("retry-after")).toBe(String(body.retryAfter));
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("keeps an incomplete scan (store rate-limited us) off the leaderboard", async () => {
     globalThis.fetch = storeFetch(429) as unknown as typeof fetch;
     const db = fakeDb();

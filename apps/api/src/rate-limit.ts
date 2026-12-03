@@ -11,9 +11,11 @@
  * the daily cron (and future warming jobs) scan without tripping the
  * counter — otherwise the cron's own re-scans would be rate-limited.
  *
- * When throttled we return 429 + Retry-After; the response shape stays
- * `{ error, retryAfter }` to match what apps/web's fetchScan handler
- * surfaces today.
+ * When throttled we return 429 + Retry-After with `{ error, retryAfter }`.
+ * The result page scans from the visitor's browser and reads both fields
+ * (apps/web/src/lib/scan-client.ts): `error` tells the two limits apart, and
+ * `retryAfter` carries the wait because browsers hide Retry-After from
+ * cross-origin scripts.
  */
 import type { Env } from "./env.js";
 import { sha256Hex } from "./cache-key.js";
