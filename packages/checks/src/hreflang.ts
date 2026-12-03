@@ -1,4 +1,5 @@
 import type { Check } from "./types.js";
+import { blockOf, blockedResult, fetchText } from "./util/http.js";
 
 const HREFLANG_RE =
   /<link\s+[^>]*rel\s*=\s*["']alternate["'][^>]*hreflang\s*=\s*["']([^"']+)["'][^>]*>/gi;
@@ -10,9 +11,11 @@ export const hreflangCheck: Check = {
   name: "Hreflang / locale signals on homepage",
   category: "discoverability",
   severity: "nice-to-have",
-  async run({ origin, fetch }) {
-    const res = await fetch(origin);
-    if (!res.ok) {
+  async run(ctx) {
+    const res = await fetchText(ctx, ctx.origin);
+    const block = blockOf(res);
+    if (block) return blockedResult(block);
+    if (res.status < 200 || res.status >= 300) {
       return {
         passed: false,
         score: 0,
@@ -21,7 +24,7 @@ export const hreflangCheck: Check = {
       };
     }
 
-    const html = await res.text();
+    const html = res.body;
     const langs = new Set<string>();
     for (const m of html.matchAll(HREFLANG_RE)) {
       if (m[1]) langs.add(m[1].toLowerCase());

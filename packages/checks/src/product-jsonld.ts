@@ -1,5 +1,6 @@
 import type { Check } from "./types.js";
-import { fetchPdp } from "./util/pdp.js";
+import { samplePdp } from "./util/pdp.js";
+import { blockedResult } from "./util/http.js";
 import { extractJsonLd, findProduct } from "./util/jsonld.js";
 
 export const productJsonLdCheck: Check = {
@@ -8,14 +9,15 @@ export const productJsonLdCheck: Check = {
   category: "product-data",
   severity: "critical",
   async run(ctx) {
-    const pdp = await fetchPdp(ctx);
-    if (!pdp) {
+    const pdp = await samplePdp(ctx);
+    if (pdp.kind === "blocked") return blockedResult(pdp.block);
+    if (pdp.kind === "missing") {
       return {
         passed: false,
         score: 0,
-        detail: "Couldn't sample a product page from /sitemap.xml.",
+        detail: `Couldn't sample a product page: ${pdp.detail}.`,
         fixHint:
-          "Publish a sitemap that lists product URLs (Shopify/Hydrogen generates this automatically at /sitemap.xml).",
+          "Publish a sitemap that lists your product URLs. Shopify and Hydrogen generate one automatically at /sitemap.xml.",
       };
     }
 

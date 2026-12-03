@@ -1,24 +1,15 @@
 import type { Check } from "./types.js";
+import { blockOf, blockedResult, fetchText } from "./util/http.js";
 
 export const markdownNegoCheck: Check = {
   id: "markdown-nego",
   name: "Markdown content negotiation on homepage",
   category: "content",
   severity: "nice-to-have",
-  async run({ origin, fetch }) {
-    const res = await fetch(origin, {
-      headers: { Accept: "text/markdown" },
-    }).catch(() => null);
-
-    if (!res) {
-      return {
-        passed: false,
-        score: 0,
-        detail: "Homepage fetch with Accept: text/markdown failed.",
-        fixHint:
-          "Make the homepage reachable, then add a Markdown variant that responds when agents send Accept: text/markdown.",
-      };
-    }
+  async run(ctx) {
+    const res = await fetchText(ctx, ctx.origin, { headers: { Accept: "text/markdown" } });
+    const block = blockOf(res);
+    if (block) return blockedResult(block);
 
     const contentType = (res.headers.get("content-type") ?? "").toLowerCase();
     if (contentType.includes("text/markdown")) {

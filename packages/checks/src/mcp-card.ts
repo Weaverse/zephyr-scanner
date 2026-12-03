@@ -1,4 +1,5 @@
 import type { Check, CheckContext } from "./types.js";
+import { blockOf, blockedResult, fetchText, type Block } from "./util/http.js";
 
 const MAX_CARD_BYTES = 100_000;
 const CANDIDATE_PATHS = [
@@ -27,17 +28,18 @@ interface McpCard {
 async function fetchCard(
   ctx: CheckContext,
   url: string,
-): Promise<{ card: McpCard } | { error: string }> {
-  const res = await ctx.fetch(url).catch((e) => ({ error: String(e) }) as const);
-  if ("error" in res) return { error: res.error };
-  if (!res.ok) return { error: `HTTP ${res.status}` };
+): Promise<{ card: McpCard } | { error: string } | { block: Block }> {
+  const res = await fetchText(ctx, url);
+  const block = blockOf(res);
+  if (block) return { block };
+  if (res.status < 200 || res.status >= 300) return { error: `HTTP ${res.status}` };
 
   const contentType = (res.headers.get("content-type") ?? "").toLowerCase();
   if (!contentType.includes("application/json")) {
     return { error: `unexpected content-type: ${contentType || "missing"}` };
   }
 
-  const text = await res.text();
+  const text = res.body;
   if (text.length > MAX_CARD_BYTES) {
     return { error: `card too large (${text.length} bytes)` };
   }
@@ -55,9 +57,14 @@ export const mcpCardCheck: Check = {
   severity: "critical",
   async run(ctx) {
     let lastError: string | undefined;
+    let lastBlock: Block | undefined;
     for (const path of CANDIDATE_PATHS) {
       const url = new URL(path, ctx.origin).toString();
       const result = await fetchCard(ctx, url);
+      if ("block" in result) {
+        lastBlock = result.block;
+        continue;
+      }
       if ("error" in result) {
         lastError = `${path}: ${result.error}`;
         continue;
@@ -108,6 +115,7 @@ export const mcpCardCheck: Check = {
       };
     }
 
+    if (lastBlock) return blockedResult(lastBlock);
     return {
       passed: false,
       score: 0,

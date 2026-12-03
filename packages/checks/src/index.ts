@@ -15,6 +15,9 @@ import { acpMarkersCheck } from "./acp-markers.js";
 import { x402HeadersCheck } from "./x402-headers.js";
 import { webmcpOrTrustedAgentCheck } from "./webmcp-or-trusted-agent.js";
 import type { Check, CheckContext, CheckResult } from "./types.js";
+import { createScanFetch, type ScanFetchOptions } from "./util/scan-fetch.js";
+
+export { createScanFetch, type ScanFetchOptions } from "./util/scan-fetch.js";
 
 export const allChecks: Check[] = [
   robotsCheck,
@@ -47,6 +50,7 @@ export async function runCheck(check: Check, ctx: CheckContext): Promise<CheckRe
       ...partial,
     };
   } catch (err) {
+    // A crash in the scanner says nothing about the store: leave it unscored.
     return {
       id: check.id,
       name: check.name,
@@ -54,12 +58,21 @@ export async function runCheck(check: Check, ctx: CheckContext): Promise<CheckRe
       severity: check.severity,
       passed: false,
       score: 0,
-      detail: `Check errored: ${(err as Error).message}`,
+      unscored: "error",
+      detail: `Couldn't check: the check hit an error (${(err as Error).message}). This check is left out of the score.`,
       durationMs: Date.now() - start,
     };
   }
 }
 
-export async function runAll(ctx: CheckContext): Promise<CheckResult[]> {
-  return Promise.all(allChecks.map((c) => runCheck(c, ctx)));
+/**
+ * Run every check against one store. Checks share a per-scan fetch, so each
+ * URL is requested once and the store sees a bounded number of requests.
+ */
+export async function runAll(
+  ctx: CheckContext,
+  options: ScanFetchOptions = {},
+): Promise<CheckResult[]> {
+  const shared = { ...ctx, fetch: createScanFetch(ctx.fetch, options) };
+  return Promise.all(allChecks.map((c) => runCheck(c, shared)));
 }

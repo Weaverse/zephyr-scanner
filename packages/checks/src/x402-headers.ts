@@ -1,4 +1,5 @@
 import type { Check } from "./types.js";
+import { blockOf, blockedResult, fetchText } from "./util/http.js";
 import { findLinkByRel, resolveHref } from "./util/links.js";
 
 const WELL_KNOWN_PATH = "/.well-known/x402";
@@ -41,11 +42,10 @@ export const x402HeadersCheck: Check = {
   category: "commerce",
   severity: "nice-to-have",
   async run(ctx) {
-    const homeRes = await ctx.fetch(ctx.origin).catch(() => null);
+    const homeRes = await fetchText(ctx, ctx.origin);
     let advertisedUrl: string | undefined;
-    if (homeRes && homeRes.ok) {
-      const html = await homeRes.text();
-      const link = findLinkByRel(html, "agent-payments");
+    if (homeRes.status >= 200 && homeRes.status < 300) {
+      const link = findLinkByRel(homeRes.body, "agent-payments");
       if (link?.href && link.type?.includes("x402")) {
         advertisedUrl = resolveHref(link.href, ctx.origin);
       }
@@ -53,17 +53,9 @@ export const x402HeadersCheck: Check = {
 
     const probeUrl =
       advertisedUrl ?? new URL(WELL_KNOWN_PATH, ctx.origin).toString();
-    const res = await ctx.fetch(probeUrl, { redirect: "manual" }).catch(() => null);
-    if (!res) {
-      return {
-        passed: false,
-        score: 0,
-        detail: `Probe ${probeUrl} failed.`,
-        evidence: { probeUrl },
-        fixHint:
-          "Expose either /.well-known/x402 (JSON manifest) or a route that responds with 402 + PAYMENT-REQUIRED header.",
-      };
-    }
+    const res = await fetchText(ctx, probeUrl, { redirect: "manual" });
+    const block = blockOf(res);
+    if (block) return blockedResult(block, { probeUrl });
 
     // Path 1: 402 response with PAYMENT-REQUIRED header
     if (res.status === 402) {
@@ -120,7 +112,7 @@ export const x402HeadersCheck: Check = {
     }
 
     // Path 2: 200 JSON manifest
-    if (res.ok) {
+    if (res.status >= 200 && res.status < 300) {
       const contentType = (res.headers.get("content-type") ?? "").toLowerCase();
       if (!contentType.includes("application/json")) {
         return {
@@ -131,7 +123,7 @@ export const x402HeadersCheck: Check = {
         };
       }
       try {
-        const payload = JSON.parse(await res.text()) as PaymentRequired;
+        const payload = JSON.parse(res.body) as PaymentRequired;
         if (validateAccepts(payload)) {
           return {
             passed: true,

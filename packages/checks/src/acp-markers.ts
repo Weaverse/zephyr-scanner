@@ -1,4 +1,5 @@
 import type { Check } from "./types.js";
+import { blockOf, blockedResult, fetchText } from "./util/http.js";
 import { findLinkByRel } from "./util/links.js";
 
 const ACP_VERSION_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -15,27 +16,18 @@ export const acpMarkersCheck: Check = {
     // behaviour and does NOT mean /checkout_sessions exists at the destination.
     // We need the terminal status to know whether the route is actually wired.
     const [homeRes, sessionsRes] = await Promise.all([
-      ctx.fetch(ctx.origin).catch(() => null),
-      ctx.fetch(checkoutUrl, { redirect: "follow" }).catch(() => null),
+      fetchText(ctx, ctx.origin),
+      fetchText(ctx, checkoutUrl, { redirect: "follow" }),
     ]);
 
     let hasLink = false;
-    if (homeRes && homeRes.ok) {
-      const html = await homeRes.text();
-      const link = findLinkByRel(html, "agent-checkout");
+    if (homeRes.status >= 200 && homeRes.status < 300) {
+      const link = findLinkByRel(homeRes.body, "agent-checkout");
       hasLink = Boolean(link?.href);
     }
 
-    if (!sessionsRes) {
-      return {
-        passed: false,
-        score: 0,
-        detail: "/checkout_sessions fetch failed.",
-        evidence: { hasLink },
-        fixHint:
-          "Expose POST /checkout_sessions per the ACP spec (spec/2026-04-17/openapi). Even 401/403 is fine — agents just need to see the route exists.",
-      };
-    }
+    const block = blockOf(sessionsRes, { authIsAnswer: true });
+    if (block) return blockedResult(block, { hasLink });
 
     const status = sessionsRes.status;
     const apiVersion = sessionsRes.headers.get("api-version") ?? undefined;

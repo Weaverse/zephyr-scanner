@@ -62,6 +62,19 @@ describe("product-jsonld check", () => {
     expect(r.score).toBe(0);
   });
 
+  it("does not judge a non-product page when the sitemap lists no product URLs", async () => {
+    const r = await runCheck(
+      productJsonLdCheck,
+      ctxFor({
+        "/sitemap.xml":
+          '<urlset><url><loc>https://example.com/pages/contact</loc></url></urlset>',
+        "/pages/contact": fixture("product-jsonld", "pdp-no-product.html"),
+      }),
+    );
+    expect(r.score).toBe(0);
+    expect(r.detail).toMatch(/no product URLs/);
+  });
+
   it("recognises Schema.org ProductGroup (used by Shopify for variant families)", async () => {
     const r = await runCheck(
       productJsonLdCheck,

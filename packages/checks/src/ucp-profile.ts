@@ -1,4 +1,5 @@
 import type { Check, CheckContext } from "./types.js";
+import { blockOf, blockedResult, fetchText, type Block } from "./util/http.js";
 import { findLinkByRel, resolveHref } from "./util/links.js";
 
 const MAX_PROFILE_BYTES = 200_000;
@@ -72,15 +73,27 @@ function summarize(profile: UcpProfileRaw): ProfileSummary {
   return { hasMcpEndpoint: false, capabilityCount: 0, shape: "unknown" };
 }
 
+/** "HTTP 403" plus the JSON `error` message when the store sent one. */
+function httpError(status: number, body: string): string {
+  try {
+    const parsed = JSON.parse(body) as { error?: unknown };
+    if (typeof parsed.error === "string") return `HTTP ${status}: ${parsed.error}`;
+  } catch {
+    // not JSON
+  }
+  return `HTTP ${status}`;
+}
+
 async function fetchProfile(
   ctx: CheckContext,
   url: string,
-): Promise<{ profile: UcpProfileRaw } | { error: string }> {
-  const res = await ctx.fetch(url).catch((e) => ({ error: String(e) }) as const);
-  if ("error" in res) return { error: res.error };
-  if (!res.ok) return { error: `HTTP ${res.status}` };
+): Promise<{ profile: UcpProfileRaw } | { error: string } | { block: Block }> {
+  const res = await fetchText(ctx, url);
+  const block = blockOf(res);
+  if (block) return { block };
+  if (res.status < 200 || res.status >= 300) return { error: httpError(res.status, res.body) };
 
-  const text = await res.text();
+  const text = res.body;
   if (text.length > MAX_PROFILE_BYTES) {
     return { error: `profile too large (${text.length} bytes)` };
   }
@@ -97,10 +110,10 @@ export const ucpProfileCheck: Check = {
   category: "commerce",
   severity: "critical",
   async run(ctx) {
-    const homeRes = await ctx.fetch(ctx.origin).catch(() => null);
+    const homeRes = await fetchText(ctx, ctx.origin);
     let linkUrl: string | undefined;
-    if (homeRes && homeRes.ok) {
-      const html = await homeRes.text();
+    if (homeRes.status >= 200 && homeRes.status < 300) {
+      const html = homeRes.body;
       const link = findLinkByRel(html, "agent-profile");
       if (link?.href) linkUrl = resolveHref(link.href, ctx.origin);
     }
@@ -113,17 +126,22 @@ export const ucpProfileCheck: Check = {
     });
 
     let lastError: string | undefined;
+    let lastBlock: Block | undefined;
     for (const c of candidates) {
       const result = await fetchProfile(ctx, c.url);
+      if ("block" in result) {
+        lastBlock = result.block;
+        continue;
+      }
       if ("error" in result) {
-        lastError = result.error;
+        lastError = `${c.url} answered ${result.error}`;
         continue;
       }
 
       const summary = summarize(result.profile);
       if (summary.shape === "unknown") {
         // JSON parsed but doesn't look like any UCP shape we recognize.
-        lastError = "JSON did not match a known UCP profile shape";
+        lastError = `${c.url} did not match a known UCP profile shape`;
         continue;
       }
 
@@ -152,10 +170,11 @@ export const ucpProfileCheck: Check = {
       };
     }
 
+    if (lastBlock) return blockedResult(lastBlock);
     return {
       passed: false,
       score: 0,
-      detail: `No UCP profile found. Last error: ${lastError ?? "no candidates resolved"}.`,
+      detail: `No usable UCP profile: ${lastError ?? "no candidates resolved"}.`,
       evidence: { lastError, triedLink: Boolean(linkUrl) },
       fixHint:
         "Publish a UCP profile at /.well-known/ucp (Shopify stores get this automatically on Hydrogen/Online Store) and link to it from your homepage.",

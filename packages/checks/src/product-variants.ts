@@ -1,5 +1,6 @@
 import type { Check } from "./types.js";
-import { fetchPdp } from "./util/pdp.js";
+import { samplePdp } from "./util/pdp.js";
+import { blockedResult } from "./util/http.js";
 import { findProduct } from "./util/jsonld.js";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -29,12 +30,13 @@ export const productVariantsCheck: Check = {
   category: "product-data",
   severity: "important",
   async run(ctx) {
-    const pdp = await fetchPdp(ctx);
-    if (!pdp) {
+    const pdp = await samplePdp(ctx);
+    if (pdp.kind === "blocked") return blockedResult(pdp.block);
+    if (pdp.kind === "missing") {
       return {
         passed: false,
         score: 0,
-        detail: "Couldn't sample a product page to inspect variants.",
+        detail: `Couldn't sample a product page to inspect variants: ${pdp.detail}.`,
         fixHint:
           "Ensure your sitemap exposes product URLs and that each product page renders Product JSON-LD with offers.",
       };

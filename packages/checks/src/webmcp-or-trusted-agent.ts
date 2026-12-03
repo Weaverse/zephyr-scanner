@@ -1,4 +1,5 @@
 import type { Check } from "./types.js";
+import { blockOf, blockedResult, fetchText } from "./util/http.js";
 import { metaByName } from "./util/meta.js";
 
 const SCRIPT_RE = /<script\b[^>]*>([\s\S]*?)<\/script>/gi;
@@ -17,8 +18,10 @@ export const webmcpOrTrustedAgentCheck: Check = {
   category: "commerce",
   severity: "nice-to-have",
   async run(ctx) {
-    const res = await ctx.fetch(ctx.origin).catch(() => null);
-    if (!res || !res.ok) {
+    const res = await fetchText(ctx, ctx.origin);
+    const block = blockOf(res);
+    if (block) return blockedResult(block);
+    if (res.status < 200 || res.status >= 300) {
       return {
         passed: false,
         score: 0,
@@ -29,7 +32,7 @@ export const webmcpOrTrustedAgentCheck: Check = {
     }
 
     const headerSignal = res.headers.get("webmcp-available")?.toLowerCase() === "true";
-    const html = await res.text();
+    const html = res.body;
     const metaSignal = metaByName(html, "webmcp") != null;
 
     let scriptSrcSignal = false;
