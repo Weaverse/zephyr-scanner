@@ -1,5 +1,5 @@
 import type { Check, CheckContext } from "./types.js";
-import { blockOf, blockedResult, fetchText, isPasswordPage, type Block } from "./util/http.js";
+import { blockOf, blockedResult, fetchText, isPasswordPage, type Block, type Fetched } from "./util/http.js";
 import { fetchHome } from "./util/home.js";
 import { storefrontPasswordAt } from "./util/permalink.js";
 import { loadUcp } from "./util/ucp.js";
@@ -11,7 +11,42 @@ export const REQUIRED_POLICIES: ReadonlyArray<{ handle: string; label: string }>
   { handle: "refund-policy", label: "refund policy" },
 ];
 
-type PolicyResult = { handle: string; label: string; foundAt: string | null; block?: Block };
+/** How an origin answered /policies/{handle}. */
+type PolicyAnswer = "found" | "redirected" | "password" | "not-found-page" | "blocked" | `http-${number}`;
+
+type PolicyResult = {
+  handle: string;
+  label: string;
+  foundAt: string | null;
+  checked: Array<{ url: string; answer: PolicyAnswer; finalUrl?: string }>;
+  block?: Block;
+};
+
+const NOT_FOUND_RE = /\b404\b|not found/i;
+
+/**
+ * Whether the final response is the policy page. In live captures, Shopify
+ * themes and Hydrogen storefronts answer HTTP 200 at /policies/{handle}, at
+ * most after a locale redirect (/en-us/policies/refund-policy), and missing
+ * policies get a not-found page ("404 Not Found", "Page not found"). Some
+ * Hydrogen themes title policy pages with the shop name alone, so the
+ * policy's name isn't required.
+ */
+function policyAnswer(res: Fetched, handle: string): PolicyAnswer {
+  if (isPasswordPage(res.finalUrl)) return "password";
+  const path = new URL(res.finalUrl).pathname.replace(/\/+$/, "");
+  if (!path.endsWith(`/policies/${handle}`)) return "redirected";
+  if (res.status !== 200) return `http-${res.status}`;
+  return isNotFoundPage(res.body) ? "not-found-page" : "found";
+}
+
+/** The document title or a main heading says the page wasn't found. */
+function isNotFoundPage(html: string): boolean {
+  const headEnd = html.search(/<\/head>/i);
+  const title = (headEnd >= 0 ? html.slice(0, headEnd) : html).match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "";
+  const headings = [...html.matchAll(/<h1[^>]*>([\s\S]*?)<\/h1>/gi)].map((m) => m[1] ?? "");
+  return [title, ...headings].some((text) => NOT_FOUND_RE.test(text.replace(/<[^>]+>/g, " ")));
+}
 
 async function findPolicy(
   ctx: Pick<CheckContext, "fetch">,
@@ -19,17 +54,21 @@ async function findPolicy(
   policy: { handle: string; label: string },
 ): Promise<PolicyResult> {
   let block: Block | undefined;
+  const checked: PolicyResult["checked"] = [];
   for (const origin of origins) {
     const url = new URL(`/policies/${policy.handle}`, origin).toString();
     const res = await fetchText(ctx, url);
     const b = blockOf(res);
     if (b) {
       block ??= b;
+      checked.push({ url, answer: "blocked" });
       continue;
     }
-    if (res.status === 200 && !isPasswordPage(res.finalUrl)) return { ...policy, foundAt: url };
+    const answer = policyAnswer(res, policy.handle);
+    checked.push({ url, answer, ...(res.finalUrl !== url ? { finalUrl: res.finalUrl } : {}) });
+    if (answer === "found") return { ...policy, foundAt: res.finalUrl, checked };
   }
-  return { ...policy, foundAt: null, block };
+  return { ...policy, foundAt: null, checked, block };
 }
 
 /**
