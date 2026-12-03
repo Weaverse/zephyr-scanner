@@ -85,8 +85,18 @@ export const cartPermalinkCheck: Check = {
         evidence,
       };
     }
+    const ucpAttempt = attempts.find((a) => a.via === "ucp");
+    if (winner && ucpAttempt?.probe.kind === "blocked") {
+      // /cart works and the advertised endpoint couldn't be checked: don't
+      // blame the endpoint for the store's rate limit or bot protection.
+      return {
+        passed: true,
+        score: 90,
+        detail: `GET ${winner.url} ${describeProbe(winner.probe)}. The UCP permalink ${ucpAttempt.url} ${describeProbe(ucpAttempt.probe)}.`,
+        evidence,
+      };
+    }
     if (winner) {
-      const ucpAttempt = attempts.find((a) => a.via === "ucp");
       return ucpAttempt
         ? {
             passed: true,
@@ -114,10 +124,11 @@ export const cartPermalinkCheck: Check = {
             };
     }
 
-    const firstProbe = attempts[0]?.probe;
-    if (firstProbe?.kind === "blocked" && attempts.every((a) => a.probe.kind === "blocked")) {
-      return blockedResult(firstProbe.block, evidence);
-    }
+    // Nothing handed off. The advertised endpoint decides (a headless store
+    // may serve only its /buy endpoint), or /cart when none is advertised: if
+    // that request was blocked, the store's own answer is unknown.
+    const decisive = (ucpAttempt ?? attempts[0])!.probe;
+    if (decisive.kind === "blocked") return blockedResult(decisive.block, evidence);
     const details = attempts.map((a) => `GET ${a.url} ${describeProbe(a.probe)}`).join("; ");
     const behindPassword =
       attempts.some((a) => landsOnPassword(a.probe)) ||

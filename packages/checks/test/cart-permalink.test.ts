@@ -110,20 +110,58 @@ describe("cart-permalink check", () => {
     expect(r.fixHint).toMatch(/permalink/);
   });
 
-  it("fails with the password fix when the handoff lands on a password page", async () => {
+  describe("when the advertised /buy permalink doesn't hand off and /cart answers 404", () => {
+    const withBuy = (buy: RouteMap[string]) =>
+      ctxFor(
+        liquidStore({
+          "/.well-known/ucp": ucpProfile,
+          "/buy/30674260066384:1": buy,
+          "/cart/30674260066384:1": { body: "Not found", status: 404 },
+        }),
+      );
+
+    it("is unscored when /buy was rate-limited: a store may serve only its /buy endpoint", async () => {
+      const r = await runCheck(cartPermalinkCheck, withBuy({ body: "", status: 429, headers: { "retry-after": "600" } }));
+      expect(r.unscored).toBe("rate-limited");
+      expect(r.evidence).toMatchObject({
+        attempts: [
+          { via: "ucp", outcome: "blocked", status: 429 },
+          { via: "cart", outcome: "status", status: 404 },
+        ],
+      });
+    });
+
+    it("fails when /buy itself answered 404", async () => {
+      const r = await runCheck(cartPermalinkCheck, withBuy({ body: "Not found", status: 404 }));
+      expect(r.unscored).toBeUndefined();
+      expect(r.passed).toBe(false);
+      expect(r.score).toBe(0);
+    });
+
+    it("fails with the password fix when /buy lands on a password page", async () => {
+      const r = await runCheck(cartPermalinkCheck, withBuy(redirect("https://shop.example.com/password")));
+      expect(r.unscored).toBeUndefined();
+      expect(r.passed).toBe(false);
+      expect(r.detail).toMatch(/password/);
+      expect(r.fixHint).toMatch(/password page/);
+    });
+  });
+
+  it("passes at 90 without blaming /buy when /buy was rate-limited but /cart hands off", async () => {
     const r = await runCheck(
       cartPermalinkCheck,
       ctxFor(
         liquidStore({
           "/.well-known/ucp": ucpProfile,
-          "/buy/30674260066384:1": redirect("https://shop.example.com/password"),
-          "/cart/30674260066384:1": redirect("https://shop.example.com/password"),
+          "/buy/30674260066384:1": { body: "", status: 429, headers: { "retry-after": "600" } },
+          "/cart/30674260066384:1": redirect("/checkouts/cn/abc123"),
         }),
       ),
     );
-    expect(r.passed).toBe(false);
-    expect(r.detail).toMatch(/password/);
-    expect(r.fixHint).toMatch(/password page/);
+    expect(r.passed).toBe(true);
+    expect(r.score).toBe(90);
+    expect(r.detail).toMatch(/The UCP permalink https:\/\/example\.com\/buy\/30674260066384:1 couldn't be checked \(HTTP 429\)/);
+    expect(r.fixHint).toBeUndefined();
   });
 
   it("names the password page when permalinks bounce to a password-protected homepage", async () => {
