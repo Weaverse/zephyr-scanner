@@ -3,6 +3,7 @@ import type { APIContext } from "astro";
 import { describe, expect, it } from "vitest";
 import * as aiCatalog from "../src/pages/.well-known/ai-catalog.json";
 import * as apiCatalog from "../src/pages/.well-known/api-catalog";
+import * as ard from "../src/pages/.well-known/ard.json";
 import * as skillsIndex from "../src/pages/.well-known/agent-skills/[file]";
 import * as skill from "../src/pages/.well-known/agent-skills/check-store-agent-readiness/SKILL.md";
 import * as serverCard from "../src/pages/.well-known/mcp/server-card.json";
@@ -22,6 +23,7 @@ describe("well-known documents", () => {
     ["/.well-known/api-catalog", apiCatalog, 'application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"'],
     ["/.well-known/mcp/server-card.json", serverCard, "application/json"],
     ["/.well-known/agent-skills/index.json", skillsIndex, "application/json"],
+    ["/.well-known/ard.json", ard, "application/json"],
     ["/.well-known/ai-catalog.json", aiCatalog, "application/json"],
     ["/openapi.json", openapi, "application/vnd.oai.openapi+json;version=3.1"],
   ] as const)("%s is valid JSON with its media type, open CORS and caching", async (path, route, type) => {
