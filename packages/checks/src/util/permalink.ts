@@ -1,5 +1,5 @@
 import type { CheckContext } from "../types.js";
-import { blockOf, fetchText, isPasswordPage, redactLocation, type Block } from "./http.js";
+import { blockOf, fetchText, isPasswordPage, redactLocation, type Block, type Fetched } from "./http.js";
 
 const CART_OR_CHECKOUT_RE = /(?:^|\/)(?:carts?|checkouts?)(?:\/|$)/i;
 const MAX_HOPS = 3;
@@ -77,12 +77,33 @@ export function landsOnPassword(probe: PermalinkProbe): boolean {
   return path.endsWith("/password");
 }
 
+/** What a store's homepage says about a storefront password. */
+export type PasswordState =
+  | { state: "password" }
+  | { state: "open" }
+  /** The page wasn't seen: the request was blocked or failed. */
+  | { state: "unknown"; block: Block };
+
 /**
- * Whether the store at `origin` answers its homepage with a storefront
- * password page. Used for the Shopify store a UCP permalink endpoint points
- * to; the Catalog eligibility check requests the same URL, so it is shared.
+ * Read the password state from a homepage response: a password-protected
+ * Shopify store redirects every page to /password. Blocked requests and
+ * server errors don't show the page, so the state is unknown.
  */
-export async function storefrontPasswordAt(ctx: Pick<CheckContext, "fetch">, origin: string): Promise<boolean> {
-  const res = await fetchText(ctx, `${origin}/`);
-  return !blockOf(res) && isPasswordPage(res.finalUrl);
+export function passwordStateOf(home: Fetched): PasswordState {
+  const block = blockOf(home);
+  if (block) return { state: "unknown", block };
+  if (isPasswordPage(home.finalUrl)) return { state: "password" };
+  if (home.status >= 500) {
+    return { state: "unknown", block: { reason: "unreachable", url: home.url, status: home.status, error: `HTTP ${home.status}` } };
+  }
+  return { state: "open" };
+}
+
+/**
+ * The password state of the store at `origin`. Used for the Shopify store a
+ * UCP permalink endpoint points to; Catalog eligibility, headless wiring and
+ * the cart permalink request the same URL, so it is shared.
+ */
+export async function storefrontPassword(ctx: Pick<CheckContext, "fetch">, origin: string): Promise<PasswordState> {
+  return passwordStateOf(await fetchText(ctx, `${origin}/`));
 }

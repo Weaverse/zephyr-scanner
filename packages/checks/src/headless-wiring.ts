@@ -6,7 +6,7 @@ import {
   landsOnPassword,
   permalinkFor,
   probePermalink,
-  storefrontPasswordAt,
+  storefrontPassword,
 } from "./util/permalink.js";
 import { loadUcp } from "./util/ucp.js";
 import { sampleVariant } from "./util/variant.js";
@@ -111,7 +111,7 @@ export const headlessWiringCheck: Check = {
       }
     } else if (
       new URL(endpoint).origin !== new URL(home.finalUrl || ctx.origin).origin &&
-      (await storefrontPasswordAt(ctx, new URL(endpoint).origin))
+      (await storefrontPassword(ctx, new URL(endpoint).origin)).state === "password"
     ) {
       // The store the permalinks point to is password-protected: no variant
       // needed to know the handoff can't work.

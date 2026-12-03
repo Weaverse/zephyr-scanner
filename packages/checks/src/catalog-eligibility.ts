@@ -1,7 +1,7 @@
 import type { Check, CheckContext } from "./types.js";
 import { blockOf, blockedResult, fetchText, isPasswordPage, type Block, type Fetched } from "./util/http.js";
 import { fetchHome } from "./util/home.js";
-import { storefrontPasswordAt } from "./util/permalink.js";
+import { passwordStateOf, storefrontPassword, type PasswordState } from "./util/permalink.js";
 import { loadUcp } from "./util/ucp.js";
 
 interface Policy {
@@ -120,7 +120,9 @@ async function findPolicy(
  * a storefront password
  * (https://help.shopify.com/en/manual/online-sales-channels/agentic-storefronts).
  * Policies are looked up on the storefront domain, then on the Shopify store
- * the UCP profile hands carts to; the password check covers both.
+ * the UCP profile hands carts to; the password check covers both. When a
+ * request the result depends on was blocked, the check is unscored unless
+ * something already seen fails it.
  */
 export const catalogEligibilityCheck: Check = {
   id: "catalog-eligibility",
@@ -133,50 +135,64 @@ export const catalogEligibilityCheck: Check = {
     if (homeBlock) return blockedResult(homeBlock);
 
     const brandOrigin = new URL(home.finalUrl || ctx.origin).origin;
+    const brandState = passwordStateOf(home);
+    // Without the profile, the Shopify store behind a headless storefront is
+    // unknown: its password and policies can't be checked.
+    if (ucp.kind === "blocked" && brandState.state !== "password") return blockedResult(ucp.block);
     const shopOrigin =
       ucp.kind === "ok" && ucp.profile.permalinkEndpoint ? new URL(ucp.profile.permalinkEndpoint).origin : null;
     const origins = [brandOrigin, ...(shopOrigin && shopOrigin !== brandOrigin ? [shopOrigin] : [])];
 
-    const passwordAt: string[] = [];
-    if (isPasswordPage(home.finalUrl)) passwordAt.push(brandOrigin);
-    if (shopOrigin && shopOrigin !== brandOrigin && (await storefrontPasswordAt(ctx, shopOrigin))) {
-      passwordAt.push(shopOrigin);
-    }
+    const states: Array<[string, PasswordState]> = [[brandOrigin, brandState]];
+    if (origins[1]) states.push([origins[1], await storefrontPassword(ctx, origins[1])]);
+    const passwordAt = states.filter(([, p]) => p.state === "password").map(([origin]) => origin);
+    const passwordUnknown = states.flatMap(([origin, p]) => (p.state === "unknown" ? [{ origin, block: p.block }] : []));
 
     const policies: PolicyResult[] = [];
     for (const policy of REQUIRED_POLICIES) policies.push(await findPolicy(ctx, origins, policy));
-    const missing = policies.filter((p) => !p.foundAt);
-    const unknown = missing.filter((p) => p.block);
-    if (passwordAt.length === 0 && unknown.length > 0 && unknown.length === missing.length) {
-      return blockedResult(unknown[0]!.block!, { policies: policies.map(({ block: _b, ...p }) => p) });
-    }
+    const found = policies.filter((p) => p.foundAt);
+    // Not found, and every origin answered: missing. Not found but blocked somewhere: unknown.
+    const missing = policies.filter((p) => !p.foundAt && !p.block);
+    const unknown = policies.filter((p) => !p.foundAt && p.block);
+    const evidence = {
+      passwordAt,
+      passwordUnknown: passwordUnknown.map((p) => p.origin),
+      policies: policies.map(({ block: _b, ...p }) => p),
+      checkedOrigins: origins,
+    };
 
-    const found = policies.length - missing.length;
-    // Catalog needs all three policies and no password: anything less fails,
-    // with partial credit per published policy.
-    const score = passwordAt.length > 0 ? 0 : found === policies.length ? 100 : found * 25;
+    // Catalog needs all three policies and no password. A password page or a
+    // missing policy fails the check whatever couldn't be checked; otherwise
+    // anything unknown leaves it unscored.
+    if (passwordAt.length === 0 && missing.length === 0 && (unknown.length > 0 || passwordUnknown.length > 0)) {
+      return blockedResult((passwordUnknown[0]?.block ?? unknown[0]!.block)!, evidence);
+    }
+    const score = passwordAt.length > 0 ? 0 : missing.length === 0 ? 100 : found.length * 25;
+    const labels = (list: PolicyResult[]) => list.map((p) => p.label).join(", ");
     const parts = [
       passwordAt.length > 0
         ? `A storefront password page is in the way (${passwordAt.join(", ")}).`
-        : "No storefront password.",
-      missing.length === 0
-        ? "Terms of service, privacy and refund policies are published."
-        : `Missing: ${missing.map((p) => p.label).join(", ")} (looked for /policies/{handle} on ${origins.join(" and ")}).`,
+        : passwordUnknown.length > 0
+          ? `Couldn't check ${passwordUnknown.map((p) => p.origin).join(" and ")} for a storefront password.`
+          : "No storefront password.",
+      ...(missing.length === 0 && unknown.length === 0
+        ? ["Terms of service, privacy and refund policies are published."]
+        : []),
+      ...(missing.length > 0
+        ? [`Missing: ${labels(missing)} (looked for /policies/{handle} on ${origins.join(" and ")}).`]
+        : []),
+      ...(unknown.length > 0 ? [`Couldn't check: ${labels(unknown)}.`] : []),
     ];
     return {
       passed: score >= 60,
       score,
       detail: parts.join(" "),
-      evidence: {
-        passwordAt,
-        policies: policies.map(({ block: _b, ...p }) => p),
-        checkedOrigins: origins,
-      },
+      evidence,
       fixHint:
         passwordAt.length > 0
           ? "Remove the storefront password (Online Store > Preferences in Shopify admin). Shopify Catalog leaves out products behind a password, so agents can't sell them."
           : missing.length > 0
-            ? `Complete the missing policies in Shopify admin (Settings > Policies): ${missing.map((p) => p.label).join(", ")}. Shopify Catalog requires all three. A headless storefront should also serve them at /policies/{handle}, or redirect that path to its own page for the policy.`
+            ? `Complete the missing policies in Shopify admin (Settings > Policies): ${labels(missing)}. Shopify Catalog requires all three. A headless storefront should also serve them at /policies/{handle}, or redirect that path to its own page for the policy.`
             : undefined,
     };
   },

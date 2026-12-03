@@ -184,22 +184,65 @@ describe("catalog-eligibility check", () => {
     expect(r.fixHint).toMatch(/storefront password/);
   });
 
-  it("checks the Shopify store a headless profile hands carts to, including its password page", async () => {
+  const limited = { body: "", status: 429, headers: { "retry-after": "600" } };
+  /** A headless storefront whose profile hands carts to checkout.example.com; every policy is on the brand domain. */
+  const headlessStore = (shopHome: RouteMap[string]): RouteMap => ({
+    "/": page("home-shopify-theme.html"),
+    "/.well-known/ucp": {
+      body: fixture("ucp-profile", "profile-hydrogen.json"),
+      headers: { "content-type": "application/json" },
+    },
+    "https://checkout.example.com/": shopHome,
+    "https://checkout.example.com/password": "<html>Password</html>",
+    ...policies,
+  });
+
+  it.each([
+    ["is rate-limited", limited, { unscored: "rate-limited" }],
+    [
+      "shows a password page",
+      { body: "", status: 302, headers: { location: "/password" } },
+      { passed: false, score: 0, evidence: { passwordAt: ["https://checkout.example.com"] } },
+    ],
+    ["loads normally", page("home-shopify-theme.html"), { passed: true, score: 100 }],
+  ])("checks the Shopify store behind a headless profile: when its homepage %s", async (_, shopHome, expected) => {
+    const r = await runCheck(catalogEligibilityCheck, ctxFor(headlessStore(shopHome)));
+    expect(r).toMatchObject(expected);
+    if (r.unscored) expect(r.detail).not.toMatch(/No storefront password/);
+  });
+
+  it("is unscored when the UCP profile is rate-limited, since the Shopify store behind the storefront is unknown", async () => {
+    const r = await runCheck(
+      catalogEligibilityCheck,
+      ctxFor({ "/": page("home-shopify-theme.html"), "/.well-known/ucp": limited, ...policies }),
+    );
+    expect(r.unscored).toBe("rate-limited");
+    expect(r.evidence).toMatchObject({ blockedUrl: "https://example.com/.well-known/ucp" });
+  });
+
+  it("is unscored when the homepage answers with a server error, since the password page wasn't seen", async () => {
+    const r = await runCheck(catalogEligibilityCheck, ctxFor({ "/": { body: "Internal error", status: 500 }, ...policies }));
+    expect(r.unscored).toBe("unreachable");
+    expect(r.detail).toMatch(/failed \(HTTP 500\)/);
+  });
+
+  it("fails on a missing policy without claiming there's no password, and lists what it couldn't check", async () => {
     const r = await runCheck(
       catalogEligibilityCheck,
       ctxFor({
-        "/": "<html>Headless home</html>",
-        "/.well-known/ucp": {
-          body: fixture("ucp-profile", "profile-hydrogen.json"),
-          headers: { "content-type": "application/json" },
-        },
-        "https://checkout.example.com/": { body: "", status: 302, headers: { location: "/password" } },
-        "https://checkout.example.com/password": "<html>Password</html>",
-        ...policies,
+        ...headlessStore(limited),
+        "/policies/privacy-policy": { body: "Not found", status: 404 },
+        "/policies/refund-policy": limited,
       }),
     );
-    expect(r.score).toBe(0);
-    expect(r.evidence).toMatchObject({ passwordAt: ["https://checkout.example.com"] });
+    expect(r.unscored).toBeUndefined();
+    expect(r.passed).toBe(false);
+    expect(r.score).toBe(25);
+    expect(r.detail).not.toMatch(/No storefront password/);
+    expect(r.detail).toMatch(/^Couldn't check https:\/\/checkout\.example\.com for a storefront password\. /);
+    expect(r.detail).toMatch(/Missing: privacy policy \(/);
+    expect(r.detail).toMatch(/Couldn't check: refund policy\.$/);
+    expect(r.fixHint).toMatch(/Settings > Policies\): privacy policy\./);
   });
 
   it("fails when a required policy is missing and names it", async () => {

@@ -5,7 +5,7 @@ import {
   landsOnPassword,
   permalinkFor,
   probePermalink,
-  storefrontPasswordAt,
+  storefrontPassword,
   type PermalinkProbe,
 } from "./util/permalink.js";
 import { loadUcp } from "./util/ucp.js";
@@ -134,7 +134,7 @@ export const cartPermalinkCheck: Check = {
     const details = attempts.map((a) => `GET ${a.url} ${describeProbe(a.probe)}`).join("; ");
     const behindPassword =
       attempts.some((a) => landsOnPassword(a.probe)) ||
-      (endpoint !== undefined && (await storefrontPasswordAt(ctx, new URL(endpoint).origin)));
+      (endpoint !== undefined && (await storefrontPassword(ctx, new URL(endpoint).origin)).state === "password");
     return {
       passed: false,
       score: 0,
