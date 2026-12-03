@@ -47,7 +47,7 @@ const REL_FIX: Record<Stack, string> = {
 };
 
 const PASSWORD_FIX =
-  "The Shopify store behind your /buy permalinks shows a password page, so agents' carts can't reach checkout. Remove the storefront password (Online Store > Preferences in Shopify admin).";
+  "The Shopify store behind your /buy permalinks shows a password page, so agents' carts can't reach checkout. Remove the storefront password: in Shopify admin, go to Online Store and change the access setting from Private to Public.";
 
 const PERMALINK_FIX: Record<StackKey, string> = {
   liquid: "Shopify handles /buy permalinks for theme storefronts. If they fail, check your store's domain and checkout settings.",

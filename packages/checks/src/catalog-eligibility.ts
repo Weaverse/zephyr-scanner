@@ -191,7 +191,7 @@ export const catalogEligibilityCheck: Check = {
       evidence,
       fixHint:
         passwordAt.length > 0
-          ? "Remove the storefront password (Online Store > Preferences in Shopify admin). Shopify Catalog leaves out products behind a password, so agents can't sell them."
+          ? "Remove the storefront password: in Shopify admin, go to Online Store and change the access setting from Private to Public. Shopify Catalog leaves out products behind a password, so agents can't sell them."
           : missing.length > 0
             ? `Complete the missing policies in Shopify admin (Settings > Policies): ${labels(missing)}. Shopify's AI channels require all three. A headless storefront should also serve them at /policies/{handle}, or redirect that path to its own page for the policy.`
             : undefined,
