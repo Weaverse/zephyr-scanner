@@ -81,7 +81,7 @@ describe("API catalog (RFC 9727 linkset)", () => {
   });
 });
 
-describe("AI catalog (AI Catalog v0.9 with ARD terms)", () => {
+describe("ARD manifest (ARD v0.91 entries in an AI Catalog v0.9 document)", () => {
   it("declares a spec version and a host", () => {
     expect(AI_CATALOG.specVersion).toBe("0.9");
     expect(AI_CATALOG.host.displayName).toBe("Agent Ready");
@@ -91,7 +91,8 @@ describe("AI catalog (AI Catalog v0.9 with ARD terms)", () => {
   it.each(AI_CATALOG.entries.map((e) => [e.identifier, e] as const))("entry %s is a valid ARD entry", (_, entry) => {
     expect(entry.identifier).toMatch(/^urn:air:isyourstoreagentready\.com:[^:]+(:[^:]+)?$/);
     expect(entry.displayName.length).toBeGreaterThan(0);
-    expect(entry.type).toMatch(/^[a-z]+\/[a-z0-9.+-]+/);
+    // ARD's conformance tester warns on media types outside application/.
+    expect(entry.type).toMatch(/^application\/[a-z0-9.+-]+/);
     // Exactly one of url or data.
     expect("url" in entry).toBe(true);
     expect("data" in entry).toBe(false);
@@ -100,13 +101,12 @@ describe("AI catalog (AI Catalog v0.9 with ARD terms)", () => {
     expect(entry.representativeQueries.length).toBeLessThanOrEqual(5);
   });
 
-  it("lists the MCP server card, the skill, the OpenAPI description, the API catalog and llms.txt", () => {
+  it("lists the MCP server card, the skill, the OpenAPI description and the API catalog", () => {
     expect(AI_CATALOG.entries.map((e) => new URL(e.url).pathname)).toEqual([
       "/.well-known/mcp/server-card.json",
       CHECK_STORE_SKILL.path,
       "/openapi.json",
       "/.well-known/api-catalog",
-      "/llms.txt",
     ]);
     expect(AI_CATALOG.entries[0]?.capabilities).toEqual(MCP_TOOLS.map((t) => t.name));
   });

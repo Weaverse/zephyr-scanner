@@ -82,6 +82,12 @@ describe("HTML pages for agents", () => {
     expect(await withAgentSupport(get("text/markdown"), json)).toBe(json);
   });
 
+  it("link the ARD manifest from the head, at the ARD path and at the predecessor path isitagentready.com reads", async () => {
+    const html = await container.renderToString(HomePage, { request: get() });
+    expect(html).toContain('<link rel="ard" href="/.well-known/ard.json" type="application/json">');
+    expect(html).toContain('<link rel="ai-catalog" href="/.well-known/ai-catalog.json" type="application/json">');
+  });
+
   it("turn the rendered home page into Markdown with its headings and without the scan form", async () => {
     const html = await container.renderToString(HomePage, { request: get() });
     const res = await withAgentSupport(get("text/markdown"), new Response(html, { headers: { "Content-Type": "text/html" } }));

@@ -69,6 +69,7 @@ const isActive = (href: string) => path === href || path.startsWith(`${href}/`);
     {noindex && <meta name="robots" content="noindex" />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preload" href="/fonts/newsreader-600-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="ard" href="/.well-known/ard.json" type="application/json" />
     <link rel="ai-catalog" href="/.well-known/ai-catalog.json" type="application/json" />
     {jsonLd.map((data) => <script is:inline type="application/ld+json" set:html={jsonLdScript(data)} />)}
   </head>

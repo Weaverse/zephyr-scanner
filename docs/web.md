@@ -136,7 +136,7 @@ Logo: `/logo.svg` next to the wordmark `Agent Ready` in Newsreader.
   - `/openapi.json`: OpenAPI 3.1 description of the API (`docs/api.md` is the contract);
   - `/.well-known/mcp/server-card.json`: the MCP server card (SEP-2127) for `https://api.isyourstoreagentready.com/mcp`;
   - `/.well-known/agent-skills/index.json` and `/.well-known/agent-skills/check-store-agent-readiness/SKILL.md`: Agent Skills Discovery v0.2.0;
-  - `/.well-known/ai-catalog.json`: AI Catalog (ARD) listing all of the above and `llms.txt`, also linked from each page's `<head>` with `rel="ai-catalog"`.
+  - `/.well-known/ard.json`: the ARD manifest (Agentic Resource Discovery v0.91) listing all of the above, linked from each page's `<head>` with `rel="ard"`. The same document is at the predecessor path `/.well-known/ai-catalog.json` (`rel="ai-catalog"`), which isitagentready.com reads.
 - **WebMCP** (`src/lib/webmcp.ts`): when the browser has `document.modelContext` (or the older `navigator.modelContext`), each page registers `scan_store`, which scans from the visitor's browser like the Scan button, within the visitor's limits, and `open_store_result`.
 - **Badge:** `/badge/{domain}.svg` on this domain serves the API's badge (edge-cached for an hour), so badge snippets copied before Dec 2026 work. New snippets use the API's URL.
 

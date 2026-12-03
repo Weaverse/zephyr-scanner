@@ -10,8 +10,11 @@ const HOST = new URL(SITE_ORIGIN).host;
 const url = (path: string) => `${SITE_ORIGIN}${path}`;
 
 /**
- * AI Catalog (Agent-Card/ai-catalog v0.9) served at /.well-known/ai-catalog.json,
- * with the ARD v0.91 discovery terms (representativeQueries, capabilities).
+ * The ARD manifest (Agentic Resource Discovery v0.91), served at
+ * /.well-known/ard.json, the path ARD consumers must fetch, and at its
+ * predecessor /.well-known/ai-catalog.json, which isitagentready.com reads.
+ * specVersion and host are AI Catalog v0.9 members, which ARD ignores.
+ * Entries are agentic resources only; llms.txt stays linked from host.
  */
 export const AI_CATALOG = {
   specVersion: "0.9",
@@ -65,17 +68,6 @@ export const AI_CATALOG = {
       representativeQueries: [
         "list the APIs of isyourstoreagentready.com",
         "find the Agent Ready API description",
-      ],
-    },
-    {
-      identifier: `urn:air:${HOST}:llms-txt:docs`,
-      displayName: "llms.txt",
-      type: "text/plain",
-      url: url(DISCOVERY_PATHS.llmsTxt),
-      description: "A plain-text overview of the site and its API for language models.",
-      representativeQueries: [
-        "what does Agent Ready check",
-        "how does isyourstoreagentready.com score a store",
       ],
     },
   ],

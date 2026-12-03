@@ -11,6 +11,7 @@ export const DISCOVERY_PATHS = {
   openApi: "/openapi.json",
   serverCard: "/.well-known/mcp/server-card.json",
   agentSkillsIndex: "/.well-known/agent-skills/index.json",
+  ard: "/.well-known/ard.json",
   aiCatalog: "/.well-known/ai-catalog.json",
   llmsTxt: "/llms.txt",
   sitemap: "/sitemap.xml",
