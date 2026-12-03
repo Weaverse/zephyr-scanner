@@ -31,11 +31,17 @@
 
 `GET` renders the latest stored scan from `GET /scan/latest/{domain}` and never runs a scan, so crawlers can't trigger scans. A domain that isn't a plausible hostname returns 404; a valid domain with no stored scan shows "hasn't been scanned yet" with a Scan now button (`noindex`).
 
-Scans run only on `POST` to the same URL: the homepage scan form posts `mode=scan` (reuses a scan from the last hour) and the Re-scan button posts `mode=rescan` (`fresh=true`, rate-limited by the API). A throttled rescan shows the stored scan with a "try again in about N minutes" notice.
+Scans run in the visitor's browser (`src/components/ScanButton.tsx`, `src/lib/scan-client.ts`), so the API's per-IP limit applies to each visitor. The page itself never calls `/scan`: from the Pages Function the API would see Cloudflare's shared Workers address, and every visitor would share one quota.
+
+- **Scan now** calls `GET {PUBLIC_API_BASE}/scan?url={domain}` (reuses a scan from the last hour). **Re-scan** adds `fresh=true`.
+- While the scan runs, the button shows a spinner and a line under it counts the seconds. When the scan is stored, the page loads again and shows it.
+- A 429 shows the wait (`retryAfter`) and says whether the store was scanned in the last 5 minutes or the visitor has run too many scans this hour. Any other failure asks the visitor to try again.
+- The homepage form sets a `sessionStorage` flag before it opens the result page. If the store has no stored scan, the page starts the scan on load. A plain visit (a shared link, a crawler) never starts one.
+- With JavaScript off, the page says that scanning needs JavaScript.
 
 **Sections:**
 
-1. **Result header** — big domain name, scan timestamp, "Re-scan" button (a POST form)
+1. **Result header** — big domain name, scan timestamp, "Re-scan" button (runs the scan in the browser)
 2. **Big score** — large circular gauge, overall number + grade letter. Color: green (A/B), yellow (C), red (D/F).
 3. **Limited-coverage banner** (conditional, when `meta.limitedCoverage === true`):
    > ⚠️ Scanner is in early development. This score reflects {checksCovered} of {checksTotal} planned checks. Full coverage coming soon.

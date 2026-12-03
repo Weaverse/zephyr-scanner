@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { requestAutoScan } from "../lib/scan-client";
 
 const STORAGE_KEY = "zephyr:last-scan";
 
@@ -42,18 +43,11 @@ export default function ScanInput() {
       // ignore — same caveats as above
     }
     setLoading(true);
-    // POST, not a link: result pages only show stored scans on GET, so a scan
-    // runs only when someone asks for one (crawlers don't submit forms).
-    const form = document.createElement("form");
-    form.method = "post";
-    form.action = `/scan/${encodeURIComponent(domain)}`;
-    const mode = document.createElement("input");
-    mode.type = "hidden";
-    mode.name = "mode";
-    mode.value = "scan";
-    form.appendChild(mode);
-    document.body.appendChild(form);
-    form.submit();
+    // Result pages only show stored scans. This flag tells the page to start
+    // a scan in the browser when the store has none, so a shared link or a
+    // crawler visiting the same URL never starts one.
+    requestAutoScan(domain);
+    window.location.assign(`/scan/${encodeURIComponent(domain)}`);
   }
 
   return (

@@ -152,64 +152,16 @@ wrangler secret put PERPLEXITY_API_KEY
 `PUBLIC_API_BASE` — `https://api.zephyr.build` (prod) / `http://localhost:8787` (dev). Set
 via Pages dashboard or `.env` for local.
 
-### GitHub Actions secrets (for deploy workflow)
+## How it deploys
 
-| Name                       | Source                        |
-|----------------------------|-------------------------------|
-| `CLOUDFLARE_API_TOKEN`     | Cloudflare dash → My Profile → API Tokens. Scopes: Workers + Pages + KV + R2 + D1 + Zone:DNS on the target zone. |
-| `CLOUDFLARE_ACCOUNT_ID`    | Cloudflare dash → right sidebar |
+A merge to `main` deploys both apps. GitHub Actions (`ci.yml`) only tests and builds.
 
-## Deploy workflow
+- **API Worker** (`apps/api`, Worker `zephyr-scanner-api`): Cloudflare Workers Builds is connected to the repository. Its "Deploy default branch" trigger runs `npx wrangler deploy` on `main` (root directory `apps/api`, build command `cd ../.. && pnpm install --frozen-lockfile`). Its "Deploy non-production branches" trigger runs `npx wrangler versions upload` on every other branch: it uploads a version without deploying it, and shows on pull requests as the "Workers Builds: zephyr-scanner-api" check.
+- **Web** (`apps/web`): Cloudflare Pages deploys `main` to production and builds a preview for every other branch. Previews call the production API, so a scan started on a preview is a real scan, stored in production.
 
-`.github/workflows/deploy.yml`:
+The two deploys finish separately, so each side must keep working with the other's previous version: the API keeps the routes the live site uses, and the site copes with an API that doesn't have a new route yet.
 
-```yaml
-name: Deploy
-on:
-  push:
-    branches: [main]
-
-jobs:
-  deploy-api:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v3
-        with: { version: 9 }
-      - uses: actions/setup-node@v4
-        with: { node-version: 20, cache: pnpm }
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @zephyr/api build
-      - uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          workingDirectory: apps/api
-          command: deploy
-
-  deploy-web:
-    runs-on: ubuntu-latest
-    needs: deploy-api
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v3
-        with: { version: 9 }
-      - uses: actions/setup-node@v4
-        with: { node-version: 20, cache: pnpm }
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @zephyr/web build
-      - uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy apps/web/dist --project-name=zephyr-web
-```
-
-**Deploy gating rules:**
-- CI (`ci.yml`) must be green on `main`.
-- Deploy workflow only runs on push to `main` — never on PRs.
-- First-time deploy: run manually (`wrangler deploy` from local) so the
-  custom-domain prompt is interactive. After that, CI takes over.
+The daily cron (`0 2 * * *`) rescans every leaderboard domain in one invocation, about 20 store requests per domain. That needs the Workers Paid plan's limit of 10,000 subrequests per invocation; the free plan allows 50.
 
 ## Local development
 
@@ -232,13 +184,11 @@ emulation. No real Cloudflare account hits during development.
 
 ## Rate limiting
 
-Implemented in `apps/api/src/middleware/ratelimit.ts`:
+Implemented in `apps/api/src/rate-limit.ts` for `GET /scan` when it would run a new scan (cache hits are free):
 
-- **Per IP:** 30 scans / rolling 1 hour. KV-backed counter at `rl:ip:<ip>:<hour-bucket>`.
-- **Per target URL:** 1 scan / 5 minutes. Forces cache hit if violated; does not
-  block, just returns the cached result.
-- **Bypass:** internal calls with header `X-Zephyr-Internal: <secret>` skip
-  rate limits (used by warming / monitoring jobs).
+- **Per IP:** 10 scans an hour (`rl:ip:<ip>:<hour-bucket>`), keyed on `CF-Connecting-IP`. The website calls `/scan` from the visitor's browser, so each visitor has their own quota. A request from a Worker or Pages Function to another zone carries Cloudflare's shared Workers address in `CF-Connecting-IP` ([Cloudflare docs](https://developers.cloudflare.com/fundamentals/reference/http-headers/#cf-connecting-ip-in-worker-subrequests)), so a server-side caller would share one quota with every visitor.
+- **Per store:** 1 scan every 5 minutes (`rl:url:<sha256(url)>`).
+- **Bypass:** the daily cron and the seed script send `X-Zephyr-Internal: <INTERNAL_SECRET>`.
 
 When throttled:
 ```http
@@ -248,6 +198,8 @@ Content-Type: application/json
 
 {"error":"rate limit exceeded","retryAfter":3247}
 ```
+
+The per-store limit answers `{"error":"scan rate-limited for this URL","retryAfter":240}`. Browsers can't read `Retry-After` cross-origin, so the website reads `retryAfter` from the body.
 
 ## Observability
 

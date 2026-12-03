@@ -46,6 +46,8 @@ The hostname must look like a public store domain: letters, digits and hyphens i
 | 429 | `{ "error": "rate limit exceeded", "retryAfter": 1234 }` | >10 fresh scans per IP per hour |
 | 429 | `{ "error": "scan rate-limited for this URL", "retryAfter": 240 }` | Same store scanned in the last 5 minutes |
 
+A 429 also sends `Retry-After` with the same number of seconds. Browsers hide that header from cross-origin scripts (the API doesn't list it in `Access-Control-Expose-Headers`), so browser clients read `retryAfter` from the body. The website's result page does this, and tells the two limits apart by `error`.
+
 ### Response 200
 
 ```json
@@ -213,5 +215,6 @@ Top stores by overall score.
 ## Rate limiting
 
 - 10 fresh scans / IP / hour, and 1 fresh scan / store / 5 minutes (KV counters)
+- The IP is `CF-Connecting-IP`. The website calls `/scan` from the visitor's browser so each visitor gets their own quota: a request from a Worker or Pages Function to another zone carries Cloudflare's shared Workers address instead ([Cloudflare docs](https://developers.cloudflare.com/fundamentals/reference/http-headers/#cf-connecting-ip-in-worker-subrequests))
 - Cached responses don't count against the budget
 - `X-Zephyr-Internal: {INTERNAL_SECRET}` bypasses both (cron, seed script)

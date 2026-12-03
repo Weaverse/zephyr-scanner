@@ -106,37 +106,6 @@ export async function fetchLatestScan(domain: string): Promise<StoredScanResult>
   }
 }
 
-export type ScanRunResult =
-  | { kind: "scan"; scan: ScanResponse }
-  | { kind: "invalid" }
-  | { kind: "throttled"; retryAfterSeconds: number }
-  | { kind: "error"; message: string };
-
-/**
- * Run a scan for a visitor's explicit request. `fresh` skips the API's
- * one-hour cache (the Rescan button); without it a scan from the last hour
- * is reused. The API rate-limits fresh scans.
- */
-export async function requestScan(
-  domain: string,
-  opts: { fresh?: boolean } = {},
-): Promise<ScanRunResult> {
-  try {
-    const params = new URLSearchParams({ url: domain });
-    if (opts.fresh) params.set("fresh", "true");
-    const res = await fetch(`${API_BASE}/scan?${params.toString()}`);
-    if (res.status === 400) return { kind: "invalid" };
-    if (res.status === 429) {
-      const body = (await res.json().catch(() => ({}))) as { retryAfter?: number };
-      return { kind: "throttled", retryAfterSeconds: body.retryAfter ?? 300 };
-    }
-    if (!res.ok) return { kind: "error", message: `Scanner API returned HTTP ${res.status}.` };
-    return { kind: "scan", scan: (await res.json()) as ScanResponse };
-  } catch (e) {
-    return { kind: "error", message: `Scanner unreachable: ${(e as Error).message}` };
-  }
-}
-
 export async function fetchLeaderboard(
   opts: { period?: string; category?: string; limit?: number } = {},
 ): Promise<LeaderboardResponse | { error: string }> {
