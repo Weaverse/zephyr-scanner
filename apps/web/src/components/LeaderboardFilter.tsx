@@ -1,20 +1,10 @@
-import { Field, FieldDescription, FieldLabel } from "@ui-sdk/react/field";
+import { Field, FieldControl, FieldDescription, FieldLabel } from "@ui-sdk/react/field";
 import { SegmentedControl, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectItemIndicator,
-  SelectTrigger,
-  SelectValue,
-} from "@ui-sdk/react/select";
-import { useRef, useState } from "react";
+import { type ChangeEvent, useRef, useState } from "react";
 
-// "All" has no category in the URL; the select needs a value for it.
-const ALL = "all";
-
+// "All" has no category in the URL.
 const CATEGORIES = [
-  { value: ALL, label: "All" },
+  { value: "", label: "All" },
   { value: "commerce", label: "Commerce" },
   { value: "product-data", label: "Product Data" },
   { value: "checkout", label: "Checkout" },
@@ -92,41 +82,29 @@ export default function LeaderboardFilter({
       <Field className="flex flex-col gap-1.5">
         <FieldLabel className="text-xs font-semibold text-ink-muted">Category</FieldLabel>
         <FieldDescription className="sr-only" />
-        <Select
-          items={CATEGORIES}
-          value={category || ALL}
-          onValueChange={(value) => {
-            const next = value === ALL || !value ? "" : String(value);
-            setCategory(next);
-            void apply(next, period);
-          }}
-        >
-          <SelectTrigger className="inline-flex min-w-[180px] items-center justify-between gap-6 rounded-full border-[1.5px] border-line-strong bg-surface px-3.5 py-2.5 text-md font-medium leading-none text-ink">
-            <SelectValue />
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 text-ink-muted" aria-hidden="true">
-              <path d="m6 9 6 6 6-6" />
-            </svg>
-          </SelectTrigger>
-          <SelectContent
-            sideOffset={6}
-            className="z-20 min-w-[max(var(--anchor-width),200px)] rounded-lg border border-line bg-surface p-1.5 shadow-lg outline-none"
+        {/* A native select, so the category list needs no script of its own. */}
+        <span className="relative inline-flex">
+          <FieldControl
+            render={<select />}
+            value={category}
+            // FieldControl types its props for an <input>; here it renders the <select>.
+            onChange={(event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+              const next = event.currentTarget.value;
+              setCategory(next);
+              void apply(next, period);
+            }}
+            className="min-w-[180px] cursor-pointer appearance-none rounded-full border-[1.5px] border-line-strong bg-surface py-2.5 pl-3.5 pr-10 text-md font-medium leading-none text-ink"
           >
             {CATEGORIES.map((c) => (
-              <SelectItem
-                key={c.value}
-                value={c.value}
-                className="flex cursor-pointer items-center justify-between gap-6 rounded-[10px] px-3 py-2 text-md text-ink outline-none data-[highlighted]:bg-aqua-tint"
-              >
+              <option key={c.value} value={c.value}>
                 {c.label}
-                <SelectItemIndicator className="text-primary">
-                  <svg viewBox="0 0 20 20" fill="currentColor" className="h-3.5 w-3.5" aria-hidden="true">
-                    <path fillRule="evenodd" d="M16.7 5.3a1 1 0 0 1 0 1.4l-7.5 7.5a1 1 0 0 1-1.4 0L3.3 9.7a1 1 0 0 1 1.4-1.4l3.8 3.8 6.8-6.8a1 1 0 0 1 1.4 0Z" clipRule="evenodd" />
-                  </svg>
-                </SelectItemIndicator>
-              </SelectItem>
+              </option>
             ))}
-          </SelectContent>
-        </Select>
+          </FieldControl>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" aria-hidden="true">
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </span>
       </Field>
       <Field className="flex flex-col gap-1.5">
         <FieldLabel render={<span />} className="text-xs font-semibold text-ink-muted">
