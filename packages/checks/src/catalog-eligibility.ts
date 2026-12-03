@@ -1,6 +1,7 @@
 import type { Check, CheckContext } from "./types.js";
-import { blockOf, blockedResult, fetchText, type Block } from "./util/http.js";
+import { blockOf, blockedResult, fetchText, isPasswordPage, type Block } from "./util/http.js";
 import { fetchHome } from "./util/home.js";
+import { storefrontPasswordAt } from "./util/permalink.js";
 import { loadUcp } from "./util/ucp.js";
 
 /** Policies Shopify Catalog requires, at the paths Shopify serves them. */
@@ -9,14 +10,6 @@ export const REQUIRED_POLICIES: ReadonlyArray<{ handle: string; label: string }>
   { handle: "privacy-policy", label: "privacy policy" },
   { handle: "refund-policy", label: "refund policy" },
 ];
-
-function isPasswordPage(url: string): boolean {
-  try {
-    return new URL(url).pathname.replace(/\/+$/, "").endsWith("/password");
-  } catch {
-    return false;
-  }
-}
 
 type PolicyResult = { handle: string; label: string; foundAt: string | null; block?: Block };
 
@@ -64,9 +57,8 @@ export const catalogEligibilityCheck: Check = {
 
     const passwordAt: string[] = [];
     if (isPasswordPage(home.finalUrl)) passwordAt.push(brandOrigin);
-    if (shopOrigin && shopOrigin !== brandOrigin) {
-      const shopHome = await fetchText(ctx, `${shopOrigin}/`);
-      if (!blockOf(shopHome) && isPasswordPage(shopHome.finalUrl)) passwordAt.push(shopOrigin);
+    if (shopOrigin && shopOrigin !== brandOrigin && (await storefrontPasswordAt(ctx, shopOrigin))) {
+      passwordAt.push(shopOrigin);
     }
 
     const policies: PolicyResult[] = [];

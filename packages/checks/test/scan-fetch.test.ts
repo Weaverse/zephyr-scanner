@@ -31,6 +31,13 @@ describe("createScanFetch", () => {
     expect(base.calls).toEqual(["https://example.com/", "https://example.com/ [text/markdown]"]);
   });
 
+  it("treats an origin with and without its trailing slash as one URL", async () => {
+    const base = countingFetch(() => new Response("home", { status: 200 }));
+    const f = createScanFetch(base.fetch);
+    await Promise.all([f("https://Example.com"), f("https://example.com/")]);
+    expect(base.calls).toEqual(["https://example.com/"]);
+  });
+
   it("retries a 429 once after Retry-After", async () => {
     const waits: number[] = [];
     const base = countingFetch((_url, n) =>

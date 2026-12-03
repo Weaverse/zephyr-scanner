@@ -1,5 +1,5 @@
 import type { CheckContext } from "../types.js";
-import { blockOf, fetchText, redactLocation, type Block } from "./http.js";
+import { blockOf, fetchText, isPasswordPage, redactLocation, type Block } from "./http.js";
 
 const CART_OR_CHECKOUT_RE = /(?:^|\/)(?:carts?|checkouts?)(?:\/|$)/i;
 const MAX_HOPS = 3;
@@ -75,4 +75,14 @@ export function landsOnPassword(probe: PermalinkProbe): boolean {
   if (probe.kind !== "elsewhere") return false;
   const path = probe.location.replace(/^https?:\/\/[^/]+/, "").replace(/\/…$/, "");
   return path.endsWith("/password");
+}
+
+/**
+ * Whether the store at `origin` answers its homepage with a storefront
+ * password page. Used for the Shopify store a UCP permalink endpoint points
+ * to; the Catalog eligibility check requests the same URL, so it is shared.
+ */
+export async function storefrontPasswordAt(ctx: Pick<CheckContext, "fetch">, origin: string): Promise<boolean> {
+  const res = await fetchText(ctx, `${origin}/`);
+  return !blockOf(res) && isPasswordPage(res.finalUrl);
 }

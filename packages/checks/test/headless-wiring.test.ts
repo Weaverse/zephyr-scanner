@@ -81,6 +81,21 @@ describe("headless-wiring check", () => {
     expect(r.fixHint).toMatch(/password page/);
   });
 
+  it("fails the permalink part when the store behind /buy is password-protected, even with no variant to test", async () => {
+    const r = await runCheck(
+      headlessWiringCheck,
+      ctxFor({
+        "/": page("<html></html>", { "x-powered-by": "Next.js" }),
+        "/.well-known/ucp": ucp("profile-hydrogen.json"),
+        "https://checkout.example.com/": redirect("https://checkout.example.com/password"),
+        "https://checkout.example.com/password": page("<html>Opening soon</html>", {}),
+      }),
+    );
+    expect(r.score).toBe(50);
+    expect(r.detail).toMatch(/checkout\.example\.com\) shows a password page/);
+    expect(r.fixHint).toMatch(/Remove the storefront password/);
+  });
+
   it("is unscored when the profile request is rate-limited", async () => {
     const r = await runCheck(headlessWiringCheck, ctxFor({ "/.well-known/ucp": { body: "", status: 429 } }));
     expect(r.unscored).toBe("rate-limited");

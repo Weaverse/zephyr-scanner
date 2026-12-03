@@ -126,6 +126,24 @@ describe("cart-permalink check", () => {
     expect(r.fixHint).toMatch(/password page/);
   });
 
+  it("names the password page when permalinks bounce to a password-protected homepage", async () => {
+    const r = await runCheck(
+      cartPermalinkCheck,
+      ctxFor(
+        liquidStore({
+          "/.well-known/ucp": ucpProfile,
+          "/buy/30674260066384:1": redirect("/"),
+          "/cart/30674260066384:1": redirect("/"),
+          "/": redirect("/password"),
+          "/password": "<html>Opening soon</html>",
+        }),
+      ),
+    );
+    expect(r.passed).toBe(false);
+    expect(r.detail).toMatch(/The store behind it shows a password page/);
+    expect(r.fixHint).toMatch(/password page/);
+  });
+
   it("is unscored when the sitemap is rate-limited", async () => {
     const r = await runCheck(
       cartPermalinkCheck,

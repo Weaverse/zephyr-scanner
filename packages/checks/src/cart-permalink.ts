@@ -5,6 +5,7 @@ import {
   landsOnPassword,
   permalinkFor,
   probePermalink,
+  storefrontPasswordAt,
   type PermalinkProbe,
 } from "./util/permalink.js";
 import { loadUcp } from "./util/ucp.js";
@@ -118,12 +119,15 @@ export const cartPermalinkCheck: Check = {
       return blockedResult(firstProbe.block, evidence);
     }
     const details = attempts.map((a) => `GET ${a.url} ${describeProbe(a.probe)}`).join("; ");
+    const behindPassword =
+      attempts.some((a) => landsOnPassword(a.probe)) ||
+      (endpoint !== undefined && (await storefrontPasswordAt(ctx, new URL(endpoint).origin)));
     return {
       passed: false,
       score: 0,
-      detail: `${details}.`,
+      detail: `${details}.${behindPassword ? " The store behind it shows a password page." : ""}`,
       evidence,
-      fixHint: attempts.some((a) => landsOnPassword(a.probe)) ? PASSWORD_HINT : LEGACY_HINT,
+      fixHint: behindPassword ? PASSWORD_HINT : LEGACY_HINT,
     };
   },
 };

@@ -183,3 +183,12 @@ export function redactLocation(location: URL): string {
   if (kept.length === 0) return `${location.origin}/`;
   return `${location.origin}/${kept.join("/")}${kept.length < segments.length ? "/…" : ""}`;
 }
+
+/** A Shopify storefront password page (`/password`, with or without a locale prefix). */
+export function isPasswordPage(url: string): boolean {
+  try {
+    return new URL(url).pathname.replace(/\/+$/, "").endsWith("/password");
+  } catch {
+    return false;
+  }
+}

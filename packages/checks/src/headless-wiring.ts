@@ -1,7 +1,13 @@
 import type { Check } from "./types.js";
 import { blockOf, blockedResult } from "./util/http.js";
 import { detectStack, fetchHome, STACK_LABELS, ucpLinkOf, type Stack } from "./util/home.js";
-import { describeProbe, landsOnPassword, permalinkFor, probePermalink } from "./util/permalink.js";
+import {
+  describeProbe,
+  landsOnPassword,
+  permalinkFor,
+  probePermalink,
+  storefrontPasswordAt,
+} from "./util/permalink.js";
 import { loadUcp } from "./util/ucp.js";
 import { sampleVariant } from "./util/variant.js";
 
@@ -35,6 +41,9 @@ const REL_FIX: Record<Stack, string> = {
     'Add <link rel="ucp" href="/.well-known/ucp"> to your pages (Hydrogen\'s ShopifyScripts renders it in Next.js apps) or send a Link: </.well-known/ucp>; rel="ucp" header.',
   other: 'Send a Link: </.well-known/ucp>; rel="ucp" header or add <link rel="ucp" href="/.well-known/ucp"> to your pages.',
 };
+
+const PASSWORD_FIX =
+  "The Shopify store behind your /buy permalinks shows a password page, so agents' carts can't reach checkout. Remove the storefront password (Online Store > Preferences in Shopify admin).";
 
 const PERMALINK_FIX: Record<Stack, string> = {
   liquid: "Shopify handles /buy permalinks for theme storefronts. If they fail, check your store's domain and checkout settings.",
@@ -100,6 +109,15 @@ export const headlessWiringCheck: Check = {
         parts.push("the profile advertises no /buy permalink endpoint");
         fixes.push("Advertise dev.ucp.shopping.permalink with your /buy endpoint in the UCP profile.");
       }
+    } else if (
+      new URL(endpoint).origin !== new URL(home.finalUrl || ctx.origin).origin &&
+      (await storefrontPasswordAt(ctx, new URL(endpoint).origin))
+    ) {
+      // The store the permalinks point to is password-protected: no variant
+      // needed to know the handoff can't work.
+      available += PERMALINK_POINTS;
+      parts.push(`the /buy permalink's store (${new URL(endpoint).host}) shows a password page`);
+      fixes.push(PASSWORD_FIX);
     } else {
       const variant = await sampleVariant(ctx);
       if (variant.kind === "ok") {
@@ -113,11 +131,7 @@ export const headlessWiringCheck: Check = {
             parts.push(`the /buy permalink ${describeProbe(probe)}`);
           } else {
             parts.push(`the /buy permalink ${url} ${describeProbe(probe)}`);
-            fixes.push(
-              landsOnPassword(probe)
-                ? "The /buy permalink lands on your store's password page. Remove the storefront password so agents' carts reach checkout."
-                : PERMALINK_FIX[stack],
-            );
+            fixes.push(landsOnPassword(probe) ? PASSWORD_FIX : PERMALINK_FIX[stack]);
           }
         } else {
           parts.push("the /buy permalink couldn't be checked");
