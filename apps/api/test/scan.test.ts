@@ -187,3 +187,35 @@ describe("daily cron", () => {
     expect(db.statements.filter((s) => s.startsWith("INSERT INTO scans"))).toHaveLength(1);
   });
 });
+
+describe("change detection", () => {
+  it("re-baselines without alerting on the first run after scoring changes", async () => {
+    const { runChangeDetection, SCORING_REVISION } = await import("../src/cron.js");
+    const kv = new Map<string, string>();
+    const env = {
+      ...envWith(fakeDb()),
+      AGENT_SECRET: "test",
+      SCANS: {
+        get: async (k: string) => kv.get(k) ?? null,
+        put: async (k: string, v: string) => void kv.set(k, v),
+      },
+    } as unknown as Env;
+    const posted: string[] = [];
+    globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/api/contacts/list")) {
+        return new Response(JSON.stringify({ contacts: [{ email: "a@example.org", shopDomain: "shop.dev" }] }));
+      }
+      if (url.includes("/api/contacts/event")) {
+        posted.push(url);
+        return new Response("{}");
+      }
+      return storeFetch()(input);
+    }) as unknown as typeof fetch;
+
+    const summary = await runChangeDetection(env);
+    expect(summary.rebaselined).toBe(1);
+    expect(posted).toEqual([]);
+    expect(kv.get("cron:scoring-revision")).toBe(SCORING_REVISION);
+  });
+});

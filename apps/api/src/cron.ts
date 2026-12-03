@@ -14,7 +14,8 @@
  * "Material" = overall score moved ≥ 5 points OR a critical check flipped
  * pass↔fail. Below that threshold, we silently update scan_history and
  * move on — no email noise. A scan that couldn't evaluate a critical check
- * (rate-limited, blocked) is inconclusive: no alert, history unchanged.
+ * (rate-limited, blocked) is inconclusive: no alert, history unchanged. The
+ * first run after SCORING_REVISION changes re-baselines without alerts.
  */
 import type { CheckResult } from "@zephyr/checks";
 import type { ScanScore } from "@zephyr/scoring";
@@ -27,6 +28,14 @@ import { parseStoreHost } from "./target.js";
 const SCORE_DELTA_THRESHOLD = 5;
 const CONCURRENCY = 2;
 const RESCAN_LIMIT = 100;
+
+/**
+ * Bump when scores change meaning. The first run with a new revision
+ * re-baselines alert history instead of emailing subscribers about a change
+ * in the scanner rather than in their store.
+ */
+export const SCORING_REVISION = "2026-12-stop-false-failures";
+const REVISION_KEY = "cron:scoring-revision";
 
 interface HistoryRow {
   last_overall: number;
@@ -151,13 +160,14 @@ export async function rescanLeaderboard(env: Env): Promise<Map<string, StoredSca
   return scans;
 }
 
-type Outcome = "alerted" | "quiet" | "first-scan" | "inconclusive" | "error";
+type Outcome = "alerted" | "quiet" | "first-scan" | "rebaselined" | "inconclusive" | "error";
 
 async function processOne(
   env: Env,
   email: string,
   domain: string,
   fresh: Map<string, StoredScan>,
+  rebaseline: boolean,
 ): Promise<{ status: Outcome; detail?: string }> {
   const host = parseStoreHost(domain);
   if (!host) return { status: "error", detail: "invalid domain" };
@@ -176,6 +186,7 @@ async function processOne(
   const history = await readHistory(env, host);
   await writeHistory(env, host, score, critPassed);
 
+  if (rebaseline) return { status: "rebaselined" };
   if (!history) {
     // First time we've scanned this domain via the cron — record baseline,
     // don't alert (the subscriber just got the welcome email with the
@@ -215,10 +226,11 @@ export async function runChangeDetection(
   alerted: number;
   quiet: number;
   firstScan: number;
+  rebaselined: number;
   inconclusive: number;
   errors: number;
 }> {
-  const summary = { total: 0, alerted: 0, quiet: 0, firstScan: 0, inconclusive: 0, errors: 0 };
+  const summary = { total: 0, alerted: 0, quiet: 0, firstScan: 0, rebaselined: 0, inconclusive: 0, errors: 0 };
 
   let subscribers: Array<{ email: string; shopDomain: string }> = [];
   try {
@@ -228,16 +240,19 @@ export async function runChangeDetection(
     return summary;
   }
   summary.total = subscribers.length;
-  console.log(`[cron] processing ${subscribers.length} subscribers`);
+  const rebaseline = env.SCANS ? (await env.SCANS.get(REVISION_KEY)) !== SCORING_REVISION : false;
+  console.log(`[cron] processing ${subscribers.length} subscribers${rebaseline ? " (re-baselining)" : ""}`);
 
   await inChunks(subscribers, CONCURRENCY, async (s) => {
-    const r = await processOne(env, s.email, s.shopDomain.toLowerCase(), fresh);
+    const r = await processOne(env, s.email, s.shopDomain.toLowerCase(), fresh, rebaseline);
     if (r.status === "alerted") summary.alerted++;
     else if (r.status === "quiet") summary.quiet++;
     else if (r.status === "first-scan") summary.firstScan++;
+    else if (r.status === "rebaselined") summary.rebaselined++;
     else if (r.status === "inconclusive") summary.inconclusive++;
     else summary.errors++;
   });
+  if (rebaseline && env.SCANS) await env.SCANS.put(REVISION_KEY, SCORING_REVISION);
 
   console.log(`[cron] done`, summary);
   return summary;

@@ -199,7 +199,7 @@ Top stores by overall score.
 - KV `scan:{id}` → 1 week; R2 `reports/{yyyy}/{mm}/{dd}/{id}.json` keeps every scan
 - D1 `scans` → one row per complete scan; feeds the leaderboard, `/scan/latest/{domain}`, badges and OG images
 - Badges, OG images and `/scan/latest` read stored scans and never scan
-- The daily cron (02:00 UTC) rescans every leaderboard domain, least recently scanned first, two at a time, then runs change detection for alert subscribers
+- The daily cron (02:00 UTC) rescans every leaderboard domain, least recently scanned first, two at a time, then runs change detection for alert subscribers. When `SCORING_REVISION` (`apps/api/src/cron.ts`) changes, the next run re-baselines alert history without emailing, since the scores moved because the scanner changed
 
 ## Outbound requests (scanner to store)
 
