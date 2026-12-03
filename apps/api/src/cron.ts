@@ -14,8 +14,9 @@
  * "Material" = overall score moved ≥ 5 points OR a critical check flipped
  * pass↔fail. Below that threshold, we silently update scan_history and
  * move on — no email noise. A scan that couldn't evaluate a critical check
- * (rate-limited, blocked) is inconclusive: no alert, history unchanged. The
- * first run after SCORING_REVISION changes re-baselines without alerts.
+ * (rate-limited, blocked) is inconclusive: no alert, history unchanged. After
+ * SCORING_REVISION changes, each domain's next conclusive scan re-baselines
+ * its history without an alert.
  */
 import type { CheckResult } from "@zephyr/checks";
 import type { ScanScore } from "@zephyr/scoring";
@@ -30,12 +31,18 @@ const CONCURRENCY = 2;
 const RESCAN_LIMIT = 100;
 
 /**
- * Bump when scores change meaning. The first run with a new revision
- * re-baselines alert history instead of emailing subscribers about a change
- * in the scanner rather than in their store.
+ * Bump when scores change meaning. A domain's alert history is re-baselined,
+ * without an email, on its first conclusive scan under a new revision, so no
+ * subscriber hears about a change in the scanner rather than in their store.
+ * The revision is kept per domain in KV: a store whose scan is inconclusive
+ * or fails on the first run keeps its protection until its next conclusive
+ * scan.
  */
 export const SCORING_REVISION = "2026-12-scoring-v2";
-const REVISION_KEY = "cron:scoring-revision";
+
+function revisionKey(domain: string): string {
+  return `cron:scoring-revision:${domain}`;
+}
 
 interface HistoryRow {
   last_overall: number;
@@ -167,7 +174,6 @@ async function processOne(
   email: string,
   domain: string,
   fresh: Map<string, StoredScan>,
-  rebaseline: boolean,
 ): Promise<{ status: Outcome; detail?: string }> {
   const host = parseStoreHost(domain);
   if (!host) return { status: "error", detail: "invalid domain" };
@@ -184,15 +190,19 @@ async function processOne(
   const critPassed = criticalPassedCount(results);
 
   const history = await readHistory(env, host);
+  // Without KV (local dev) there is nowhere to keep revisions: compare as usual.
+  const revision = env.SCANS ? await env.SCANS.get(revisionKey(host)) : SCORING_REVISION;
   await writeHistory(env, host, score, critPassed);
+  if (revision !== SCORING_REVISION) await env.SCANS?.put(revisionKey(host), SCORING_REVISION);
 
-  if (rebaseline) return { status: "rebaselined" };
   if (!history) {
     // First time we've scanned this domain via the cron — record baseline,
     // don't alert (the subscriber just got the welcome email with the
     // current score; we'd be duplicating).
     return { status: "first-scan" };
   }
+  // History scored under an older revision isn't comparable: replace it quietly.
+  if (revision !== SCORING_REVISION) return { status: "rebaselined" };
 
   const diff = computeDiff(history, score, results);
   if (!diff) return { status: "quiet" };
@@ -240,11 +250,10 @@ export async function runChangeDetection(
     return summary;
   }
   summary.total = subscribers.length;
-  const rebaseline = env.SCANS ? (await env.SCANS.get(REVISION_KEY)) !== SCORING_REVISION : false;
-  console.log(`[cron] processing ${subscribers.length} subscribers${rebaseline ? " (re-baselining)" : ""}`);
+  console.log(`[cron] processing ${subscribers.length} subscribers`);
 
   await inChunks(subscribers, CONCURRENCY, async (s) => {
-    const r = await processOne(env, s.email, s.shopDomain.toLowerCase(), fresh, rebaseline);
+    const r = await processOne(env, s.email, s.shopDomain.toLowerCase(), fresh);
     if (r.status === "alerted") summary.alerted++;
     else if (r.status === "quiet") summary.quiet++;
     else if (r.status === "first-scan") summary.firstScan++;
@@ -252,7 +261,6 @@ export async function runChangeDetection(
     else if (r.status === "inconclusive") summary.inconclusive++;
     else summary.errors++;
   });
-  if (rebaseline && env.SCANS) await env.SCANS.put(REVISION_KEY, SCORING_REVISION);
 
   console.log(`[cron] done`, summary);
   return summary;
