@@ -22,7 +22,7 @@ Status: 🚧 draft — **all 15 checks live** after Day 5. Spec briefs at `docs/
 
 ## How checks read responses (Dec 2026)
 
-- **One request per URL per scan.** `runAll` shares a per-scan fetch between checks, caps it at 4 requests in flight, retries a 429 once after `Retry-After`, and times out each request after 8 s.
+- **One request per URL per scan.** `runAll` shares a per-scan fetch between checks, caps it at 4 requests in flight, and times out each request after 8 s. A 429 pauses the whole scan for its `Retry-After` (capped at 3 s, at most 6 s of pauses per scan) and the URL is retried once.
 - **Couldn't check is not a failure.** A 429, a 401/403 without a JSON body, a bot challenge page, a timeout or a crash marks the check `unscored` with the reason; it is left out of the score (see `docs/scoring.md`).
 - **robots.txt (#1)** is evaluated per RFC 9309 for 11 AI agents on `/` and `/products/`: search agents OAI-SearchBot, Claude-SearchBot, PerplexityBot, Amzn-SearchBot, Meta-WebIndexer; user-triggered agents ChatGPT-User, Claude-User, Perplexity-User, Google-Agent, Amzn-User, meta-externalfetcher. Allowed by their own group or by `User-agent: *` both count. All allowed: 90, plus 10 for a `Sitemap:` line. Any blocked: at most 50 plus the Sitemap points, so the check fails. No robots.txt (4xx) or an HTML page: everyone is allowed by default (90). 5xx: 0, since crawlers then assume full disallow.
 - **llms.txt (#3)** must be `text/markdown` or `text/plain` and not an HTML page.

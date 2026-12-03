@@ -207,7 +207,7 @@ Top stores by overall score.
 
 - `User-Agent: AgentReadyBot/{API_VERSION} (+https://isyourstoreagentready.com)`; the Markdown check sends `Accept: text/markdown`
 - Within one scan every URL is requested once and shared between checks, at most 4 requests are in flight, and each request times out after 8 seconds
-- A 429 is retried once after its `Retry-After` (1 second when absent, at most 3 seconds); a longer `Retry-After` is not retried and the affected checks are unscored
+- A 429 pauses the scan for its `Retry-After` (1 second when absent, at most 3 seconds): no queued request is sent until the pause ends, requests already in flight finish, and the URL is retried once. A longer `Retry-After` is not retried. Pauses add up to at most 6 seconds per scan; after that a 429 isn't retried. Checks left with a 429 are unscored
 - The cart permalink check requests `/cart/{variant_id}:1` for a real variant from the sampled product page with `redirect: manual`; a redirect to a cart or checkout URL is a pass
 - No Cloudflare edge cache hint: its cache key ignores `Accept`, so a cached HTML homepage could answer the Markdown probe
 

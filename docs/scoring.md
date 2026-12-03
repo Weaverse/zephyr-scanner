@@ -66,7 +66,7 @@ When scores are equal, rank by:
 
 A result with `unscored` set contributes **0** to the weighted sum **and 0** to the max possible, so it neither helps nor hurts. That covers:
 
-- `rate-limited`: the store answered HTTP 429, or 503 with `Retry-After` (after one retry within the scan)
+- `rate-limited`: the store answered HTTP 429, or 503 with `Retry-After` (after one retry within the scan, once the scan's pause for the 429 ends)
 - `blocked`: HTTP 401/403 without a JSON body, or a bot challenge page (Cloudflare, Vercel, AWS WAF, DataDome, HUMAN markers)
 - `unreachable`: the request failed or timed out (8 s)
 - `no-sample`: nothing to test with, for example no product variant for the cart permalink
