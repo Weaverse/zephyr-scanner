@@ -1,28 +1,57 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { app } from "../src/index.js";
+import { rescanLeaderboard } from "../src/cron.js";
+import type { Env } from "../src/env.js";
 
 const originalFetch = globalThis.fetch;
+let fetchMock: ReturnType<typeof vi.fn>;
 
-beforeEach(() => {
-  globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
+function storeFetch(status = 404) {
+  return vi.fn(async (input: RequestInfo | URL) => {
     const url = typeof input === "string" ? input : input.toString();
     const path = new URL(url).pathname;
-    if (path === "/robots.txt") {
-      return new Response(
-        "User-agent: GPTBot\nAllow: /\nSitemap: https://example.com/sitemap.xml\n",
-        { status: 200 },
-      );
+    if (status === 404 && path === "/robots.txt") {
+      return new Response("User-agent: *\nAllow: /\nSitemap: https://shop.dev/sitemap.xml\n", { status: 200 });
     }
-    if (path === "/sitemap.xml") {
+    if (status === 404 && path === "/sitemap.xml") {
       return new Response("<urlset></urlset>", { status: 200 });
     }
-    return new Response("not found", { status: 404 });
-  }) as typeof fetch;
+    // A long Retry-After means the scan doesn't wait to retry.
+    return new Response("", { status, headers: status === 429 ? { "retry-after": "600" } : {} });
+  });
+}
+
+beforeEach(() => {
+  fetchMock = storeFetch();
+  globalThis.fetch = fetchMock as unknown as typeof fetch;
 });
 
 afterEach(() => {
   globalThis.fetch = originalFetch;
 });
+
+/** In-memory stand-in for the D1 calls the API makes. */
+function fakeDb(rows: Array<Record<string, unknown>> = []) {
+  const statements: string[] = [];
+  const db = {
+    statements,
+    prepare(sql: string) {
+      const stmt = {
+        bind: () => stmt,
+        run: async () => {
+          statements.push(sql.trim());
+          return {};
+        },
+        first: async () => null,
+        all: async () => ({ results: rows }),
+      };
+      return stmt;
+    },
+  };
+  return db;
+}
+
+const envWith = (db: ReturnType<typeof fakeDb>) => ({ DB: db }) as unknown as Env;
 
 describe("GET /scan", () => {
   it("rejects when url is missing", async () => {
@@ -32,34 +61,43 @@ describe("GET /scan", () => {
     expect(body.error).toMatch(/missing url/);
   });
 
-  it("rejects an invalid url", async () => {
-    const res = await app.request("/scan?url=:::", {}, {});
-    expect(res.status).toBe(400);
-  });
+  it.each(["example.com&quot", "allbirds.com%22%3E", "null", "localhost", "127.0.0.1", ":::"])(
+    "rejects %s without scanning or recording anything",
+    async (junk) => {
+      const db = fakeDb();
+      const res = await app.request(`/scan?url=${encodeURIComponent(junk)}`, {}, envWith(db));
+      expect(res.status).toBe(400);
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(db.statements).toEqual([]);
+    },
+  );
 
-  it("returns score + meta with all 15 checks live", async () => {
-    const res = await app.request("/scan?url=https://example.com", {}, {});
+  it("scans the store's origin and records a complete scan", async () => {
+    const db = fakeDb();
+    const res = await app.request("/scan?url=https://shop.dev/products/x", {}, envWith(db));
     expect(res.status).toBe(200);
     const body = (await res.json()) as {
       id: string;
-      meta: {
-        apiVersion: string;
-        checksCovered: number;
-        checksTotal: number;
-        limitedCoverage: boolean;
-        cached: boolean;
-        disclaimer?: string;
-      };
-      score: { overall: number; grade: string };
+      target: string;
+      meta: { apiVersion: string; checksCovered: number; checksTotal: number; cached: boolean };
+      score: { grade: string; incomplete: boolean };
       results: Array<{ id: string }>;
     };
-    expect(body.meta.apiVersion).toBe("0.1.0");
-    expect(body.meta.checksTotal).toBe(15);
+    expect(body.target).toBe("https://shop.dev/");
+    expect(body.meta.apiVersion).toBe("0.2.0");
     expect(body.meta.checksCovered).toBe(body.results.length);
-    expect(body.meta.limitedCoverage).toBe(body.meta.checksCovered < 10);
     expect(body.meta.cached).toBe(false);
-    expect(typeof body.id).toBe("string");
-    expect(["A", "B", "C", "D", "F"]).toContain(body.score.grade);
+    expect(body.score.incomplete).toBe(false);
+    expect(db.statements.some((s) => s.startsWith("INSERT INTO scans"))).toBe(true);
+  });
+
+  it("keeps an incomplete scan (store rate-limited us) off the leaderboard", async () => {
+    globalThis.fetch = storeFetch(429) as unknown as typeof fetch;
+    const db = fakeDb();
+    const res = await app.request("/scan?url=shop.dev", {}, envWith(db));
+    const body = (await res.json()) as { score: { incomplete: boolean; unscored: number } };
+    expect(body.score.incomplete).toBe(true);
+    expect(db.statements.some((s) => s.startsWith("INSERT INTO scans"))).toBe(false);
   });
 });
 
@@ -80,6 +118,19 @@ describe("GET /scan/:id", () => {
   it("404s when no scan exists for the id and no KV binding", async () => {
     const res = await app.request("/scan/nonexistent", {}, {});
     expect(res.status).toBe(404);
+  });
+});
+
+describe("GET /scan/latest/:domain", () => {
+  it("returns 404 without scanning when the domain has no stored scan", async () => {
+    const res = await app.request("/scan/latest/shop.dev", {}, envWith(fakeDb()));
+    expect(res.status).toBe(404);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects junk hostnames", async () => {
+    const res = await app.request("/scan/latest/example.com&quot", {}, {});
+    expect(res.status).toBe(400);
   });
 });
 
@@ -110,5 +161,29 @@ describe("GET /leaderboard", () => {
     const res = await app.request("/leaderboard?period=lifetime", {}, {});
     const body = (await res.json()) as { period: string };
     expect(body.period).toBe("30d");
+  });
+
+  it("drops junk domains recorded before input validation", async () => {
+    const row = (domain: string, overall: number) => ({
+      domain,
+      overall,
+      grade: "D",
+      scanned_at: "2026-12-03T00:00:00.000Z",
+    });
+    const db = fakeDb([row("yourstore.com&quot", 60), row("null", 55), row("allbirds.com", 50)]);
+    const res = await app.request("/leaderboard?period=all", {}, envWith(db));
+    const body = (await res.json()) as { entries: Array<{ rank: number; domain: string }> };
+    expect(body.entries).toEqual([expect.objectContaining({ rank: 1, domain: "allbirds.com" })]);
+  });
+});
+
+describe("daily cron", () => {
+  it("rescans valid leaderboard domains and records them", async () => {
+    const db = fakeDb([{ domain: "shop.dev" }, { domain: "zephyr.build&quot" }]);
+    const scans = await rescanLeaderboard(envWith(db));
+    expect([...scans.keys()]).toEqual(["shop.dev"]);
+    const hosts = new Set(fetchMock.mock.calls.map(([u]) => new URL(String(u)).hostname));
+    expect([...hosts]).toEqual(["shop.dev"]);
+    expect(db.statements.filter((s) => s.startsWith("INSERT INTO scans"))).toHaveLength(1);
   });
 });

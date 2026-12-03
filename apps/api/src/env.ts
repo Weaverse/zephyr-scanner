@@ -13,7 +13,7 @@ export interface Env {
   INTERNAL_SECRET?: string;
 }
 
-export const API_VERSION = "0.1.0";
+export const API_VERSION = "0.2.0";
 export const CHECKS_TOTAL = 15;
 export const LIMITED_COVERAGE_THRESHOLD = 10;
 export const SCAN_CACHE_TTL_SECONDS = 60 * 60; // 1h

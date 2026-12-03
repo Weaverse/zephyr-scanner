@@ -1,4 +1,13 @@
 import type { Env } from "./env.js";
+import { parseStoreHost } from "./target.js";
+
+// Junk hostnames recorded before input validation (for example
+// `allbirds.com&quot`) are filtered out after querying, so queries over-fetch.
+const JUNK_HEADROOM = 25;
+
+function isValidDomain(domain: string): boolean {
+  return parseStoreHost(domain) === domain;
+}
 
 export interface StoredScan {
   id: string;
@@ -63,16 +72,29 @@ export async function readScanById(
   return raw ? (JSON.parse(raw) as StoredScan) : null;
 }
 
+function reportKey(id: string, scannedAt: string): string {
+  const d = new Date(scannedAt);
+  return `reports/${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${String(d.getUTCDate()).padStart(2, "0")}/${id}.json`;
+}
+
 export async function writeReportToR2(
   env: Env,
   scan: StoredScan,
 ): Promise<void> {
   if (!env.REPORTS) return;
-  const d = new Date(scan.scannedAt);
-  const key = `reports/${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${String(d.getUTCDate()).padStart(2, "0")}/${scan.id}.json`;
-  await env.REPORTS.put(key, JSON.stringify(scan, null, 2), {
+  await env.REPORTS.put(reportKey(scan.id, scan.scannedAt), JSON.stringify(scan, null, 2), {
     httpMetadata: { contentType: "application/json" },
   });
+}
+
+async function readReportFromR2(
+  env: Env,
+  id: string,
+  scannedAt: string,
+): Promise<StoredScan | null> {
+  if (!env.REPORTS) return null;
+  const obj = await env.REPORTS.get(reportKey(id, scannedAt));
+  return obj ? ((await obj.json()) as StoredScan) : null;
 }
 
 export async function readOgPng(env: Env, id: string): Promise<ArrayBuffer | null> {
@@ -134,17 +156,37 @@ export async function writeScanRow(env: Env, scan: StoredScan): Promise<void> {
     .run();
 }
 
+/**
+ * The latest ranked scan for a domain. KV keeps scans by id for a week; older
+ * ones are read back from the R2 archive.
+ */
 export async function latestScanForDomain(
   env: Env,
   domain: string,
 ): Promise<StoredScan | null> {
   if (!env.DB) return null;
   const row = await env.DB.prepare(
-    `SELECT id FROM scans WHERE domain = ? AND hidden = 0 ORDER BY scanned_at DESC LIMIT 1`,
+    `SELECT id, scanned_at FROM scans WHERE domain = ? AND hidden = 0 ORDER BY scanned_at DESC LIMIT 1`,
   )
     .bind(domain.toLowerCase())
-    .first<{ id: string }>();
-  return row ? readScanById(env, row.id) : null;
+    .first<{ id: string; scanned_at: string }>();
+  if (!row) return null;
+  return (await readScanById(env, row.id)) ?? readReportFromR2(env, row.id, row.scanned_at);
+}
+
+/** Leaderboard domains, least recently scanned first, for the daily rescan. */
+export async function domainsForRescan(env: Env, limit: number): Promise<string[]> {
+  if (!env.DB) return [];
+  const { results } = await env.DB.prepare(
+    `SELECT domain, MAX(scanned_at) AS latest FROM scans WHERE hidden = 0
+     GROUP BY domain ORDER BY latest ASC LIMIT ?`,
+  )
+    .bind(limit + JUNK_HEADROOM)
+    .all<{ domain: string }>();
+  return results
+    .map((r) => r.domain)
+    .filter(isValidDomain)
+    .slice(0, limit);
 }
 
 export interface LeaderboardEntry {
@@ -169,6 +211,8 @@ export async function leaderboardEntries(
   const orderBy = options.category ? categoryColumn(options.category) : "overall";
   if (!orderBy) return [];
 
+  // Over-fetch a little: junk hostnames recorded before input validation
+  // (for example `allbirds.com&quot`) are dropped below.
   const sql = `
     SELECT s.* FROM scans s
     JOIN (
@@ -178,16 +222,18 @@ export async function leaderboardEntries(
     ) latest ON latest.domain = s.domain AND latest.latest = s.scanned_at
     ORDER BY s.${orderBy} DESC, s.scanned_at DESC
     LIMIT ?`;
+  const fetchLimit = limit + JUNK_HEADROOM;
   const stmt = since
-    ? env.DB.prepare(sql).bind(since, limit)
-    : env.DB.prepare(sql).bind(limit);
+    ? env.DB.prepare(sql).bind(since, fetchLimit)
+    : env.DB.prepare(sql).bind(fetchLimit);
   const { results } = await stmt.all<{
     domain: string;
     overall: number;
     grade: string;
     scanned_at: string;
   }>();
-  return results.map((r, i) => ({
+  const valid = results.filter((r) => isValidDomain(r.domain)).slice(0, limit);
+  return valid.map((r, i) => ({
     rank: i + 1,
     domain: r.domain,
     score: r.overall,
