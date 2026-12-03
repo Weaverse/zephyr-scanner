@@ -11,6 +11,7 @@ const paths = [
   "/compare/shopify-commerce-readiness",
   "/compare/cloudflare-agent-readiness",
   "/leaderboard",
+  "/methodology",
   "/about",
 ];
 

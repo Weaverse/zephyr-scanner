@@ -2,7 +2,7 @@ export const API_BASE =
   import.meta.env.PUBLIC_API_BASE ?? "http://localhost:8787";
 
 export type Grade = "A" | "B" | "C" | "D" | "F";
-export type CheckSeverity = "critical" | "important" | "nice-to-have";
+export type CheckSeverity = "critical" | "important" | "nice-to-have" | "info";
 export type CheckCategory =
   | "discoverability"
   | "content"
@@ -10,7 +10,13 @@ export type CheckCategory =
   | "product-data"
   | "checkout";
 
-export type UnscoredReason = "rate-limited" | "blocked" | "unreachable" | "no-sample" | "error";
+export type UnscoredReason =
+  | "rate-limited"
+  | "blocked"
+  | "unreachable"
+  | "no-sample"
+  | "runtime-only"
+  | "error";
 
 export interface CheckResult {
   id: string;
@@ -48,6 +54,8 @@ export interface ScanScore {
 
 export interface ScanMeta {
   apiVersion: string;
+  /** Scoring methodology ("v2" since Dec 2026); absent on v1 scans. */
+  methodology?: string;
   checksCovered: number;
   checksTotal: number;
   limitedCoverage: boolean;

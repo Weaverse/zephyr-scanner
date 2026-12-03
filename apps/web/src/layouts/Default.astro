@@ -16,7 +16,7 @@ const SITE = "https://isyourstoreagentready.com";
 
 const {
   title = "Agent Ready — Is your store agent-ready?",
-  description = "Free commerce-focused agent readiness scanner. Score your Shopify, Hydrogen, or commerce store against 15 checks for AI-agent readiness.",
+  description = "Free commerce-focused agent readiness scanner. Score your Shopify, Hydrogen, or commerce store against 12 checks for AI-agent readiness.",
   ogImage,
   noindex = false,
 } = Astro.props;
@@ -28,6 +28,7 @@ const navItems = [
   { href: "/hydrogen", label: "Hydrogen" },
   { href: "/compare", label: "Compare" },
   { href: "/leaderboard", label: "Leaderboard" },
+  { href: "/methodology", label: "Methodology" },
   { href: "/about", label: "About" },
 ];
 const isActive = (href: string) => path === href || path.startsWith(`${href}/`);
