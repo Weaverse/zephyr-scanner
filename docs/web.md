@@ -42,11 +42,11 @@ Scans run in the visitor's browser (`src/components/ScanButton.tsx`, `src/lib/sc
 **Sections:**
 
 1. **Result header** — big domain name, scan timestamp, "Re-scan" button (runs the scan in the browser)
-2. **Big score** — large circular gauge, overall number + grade letter. Color: green (A/B), yellow (C), red (D/F).
+2. **Big score** — the overall number in the display serif, its grade chip (for example "A · Excellent") and a tide meter: the five grade bands (F to A) with a marker at the score, `role="img"` named "{score} out of 100". Category bars sit beside it.
 3. **Limited-coverage banner** (conditional, when `meta.limitedCoverage === true`):
    > ⚠️ Scanner is in early development. This score reflects {checksCovered} of {checksTotal} planned checks. Full coverage coming soon.
 4. **Category breakdown** — 5 horizontal bars with sub-scores
-5. **Check list** — grouped by category. Passed checks collapsed by default. Failed checks expanded showing `detail` + `fixHint` + `evidence` (the evidence as a small `<details><summary>Raw data</summary>` block).
+5. **Check list** — grouped by category, every category open. A check with a fix hint opens with the page; passing checks stay one line. Raw evidence stays closed unless the check failed. Each row's words are plain text and its chevron is the disclosure button (`aria-expanded`), opened with UI SDK's `bindPanel` (`src/lib/disclosure.ts`); closed panels are `hidden="until-found"`, so find in page opens them, and every check's text stays in the HTML and the Markdown version. Without JavaScript every panel shows open.
 6. **Share row**
    - Twitter share button (pre-filled tweet)
    - Copy link button
@@ -63,8 +63,9 @@ Static. Every scored check with what it checks, why it matters and its primary s
 
 Fetches `GET /leaderboard`. Sortable table:
 - Rank, Domain (linked to `/scan/{domain}`), Score, Grade, Scanned at
-- Filter dropdown: All / Discoverability / Commerce / etc.
-- Period dropdown: 7d / 30d / all
+- Category: a UI SDK Select (All / Commerce / Product Data / Checkout / Discoverability / Content)
+- Period: a UI SDK Segmented Control (Last 7 days / Last 30 days / All time)
+- A change applies at once: the filter fetches the server-rendered page for the new filter, swaps in `#leaderboard-results` and updates the address, so focus stays where it was (no page load). Without JavaScript a plain form with Apply does the same.
 
 ### `/about`
 
@@ -83,47 +84,36 @@ Redirect to GitHub docs folder.
 
 ## React Islands
 
-Astro is static by default. Add `client:load` only where needed:
+Pages render on the server. Islands, built with UI SDK (`@ui-sdk/react` and `@ui-sdk/core`, 0.1.0-beta.24), exist only where there is behavior:
 
-| Component | Page | Why |
-|---|---|---|
-| `<ScanInput />` | `/` | Live URL validation + form submit |
-| `<ShareButtons />` | `/scan/[domain]` | Clipboard API, dropdown state |
-| `<LeaderboardFilter />` | `/leaderboard` | Filter state |
-| `<CategoryGauge />` | `/scan/[domain]` | Animated counter (optional) |
+| Component | Page | UI SDK parts | Hydration |
+|---|---|---|---|
+| `<ScanInput />` | `/` | Field, Input, Button, FieldError | `client:load` |
+| `<ScanButton />` | `/scan/[domain]` | Button, Progress (indeterminate) | `client:load` |
+| `<LeaderboardFilter />` | `/leaderboard` | Field, Select, Segmented Control | `client:idle` |
+| `<SubscribeForm />` | `/scan/[domain]` | Field, Input, Button, FieldError | `client:visible` |
+| `<ShareButtons />` | `/scan/[domain]` | Toolbar (one tab stop, arrow keys), Collapsible for the embed code | `client:visible` |
 
-Everything else is pure server-rendered HTML.
+The check rows on the result page aren't an island: their markup is server-rendered and a small script binds them with `@ui-sdk/core`'s `bindPanel`. Island content is left out of the Markdown version (`src/lib/agent.ts`), so readable content stays outside islands.
+
+UI SDK's `layer.css` is imported first in `src/styles/global.css`, so every site style wins over it.
 
 ---
 
-## Design tokens (Tailwind config)
+## Design tokens (Shoreline)
 
-```ts
-colors: {
-  ink: {           // neutral slate scale: text, borders, surfaces
-    50:  "#f8fafc",
-    100: "#eef2f6",
-    200: "#dde3ea",
-    500: "#64748b",
-    600: "#475569",
-    700: "#334155",
-    900: "#0f172a"
-  },
-  grade: {
-    a: "#10b981", // emerald
-    b: "#22c55e", // green
-    c: "#eab308", // yellow
-    d: "#f97316", // orange
-    f: "#ef4444"  // red
-  }
-}
-fontFamily: {
-  display: ["Inter", "sans-serif"],
-  mono:    ["JetBrains Mono", "monospace"]
-}
-```
+The palette is PANTONE 14-4812 Aqua Splash, the Color of the Year 2027, and colors sampled from its 2027 palettes. `src/styles/tokens.css` holds every token as a CSS custom property; `tailwind.config.mjs` maps them to class names and replaces Tailwind's palette, so only these names exist:
 
-Logo: `/logo.svg` next to the wordmark `Agent Ready` in the mono font.
+- Surfaces: `page` (Seed Pearl tint), `surface`, `surface-sunken`, `aqua` (Aqua Splash, the header and home hero), `aqua-tint` (inner page and result headers).
+- Text and lines: `ink`, `ink-muted`, `line` (decorative), `line-strong` (input borders, 3:1).
+- Actions: `primary` (Galaxy Blue), `primary-hover`, `link`, `focus`; `deep` for the Galaxy Blue bands.
+- Grades A to F: `grade-{a..f}` fills for bars and the meter, `-tint` behind chips, `-ink` for text (Sea of Belize, Niagara, Amber Green, Spice Route, Tibetan Red); `unknown` for "Couldn't check", "Not found" and "Not checked".
+
+Every text pair meets WCAG AA (4.5:1, 3:1 for large text). Focus is a 2 px Galaxy Blue ring 3 px off the element (Aqua Splash on the Galaxy Blue bands). `prefers-reduced-motion` turns transitions and animations off.
+
+Fonts: Newsreader 600 for headings, the wordmark and the score: one self-hosted latin WOFF2 (`public/fonts`, SIL Open Font License, `public/fonts/OFL.txt`), preloaded, `font-display: swap`. Body text uses the system sans stack and code the system mono stack.
+
+Logo: `/logo.svg` next to the wordmark `Agent Ready` in Newsreader.
 
 ---
 
