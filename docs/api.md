@@ -201,7 +201,7 @@ Top stores by overall score.
 - KV `scan:{id}` → 1 week; R2 `reports/{yyyy}/{mm}/{dd}/{id}.json` keeps every scan
 - D1 `scans` → one row per complete scan; feeds the leaderboard, `/scan/latest/{domain}`, badges and OG images
 - Badges, OG images and `/scan/latest` read stored scans and never scan
-- The daily cron (02:00 UTC) rescans every leaderboard domain, least recently scanned first, two at a time, then runs change detection for alert subscribers. When `SCORING_REVISION` (`apps/api/src/cron.ts`) changes, each subscribed domain's next conclusive scan re-baselines its alert history without emailing, since the score moved because the scanner changed. The revision is kept per domain in KV (`cron:scoring-revision:{domain}`), so a store whose scan was inconclusive on the first run is re-baselined on its next conclusive one
+- The daily cron (02:00 UTC) rescans every leaderboard domain, least recently scanned first, two at a time, then runs change detection for alert subscribers. A scan in which the store rate-limited, blocked or timed out a scored check is inconclusive: no email and no history update, because the score was renormalized without that check. Otherwise scores are compared only when the scan counts the same checks under the same `SCORING_REVISION` (`apps/api/src/cron.ts`) as the stored history; when the revision or the set of scored checks changed (for example a check stopped being testable), the history is re-baselined without emailing. Checks that stay unscored for a lasting reason (no product sample) don't stop alerts. Both are kept per domain in KV (`cron:alert-baseline:{domain}`), so a store whose scan was inconclusive keeps its baseline until its next conclusive one
 
 ## Outbound requests (scanner to store)
 

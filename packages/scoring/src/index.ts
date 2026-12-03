@@ -86,3 +86,8 @@ export function scoreResults(results: CheckResult[]): ScanScore {
       })),
   };
 }
+
+/** Whether checks of this severity count toward the score. */
+export function hasWeight(severity: CheckSeverity): boolean {
+  return severityWeight[severity] > 0;
+}

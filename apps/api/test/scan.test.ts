@@ -241,29 +241,29 @@ describe("change detection", () => {
     };
   }
 
+  // The checks in the stored scans below. Tests mark some of them unscored.
+  const CHECKS = [
+    { id: "ucp-profile", name: "UCP profile", category: "commerce", severity: "critical" },
+    { id: "cart-permalink", name: "Cart permalink hands off to checkout", category: "checkout", severity: "important" },
+    { id: "markdown-nego", name: "Markdown for agents", category: "content", severity: "nice-to-have" },
+  ];
+
   /** A stored scan of shop.dev for the cron to reuse, so no store is fetched. */
-  function storedScan(result: number | "inconclusive"): StoredScan {
-    const overall = result === "inconclusive" ? 40 : result;
+  function storedScan(overall: number, unscored: Record<string, string> = {}): StoredScan {
     return {
       id: "scan1",
       target: "https://shop.dev/",
       scannedAt: "2026-12-10T02:00:00.000Z",
       meta: { apiVersion: "0.2.0", checksCovered: 1, checksTotal: 1, limitedCoverage: false, cached: false, durationMs: 1 },
-      score: { overall, grade: overall >= 90 ? "A" : "D", passed: 1, total: 1, incomplete: false, categories: [] },
-      results: [
-        {
-          id: "ucp-profile",
-          name: "UCP profile",
-          category: "commerce",
-          severity: "critical",
-          passed: result !== "inconclusive",
-          score: result === "inconclusive" ? 0 : 100,
-          detail: "",
-          durationMs: 1,
-          // A critical check the store rate-limited makes the scan inconclusive.
-          ...(result === "inconclusive" ? { unscored: "rate-limited" } : {}),
-        },
-      ],
+      score: { overall, grade: overall >= 90 ? "A" : overall >= 60 ? "C" : "D", passed: 1, total: 1, incomplete: false, categories: [] },
+      results: CHECKS.map((c) => ({
+        ...c,
+        passed: !unscored[c.id],
+        score: unscored[c.id] ? 0 : 100,
+        detail: "",
+        durationMs: 1,
+        ...(unscored[c.id] ? { unscored: unscored[c.id] } : {}),
+      })),
     } as unknown as StoredScan;
   }
 
@@ -293,14 +293,15 @@ describe("change detection", () => {
       }
       throw new Error(`unexpected request ${url}`);
     }) as unknown as typeof fetch;
-    const run = (result: number | "inconclusive") =>
-      runChangeDetection(env, new Map([["shop.dev", storedScan(result)]]));
-    return { history, emails, run };
+    const run = (overall: number, unscored: Record<string, string> = {}) =>
+      runChangeDetection(env, new Map([["shop.dev", storedScan(overall, unscored)]]));
+    return { history, kv, emails, run };
   }
 
   it("re-baselines a store that was inconclusive on the first run after a scoring change on its next conclusive scan, without an email", async () => {
     const sub = subscriberBeforeRevision();
-    expect(await sub.run("inconclusive")).toMatchObject({ inconclusive: 1 });
+    // The store rate-limited a critical check.
+    expect(await sub.run(40, { "ucp-profile": "rate-limited" })).toMatchObject({ inconclusive: 1 });
     expect(sub.history["shop.dev"]!.last_overall).toBe(59);
 
     expect(await sub.run(95)).toMatchObject({ rebaselined: 1, alerted: 0 });
@@ -316,4 +317,37 @@ describe("change detection", () => {
     expect(await sub.run(80)).toMatchObject({ alerted: 1 });
     expect(sub.emails).toEqual([expect.objectContaining({ domain: "shop.dev", beforeScore: "95", afterScore: "80" })]);
   });
+
+  it("ignores a scan in which the store rate-limited a non-critical check, then compares with the old baseline", async () => {
+    const sub = subscriberBeforeRevision();
+    expect(await sub.run(80)).toMatchObject({ rebaselined: 1 });
+    const baseline = sub.kv.get("cron:alert-baseline:shop.dev");
+
+    // Without the blocked check the score renormalizes to 90, though the store didn't change.
+    expect(await sub.run(90, { "cart-permalink": "rate-limited" })).toMatchObject({ inconclusive: 1, alerted: 0 });
+    expect(sub.history["shop.dev"]!.last_overall).toBe(80);
+    expect(sub.kv.get("cron:alert-baseline:shop.dev")).toBe(baseline);
+
+    // The block clears: compared with the original baseline, nothing changed.
+    expect(await sub.run(80)).toMatchObject({ quiet: 1 });
+    expect(sub.emails).toEqual([]);
+  });
+
+  it("re-baselines quietly when a check stops being testable for a lasting reason", async () => {
+    const sub = subscriberBeforeRevision();
+    expect(await sub.run(80)).toMatchObject({ rebaselined: 1 });
+    expect(await sub.run(90, { "cart-permalink": "no-sample" })).toMatchObject({ rebaselined: 1, alerted: 0 });
+    expect(await sub.run(90, { "cart-permalink": "no-sample" })).toMatchObject({ quiet: 1 });
+    expect(sub.emails).toEqual([]);
+  });
+
+  it.each([["cart-permalink", "no-sample"]])(
+    "still alerts on a genuine change while %s stays unscored (%s)",
+    async (check, reason) => {
+      const sub = subscriberBeforeRevision();
+      expect(await sub.run(70, { [check]: reason })).toMatchObject({ rebaselined: 1 });
+      expect(await sub.run(60, { [check]: reason })).toMatchObject({ alerted: 1 });
+      expect(sub.emails).toEqual([expect.objectContaining({ domain: "shop.dev", beforeScore: "70", afterScore: "60" })]);
+    },
+  );
 });
