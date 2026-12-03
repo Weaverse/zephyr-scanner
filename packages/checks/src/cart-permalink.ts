@@ -126,7 +126,9 @@ export const cartPermalinkCheck: Check = {
 
     // Nothing handed off. The advertised endpoint decides (a headless store
     // may serve only its /buy endpoint), or /cart when none is advertised: if
-    // that request was blocked, the store's own answer is unknown.
+    // that request was blocked, the store's own answer is unknown. So is the
+    // endpoint itself when the profile couldn't be read.
+    if (ucp.kind === "blocked") return blockedResult(ucp.block, evidence);
     const decisive = (ucpAttempt ?? attempts[0])!.probe;
     if (decisive.kind === "blocked") return blockedResult(decisive.block, evidence);
     const details = attempts.map((a) => `GET ${a.url} ${describeProbe(a.probe)}`).join("; ");

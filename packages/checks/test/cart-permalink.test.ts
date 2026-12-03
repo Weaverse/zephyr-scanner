@@ -147,6 +147,38 @@ describe("cart-permalink check", () => {
     });
   });
 
+  describe("when the UCP profile can't be read, so the /buy endpoint is unknown", () => {
+    const withProfile = (profile: RouteMap[string], cart: RouteMap[string]) =>
+      ctxFor(liquidStore({ "/.well-known/ucp": profile, "/cart/30674260066384:1": cart }));
+    const limited = { body: "", status: 429, headers: { "retry-after": "600" } };
+
+    it("is unscored when the profile is rate-limited and /cart answers 404", async () => {
+      const r = await runCheck(cartPermalinkCheck, withProfile(limited, { body: "Not found", status: 404 }));
+      expect(r.unscored).toBe("rate-limited");
+      expect(r.evidence).toMatchObject({
+        blockedUrl: "https://example.com/.well-known/ucp",
+        attempts: [{ via: "cart", outcome: "status", status: 404 }],
+      });
+    });
+
+    it("passes at 90 when the profile is rate-limited and /cart works", async () => {
+      const r = await runCheck(cartPermalinkCheck, withProfile(limited, redirect("/checkouts/cn/abc123")));
+      expect(r.passed).toBe(true);
+      expect(r.score).toBe(90);
+      expect(r.detail).toMatch(/The UCP profile couldn't be read/);
+    });
+
+    it("fails when there is no profile (404) and /cart answers 404", async () => {
+      const r = await runCheck(
+        cartPermalinkCheck,
+        withProfile({ body: "Not found", status: 404 }, { body: "Not found", status: 404 }),
+      );
+      expect(r.unscored).toBeUndefined();
+      expect(r.passed).toBe(false);
+      expect(r.score).toBe(0);
+    });
+  });
+
   it("passes at 90 without blaming /buy when /buy was rate-limited but /cart hands off", async () => {
     const r = await runCheck(
       cartPermalinkCheck,
