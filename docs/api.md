@@ -155,9 +155,9 @@ Returns an SVG badge of the most recent cached score for `domain`.
 
 **Visual:**
 ```
-┌─────────┬─────────┐
-│ Zephyr  │  A 92   │   (green/yellow/red by grade)
-└─────────┴─────────┘
+┌─────────────┬─────────┐
+│ agent ready │  A 92   │   (green/yellow/red by grade)
+└─────────────┴─────────┘
 ```
 
 **Embed:**
