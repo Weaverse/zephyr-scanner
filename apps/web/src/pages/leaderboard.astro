@@ -16,6 +16,11 @@ function rankTone(rank: number): string {
   return "bg-surface-sunken text-ink";
 }
 
+// A narrow column breaks a domain before its dots instead of mid-word.
+function domainParts(domain: string): string[] {
+  return domain.split(/(?=\.)/);
+}
+
 function gradeTone(grade: string): string {
   return /^[ABCDF]$/.test(grade) ? BAND_TONE[gradeBand(grade as Grade)] : "bg-surface-sunken text-ink";
 }
@@ -126,26 +131,26 @@ const periods = [
             <table class="w-full border-collapse text-sm">
               <thead>
                 <tr class="text-left text-2xs uppercase tracking-[0.06em] text-ink-muted">
-                  <th class="w-16 border-b border-line px-2.5 py-2 font-semibold md:w-20">Rank</th>
-                  <th class="border-b border-line px-2.5 py-2 font-semibold">Domain</th>
-                  <th class="w-24 border-b border-line px-2.5 py-2 font-semibold md:w-28">Score</th>
-                  <th class="w-28 border-b border-line px-2.5 py-2 font-semibold md:w-40">Scanned</th>
+                  <th class="border-b border-line px-2 py-2 font-semibold md:w-20 md:px-2.5">Rank</th>
+                  <th class="border-b border-line px-2 py-2 font-semibold md:px-2.5">Domain</th>
+                  <th class="border-b border-line px-2 py-2 font-semibold md:w-28 md:px-2.5">Score</th>
+                  <th class="border-b border-line px-2 py-2 font-semibold md:w-40 md:px-2.5">Scanned</th>
                 </tr>
               </thead>
               <tbody>
                 {entries.map((e) => (
                   <tr class="transition-colors hover:bg-page">
-                    <td class="border-b border-line px-2.5 py-2.5">
+                    <td class="whitespace-nowrap border-b border-line px-2 py-2.5 md:px-2.5">
                       <span class={`inline-flex h-7 w-7 items-center justify-center rounded-full font-display text-sm font-semibold ${rankTone(e.rank)}`}>
                         {e.rank}
                       </span>
                     </td>
-                    <td class="border-b border-line px-2.5 py-2.5 [overflow-wrap:anywhere]">
+                    <td class="border-b border-line px-2 py-2.5 [overflow-wrap:anywhere] md:px-2.5">
                       <a href={`/scan/${e.domain}`} class="font-medium">
-                        {e.domain}
+                        {domainParts(e.domain).map((part, i) => (i === 0 ? part : <Fragment><wbr />{part}</Fragment>))}
                       </a>
                     </td>
-                    <td class="border-b border-line px-2.5 py-2.5">
+                    <td class="whitespace-nowrap border-b border-line px-2 py-2.5 md:px-2.5">
                       <span class="inline-flex items-center gap-2">
                         <span class={`inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 font-display text-sm font-semibold ${gradeTone(e.grade)}`}>
                           {e.grade}
@@ -153,7 +158,7 @@ const periods = [
                         <span class="font-mono font-semibold tabular-nums">{e.score}</span>
                       </span>
                     </td>
-                    <td class="border-b border-line px-2.5 py-2.5 text-ink-muted">
+                    <td class="whitespace-nowrap border-b border-line px-2 py-2.5 text-ink-muted md:px-2.5">
                       {new Date(e.scannedAt).toLocaleDateString()}
                     </td>
                   </tr>
