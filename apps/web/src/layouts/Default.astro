@@ -117,5 +117,10 @@ const isActive = (href: string) => path === href || path.startsWith(`${href}/`);
         </a>
       </div>
     </footer>
+    <script>
+      // WebMCP tools for agents in the visitor's browser, when it supports them.
+      import { registerWebMcpTools } from "../lib/webmcp";
+      registerWebMcpTools();
+    </script>
   </body>
 </html>
