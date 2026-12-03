@@ -1,12 +1,13 @@
-# Scoring Rubric — Zephyr Scanner
+# Scoring Rubric (methodology v2, Dec 2026)
 
 ## Severity weights
 
-| Severity | Weight | Meaning |
+| Severity | Weight | Checks |
 |---|---|---|
-| `critical` | **3** | Agents can't transact without this. (e.g. UCP profile, MCP card, Product JSON-LD) |
-| `important` | **2** | Strongly limits agent functionality. (e.g. robots.txt rules, sitemap, cart permalinks) |
-| `nice-to-have` | **1** | Polish + future-proofing. (e.g. llms.txt, OG cards, hreflang, x402) |
+| `critical` | **3** | UCP profile, headless storefront wiring, Product JSON-LD |
+| `important` | **2** | Product variants, cart permalink, robots.txt agent access, Shopify Catalog eligibility, sitemap |
+| `nice-to-have` | **1** | agents.md or llms.txt, WebMCP, Markdown, Open Graph |
+| `info` | **0** | Emerging protocols: MCP server card, ACP, ARD manifest, Agent Skills index, AP2, hreflang. Shown on every report, never scored. |
 
 ## Per-check scoring
 
@@ -26,7 +27,7 @@ function score(): number {
 
 ## Overall formula
 
-Sums run over **scored** checks only (results without `unscored`):
+Sums run over **scored** checks only: severity other than `info`, and no `unscored` reason:
 
 ```
 weightedSum  = Σ (check.score × severityWeight[check.severity])
@@ -36,15 +37,15 @@ overall      = round((weightedSum / maxPossible) × 100)
 
 ## Category sub-scores
 
-Same formula scoped to each category. Each category's sub-score is independent — a store can score 100 in `product-data` and 0 in `commerce`.
+Same formula scoped to each category, over its scored checks. Each category's sub-score is independent — a store can score 100 in `product-data` and 0 in `commerce`.
 
-| Category | Checks in category | Max weighted score |
+| Category | Scored checks | Max weight |
 |---|---|---|
-| discoverability | #1, #2, #14 | 2+2+1 = 5 → 500 |
-| content | #3, #12 | 1+1 = 2 → 200 |
-| commerce | #4, #5, #6, #7, #15 | 3+3+2+1+1 = 10 → 1000 |
-| product-data | #8, #9, #13 | 3+2+1 = 6 → 600 |
-| checkout | #10, #11 | 2+2 = 4 → 400 |
+| commerce | UCP profile (3), headless wiring (3), Catalog eligibility (2), WebMCP (1) | 9 |
+| product-data | Product JSON-LD (3), variants (2), Open Graph (1) | 6 |
+| checkout | cart permalink (2) | 2 |
+| discoverability | robots.txt (2), sitemap (2) | 4 |
+| content | agents.md or llms.txt (1), Markdown (1) | 2 |
 
 ## Grade thresholds
 
@@ -70,16 +71,19 @@ A result with `unscored` set contributes **0** to the weighted sum **and 0** to 
 - `blocked`: HTTP 401/403 without a JSON body, or a bot challenge page (Cloudflare, Vercel, AWS WAF, DataDome, HUMAN markers)
 - `unreachable`: the request failed or timed out (8 s)
 - `no-sample`: nothing to test with, for example no product variant for the cart permalink
+- `runtime-only`: the signal only exists after the page's JavaScript runs (WebMCP tools that Hydrogen's ShopifyScripts loads in the browser)
 - `error`: the check threw
 
 Such results read "Couldn't check: ..." and explain why; they never say "not found". `score.unscored` counts them and each category reports its own `unscored` count. A category with no scored checks is left out of `score.categories`.
 
 If less than half of the possible weight could be scored, `score.incomplete` is true. The scan is still returned (with a "Partial result" banner) but is not written to the leaderboard, so a rate-limited rescan never replaces a complete result.
 
-If <10 of 15 checks are live (v0.x), `meta.limitedCoverage: true` and the UI shows a banner.
+`meta.limitedCoverage` (fewer than 10 checks live) is a v0 leftover and is always false now.
 
 ## Rationale
 
-- **Weights chosen so commerce > product-data > checkout > discoverability > content.** Commerce protocols are the wedge; if a store fails UCP+MCP, the score should tank regardless of how good its OG cards are.
+- **Weights follow what AI shopping agents use in Dec 2026.** UCP and the store's own agent wiring decide whether an agent can find the store's services and hand a cart to checkout, and product data decides whether it can read price and availability, so those are critical. A standard Shopify store with complete product data scores A; a headless store whose UCP profile or `/buy` permalink is missing on its own domain cannot.
+- **Unproven protocols don't move the score.** MCP server cards, ACP, x402/MPP and hreflang are shown in an Emerging protocols panel. When the evidence changes, a check can move into the score in a later methodology version.
 - **Per-check granularity (0-100, not boolean)** because real-world stores are rarely all-or-nothing. Reward partial wins.
 - **A-F grades** because consumers parse letter grades faster than 0-100. Twitter shares will say "A" not "92".
+- **v1 (May 2026)** used 15 checks with UCP, MCP card, ACP, x402 and WebMCP all scored; no store could pass the last four, so the best stores topped out around C.

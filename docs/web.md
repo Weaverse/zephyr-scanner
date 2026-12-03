@@ -47,6 +47,12 @@ Scans run only on `POST` to the same URL: the homepage scan form posts `mode=sca
    - Embed badge code (copy button; the code is only rendered after a click, so crawlers never read its URLs)
 7. **CTA card** — "Built on Hydrogen? Get these issues fixed automatically with [Weaverse →]"
 
+Information-only checks (severity `info`) are listed in an "Emerging protocols" panel under the check list, with notes for x402/MPP and signed agents. The header links the scan's methodology: "Methodology v2, Dec 2026", or a re-scan prompt for scans stored before v2.
+
+### `/methodology`
+
+Static. Every scored check with what it checks, why it matters and its primary sources, the emerging protocols and why they aren't scored, how the scanner visits a store, and a changelog. Update it with every check change.
+
 ### `/leaderboard`
 
 Fetches `GET /leaderboard`. Sortable table:

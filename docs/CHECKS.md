@@ -1,31 +1,49 @@
 # Check Matrix
 
-Status: 🚧 draft — **all 15 checks live** after Day 5. Spec briefs at `docs/specs/`.
+Methodology **v2, Dec 2026** (`METHODOLOGY_VERSION` in `packages/checks/src/index.ts`, stamped on every scan as `meta.methodology`). The website's `/methodology` page lists the same checks with the source each one is based on.
 
-| # | Check | Category | Severity | Status |
-|---|-------|----------|----------|--------|
-| 1 | robots.txt allows AI agents | discoverability | important | ✅ v0, access-based Dec 2026 |
-| 2 | sitemap.xml valid | discoverability | important | ✅ v0 |
-| 3 | llms.txt manifest (Markdown or plain text, not HTML) | content | nice-to-have | ✅ v0, Dec 2026 |
-| 4 | UCP profile at `/.well-known/ucp` | commerce | critical | ✅ Day 4 |
-| 5 | MCP server card discoverable | commerce | critical | ✅ Day 4 |
-| 6 | ACP compliance markers | commerce | important | ✅ Day 5 |
-| 7 | x402 payment headers | commerce | nice-to-have | ✅ Day 5 |
-| 8 | schema.org Product JSON-LD on PDP | product-data | critical | ✅ Day 2 |
-| 9 | Variant/pricing/availability clarity in JSON-LD | product-data | important | ✅ Day 2 |
-| 10 | Cart permalink hands off to checkout (real variant) | checkout | important | ✅ Day 3, Dec 2026 |
-| 11 | Checkout handoff URL accessible | checkout | important | ✅ Day 3 |
-| 12 | Markdown content negotiation | content | nice-to-have | ✅ Day 3 |
-| 13 | Open Graph + Twitter card on PDP | product-data | nice-to-have | ✅ Day 2 |
-| 14 | Hreflang / locale signals | discoverability | nice-to-have | ✅ Day 3 |
-| 15 | WebMCP opt-in / trusted-agent signal | commerce | nice-to-have | ✅ Day 5 |
+## Scored checks
 
-## How checks read responses (Dec 2026)
+| id | Check | Category | Severity (weight) |
+|---|---|---|---|
+| `ucp-profile` | UCP profile (2026-08-25) | commerce | critical (3) |
+| `headless-wiring` | Headless storefront wiring | commerce | critical (3) |
+| `product-jsonld` | schema.org Product JSON-LD on PDP | product-data | critical (3) |
+| `product-variants` | Variant, pricing and availability clarity | product-data | important (2) |
+| `cart-permalink` | Cart permalink hands off to checkout | checkout | important (2) |
+| `robots-txt` | robots.txt allows AI agents | discoverability | important (2) |
+| `catalog-eligibility` | Shopify Catalog eligibility | commerce | important (2) |
+| `sitemap-xml` | sitemap.xml present and valid | discoverability | important (2) |
+| `agents-md` | agents.md or llms.txt for agents | content | nice-to-have (1) |
+| `webmcp` | WebMCP tools for browser agents | commerce | nice-to-have (1) |
+| `markdown-nego` | Markdown for agents (homepage and product page) | content | nice-to-have (1) |
+| `og-twitter` | Open Graph + Twitter card on PDP | product-data | nice-to-have (1) |
 
-- **One request per URL per scan.** `runAll` shares a per-scan fetch between checks, caps it at 4 requests in flight, retries a 429 once after `Retry-After`, and times out each request after 8 s.
-- **Couldn't check is not a failure.** A 429, a 401/403 without a JSON body, a bot challenge page, a timeout or a crash marks the check `unscored` with the reason; it is left out of the score (see `docs/scoring.md`).
-- **robots.txt (#1)** is evaluated per RFC 9309 for 11 AI agents on `/` and `/products/`: search agents OAI-SearchBot, Claude-SearchBot, PerplexityBot, Amzn-SearchBot, Meta-WebIndexer; user-triggered agents ChatGPT-User, Claude-User, Perplexity-User, Google-Agent, Amzn-User, meta-externalfetcher. Allowed by their own group or by `User-agent: *` both count. All allowed: 90, plus 10 for a `Sitemap:` line. Any blocked: at most 50 plus the Sitemap points, so the check fails. No robots.txt (4xx) or an HTML page: everyone is allowed by default (90). 5xx: 0, since crawlers then assume full disallow.
-- **llms.txt (#3)** must be `text/markdown` or `text/plain` and not an HTML page.
-- **Product sampling (#8, #9, #10, #13)** takes the first product URL from the product sitemap, skipping gift cards. A sitemap without product URLs is reported as such instead of judging another page.
-- **Cart permalink (#10)** finds a real variant ID on the sampled product page (JSON-LD offer URLs, the add-to-cart form, variant IDs in the page data, then `/products/{handle}.js`), requests `/cart/{id}:1` without following redirects, and passes when the store redirects to a cart or checkout. Redirect locations are stored without their checkout tokens.
+## Emerging protocols (severity `info`, never scored)
 
+| id | Check | What it looks at |
+|---|---|---|
+| `mcp-card` | MCP server card | `{endpoint}/server-card` for the MCP endpoint in the UCP profile (SEP-2127) |
+| `acp` | Agentic Commerce Protocol | `/.well-known/acp.json` |
+| `ard-manifest` | ARD manifest | `/.well-known/ard.json` |
+| `agent-skills` | Agent Skills index | `/.well-known/agent-skills/index.json`, and whether agents.md links a SKILL.md |
+| `ap2` | AP2 mandates through UCP | capabilities in the UCP profile naming ap2 |
+| `hreflang` | Hreflang / locale signals | homepage `<link rel="alternate" hreflang>` |
+
+x402/MPP and signed agents (Web Bot Auth) have nothing to check on a store's domain; the result page explains them without a check.
+
+Removed in v2: `checkout-handoff` (folded into `cart-permalink`: an empty-cart `GET /checkout` is not an agent path) and `x402-headers`. Renamed: `llms-txt` → `agents-md`, `webmcp-or-trusted-agent` → `webmcp`, `acp-markers` → `acp`.
+
+## How checks read responses
+
+- **One request per URL per scan.** `runAll` shares a per-scan fetch between checks, caps it at 4 requests in flight, retries a 429 once after `Retry-After`, and times out each request after 8 s. Homepage, UCP profile, sitemap and product page are each fetched once and read by every check that needs them.
+- **Couldn't check is not a failure.** A 429, a 401/403 without a JSON body, a bot challenge page, a timeout, nothing to test with, or a crash marks the check `unscored` with the reason; it is left out of the score (see `docs/scoring.md`).
+- **UCP profile** reads `/.well-known/ucp`: the 2026-08-25 shape (`ucp.version`, `ucp.services` and `ucp.payment_handlers` present, empty registries allowed) earns 40; then 15 each for a released version (2026-08-25, 2026-04-08, 2026-01-23), an `mcp` or `rest` service endpoint (any host), coverage of the 7 core capabilities (catalog search and lookup, cart, checkout, order, permalink, Ask; pro rata) and `rel="ucp"` on the homepage (Link header or `<link>` tag, Shopify's convention). A JSON body without the shape scores 10. The old flat third-party shape is no longer accepted.
+- **Headless storefront wiring** checks the store's own domain: profile loads (50), `rel="ucp"` advertised (20), and the profile's permalink endpoint `{endpoint}/{variant_id}:1` redirects to a cart or checkout (30). Parts that couldn't be tested are left out and the rest scaled. The fix depends on the detected stack: Shopify theme (`powered-by: Shopify`), Hydrogen on Oxygen (`powered-by` with Oxygen), Hydrogen, Next.js (`x-powered-by: Next.js` or `/_next/static/`), or other.
+- **Product data** takes the first product URL from the product sitemap, skipping gift cards. Offers are read from the Product and from each `hasVariant` Product of a ProductGroup. Product JSON-LD: node 45, +10 each for name, image, description, offers, +5 each for brand, a GTIN/MPN/SKU, and `hasMerchantReturnPolicy` or `shippingDetails`. A sitemap without product URLs is reported as such instead of judging another page.
+- **Cart permalink** finds a real variant ID on the sampled product page (JSON-LD offer URLs, the add-to-cart form, variant IDs in the page data, then `/products/{handle}.js`). It requests the UCP permalink `{endpoint}/{variant_id}:1` first, then `/cart/{variant_id}:1`, without following redirects (redirects that keep the permalink path, such as a locale prefix, are followed). UCP permalink to a cart or checkout: 100. Only `/cart` works: 90 without an advertised endpoint, 60 when the advertised endpoint fails. Redirect locations are stored without checkout tokens.
+- **robots.txt** is evaluated per RFC 9309 for 11 agents on `/` and `/products/`: search agents OAI-SearchBot, Claude-SearchBot, PerplexityBot, Amzn-SearchBot, Meta-WebIndexer; user-triggered agents ChatGPT-User, Claude-User, Perplexity-User, Google-Agent, Amzn-User, meta-externalfetcher. All allowed: 90, plus 10 for a `Sitemap:` line. Any blocked: at most 50 plus the Sitemap points. No robots.txt (4xx) or an HTML page: everyone allowed (90). 5xx: 0. Training crawlers (GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot, meta-externalagent) and `Content-Signal` lines are reported, not scored.
+- **Shopify Catalog eligibility** looks for `/policies/terms-of-service`, `/policies/privacy-policy` and `/policies/refund-policy` on the storefront, then on the Shopify store the UCP permalink endpoint points to, and checks both homepages for a `/password` redirect. All three and no password: 100; a password page: 0; otherwise 25 per policy found.
+- **agents.md or llms.txt** reads `/agents.md`, then `/llms.txt`. Must be `text/markdown` or `text/plain` and not an HTML page: 60, +15 for linking `/.well-known/ucp`, +15 for policies, +10 for `sitemap.xml`.
+- **WebMCP** passes on Shopify's storefront adapter, an inline script calling `modelContext` `registerTool`, or a `<form toolname>`. A script whose URL mentions webmcp scores 60. A Hydrogen storefront that renders ShopifyScripts with no static marker is unscored (`runtime-only`): its tools load in the browser. The `WebMCP-Available` header and `<meta name="webmcp">` no longer count.
+- **Markdown** sends `Accept: text/markdown` to the homepage and the sampled product page; each counts when it answers `text/markdown` with a body that isn't HTML. A product page that 404s for Markdown but loads as HTML is called out.

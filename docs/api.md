@@ -15,7 +15,7 @@ Service info.
 ```json
 {
   "name": "agent-ready-scanner",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Is your store agent-ready?",
   "endpoints": ["/scan?url=https://example.com", "/scan/latest/{domain}", "/badge/{domain}.svg", "/leaderboard", "..."],
   "docs": "https://github.com/Weaverse/zephyr-scanner"
@@ -53,9 +53,10 @@ The hostname must look like a public store domain: letters, digits and hyphens i
   "target": "https://scoutshop.com",
   "scannedAt": "2026-05-21T00:00:00.000Z",
   "meta": {
-    "apiVersion": "1.0.0",
-    "checksCovered": 15,
-    "checksTotal": 15,
+    "apiVersion": "0.3.0",
+    "methodology": "v2",
+    "checksCovered": 18,
+    "checksTotal": 18,
     "limitedCoverage": false,
     "cached": false,
     "durationMs": 4321
@@ -107,7 +108,7 @@ The hostname must look like a public store domain: letters, digits and hyphens i
 }
 ```
 
-`score.total` counts scored checks; `score.unscored` counts checks left out (see below). `score.categories` lists only categories with at least one scored check. `score.incomplete` is true when less than half of the possible weight could be scored; such scans are returned and cached but not written to the leaderboard, badge or OG image.
+`meta.methodology` is the scoring methodology (`"v2"` since Dec 2026; absent on older stored scans, which used v1). `score.total` counts scored checks; `score.unscored` counts checks left out (see below). Checks with severity `info` (emerging protocols) are in `results` but never in any score or count. `score.categories` lists only categories with at least one scored check. `score.incomplete` is true when less than half of the possible weight could be scored; such scans are returned and cached but not written to the leaderboard, badge or OG image.
 
 ### Per-check result schema
 
@@ -116,18 +117,18 @@ The hostname must look like a public store domain: letters, digits and hyphens i
   id: string;                       // stable id, e.g. "robots-txt"
   name: string;                     // human label
   category: "discoverability" | "content" | "commerce" | "product-data" | "checkout";
-  severity: "critical" | "important" | "nice-to-have";
+  severity: "critical" | "important" | "nice-to-have" | "info";
   passed: boolean;
   score: number;                    // 0-100
   detail: string;                   // human-readable summary
   evidence?: Record<string, unknown>; // raw findings for the UI to render
   fixHint?: string | null;          // markdown-ready remediation guidance
-  unscored?: "rate-limited" | "blocked" | "unreachable" | "no-sample" | "error";
+  unscored?: "rate-limited" | "blocked" | "unreachable" | "no-sample" | "runtime-only" | "error";
   durationMs: number;
 }
 ```
 
-`unscored` is set when the scanner couldn't evaluate the check, so it says nothing about the store: the store answered HTTP 429 (or 503 with `Retry-After`), refused with 401/403 or a bot challenge page, the request failed or timed out, there was nothing to test with (for example no product variant), or the check itself threw. Unscored results have `passed: false` and `score: 0` but are left out of every total. A 401/403 whose body is JSON is the store's own answer (for example Hydrogen's `{"error":"Shopify UCP profile unavailable"}`) and is judged normally.
+`unscored` is set when the scanner couldn't evaluate the check, so it says nothing about the store: the store answered HTTP 429 (or 503 with `Retry-After`), refused with 401/403 or a bot challenge page, the request failed or timed out, there was nothing to test with (for example no product variant), the signal only appears after the page's JavaScript runs (`runtime-only`), or the check itself threw. Unscored results have `passed: false` and `score: 0` but are left out of every total. A 401/403 whose body is JSON is the store's own answer (for example Hydrogen's `{"error":"Shopify UCP profile unavailable"}`) and is judged normally.
 
 ---
 
