@@ -32,4 +32,9 @@ export default [
       "@typescript-eslint/no-explicit-any": "warn",
     },
   },
+  {
+    // Astro requires this triple-slash reference to its generated types.
+    files: ["apps/web/src/env.d.ts"],
+    rules: { "@typescript-eslint/triple-slash-reference": "off" },
+  },
 ];
