@@ -7,15 +7,16 @@ Inspired by [isitagentready.com](https://isitagentready.com) — narrowed and sh
 
 ## What it checks
 
-Across 5 commerce-focused categories:
+12 scored checks across 5 categories (methodology v2, Dec 2026), plus emerging protocols shown without a score:
 
-- **Discoverability** — robots.txt with AI bot rules, sitemap, llms.txt
-- **Content Accessibility** — markdown negotiation, structured data
-- **Commerce Protocols** — UCP, ACP, MPP, x402, MCP server card
-- **Product Data Quality** — schema.org Product JSON-LD, variants, pricing, availability
-- **Checkout Readiness** — cart permalinks, agent handoff, trusted-agent eligibility
+- **Commerce**: UCP profile (2026-08-25), headless storefront wiring (profile, `rel="ucp"` and `/buy` permalink on your own domain), Shopify Catalog eligibility, WebMCP tools
+- **Product data**: Product JSON-LD (including `ProductGroup.hasVariant`), variants and pricing, Open Graph
+- **Checkout**: cart permalink that hands off to checkout with a real variant
+- **Discoverability**: robots.txt access for AI search and user-triggered agents, sitemap
+- **Content**: agents.md or llms.txt, Markdown for agents
+- **Emerging, not scored**: MCP server card, ACP, x402/MPP, ARD manifest, Agent Skills index, AP2, hreflang
 
-See [`docs/CHECKS.md`](./docs/CHECKS.md) for the full check matrix.
+See [`docs/CHECKS.md`](./docs/CHECKS.md) for the matrix and https://isyourstoreagentready.com/methodology for sources.
 
 ## Quick start
 
@@ -53,7 +54,7 @@ zephyr-scanner/
 
 ## Status
 
-v1.0 candidate — all 15 checks live across 5 categories. KV-backed cache, R2 report archive, D1-backed leaderboard, SVG badges, and the Astro landing/result/leaderboard pages. CI runs typecheck + tests + build. Production deploy gated on Cloudflare credentials + DNS — see `docs/plan/OPEN_QUESTIONS.md`.
+Methodology v2 (Dec 2026). KV-backed cache, R2 report archive, D1-backed leaderboard rescanned daily, SVG badges, and the Astro site (result pages show stored scans; scans run on request). CI runs tests and builds. Working agreement for coding agents: [`AGENTS.md`](./AGENTS.md).
 
 ## License
 
