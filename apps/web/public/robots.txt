@@ -1,4 +1,4 @@
-# isyourstoreagentready.com is a public content site — we want AI agents to read it.
+# isyourstoreagentready.com is a public content site. We want AI agents to read it.
 User-agent: *
 Allow: /
 
