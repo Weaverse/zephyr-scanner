@@ -94,6 +94,11 @@ describe("headless-wiring check", () => {
       { "/buy/30674260066384:1": redirect("https://shop.example.com/password") },
       /shows a password page, so agents' carts can't reach checkout/,
     ],
+    [
+      "redirects to a localized password page that Catalog eligibility doesn't see",
+      { "/buy/30674260066384:1": redirect("https://shop.example.com/en/password") },
+      /shows a password page, so agents' carts can't reach checkout/,
+    ],
   ])("still counts the /buy part when the permalink %s", async (_, buy, fix) => {
     const r = await runCheck(
       headlessWiringCheck,

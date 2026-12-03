@@ -8,7 +8,8 @@ const MAX_HOPS = 3;
 export type PermalinkProbe =
   | { kind: "blocked"; block: Block }
   | { kind: "handoff"; status: number; location: string }
-  | { kind: "elsewhere"; status: number; location: string }
+  /** `password`: the redirect goes to a storefront password page, read from the full URL before redaction. */
+  | { kind: "elsewhere"; status: number; location: string; password: boolean }
   | { kind: "status"; status: number };
 
 /**
@@ -39,7 +40,7 @@ export async function probePermalink(
     }
     return CART_OR_CHECKOUT_RE.test(next.pathname)
       ? { kind: "handoff", status: res.status, location: redactLocation(next) }
-      : { kind: "elsewhere", status: res.status, location: redactLocation(next) };
+      : { kind: "elsewhere", status: res.status, location: redactLocation(next), password: isPasswordPage(next.toString()) };
   }
   return { kind: "status", status: lastStatus };
 }
@@ -71,11 +72,13 @@ export function describeProbe(probe: PermalinkProbe): string {
   }
 }
 
-/** The permalink redirected to a storefront password page. */
+/**
+ * The permalink redirected to a storefront password page, with or without a
+ * locale prefix (`/password`, `/en/password`). The redacted location shortens
+ * `/en/password` to `/en/…`, so this reads the flag set before redaction.
+ */
 export function landsOnPassword(probe: PermalinkProbe): boolean {
-  if (probe.kind !== "elsewhere") return false;
-  const path = probe.location.replace(/^https?:\/\/[^/]+/, "").replace(/\/…$/, "");
-  return path.endsWith("/password");
+  return probe.kind === "elsewhere" && probe.password;
 }
 
 /**

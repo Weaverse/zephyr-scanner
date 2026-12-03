@@ -25,6 +25,9 @@ const ucpProfile = {
   headers: { "content-type": "application/json" },
 };
 
+const PASSWORD_HINT =
+  "The cart handoff lands on your store's password page. Remove the storefront password so agents' carts reach checkout.";
+
 describe("cart-permalink check", () => {
   it("passes through the /buy endpoint from the UCP profile with a real variant", async () => {
     const r = await runCheck(
@@ -140,13 +143,30 @@ describe("cart-permalink check", () => {
 
     // The endpoint is on the storefront's own domain, so Catalog eligibility
     // doesn't see the store behind it: the password still costs points here.
-    it("fails with the password fix when /buy lands on a password page", async () => {
-      const r = await runCheck(cartPermalinkCheck, withBuy(redirect("https://shop.example.com/password")));
+    it.each(["/password", "/en/password"])("fails with the password fix when /buy lands on %s", async (path) => {
+      const r = await runCheck(cartPermalinkCheck, withBuy(redirect(`https://shop.example.com${path}`)));
       expect(r.unscored).toBeUndefined();
       expect(r.passed).toBe(false);
-      expect(r.detail).toMatch(/password/);
-      expect(r.fixHint).toMatch(/password page/);
+      expect(r.score).toBe(0);
+      expect(r.detail).toMatch(/ The store behind it shows a password page\.$/);
+      expect(r.fixHint).toBe(PASSWORD_HINT);
     });
+  });
+
+  it.each(["/password", "/en/password"])("scores 60 with the password fix when /buy lands on %s and /cart works", async (path) => {
+    const r = await runCheck(
+      cartPermalinkCheck,
+      ctxFor(
+        liquidStore({
+          "/.well-known/ucp": ucpProfile,
+          "/buy/30674260066384:1": redirect(`https://shop.example.com${path}`),
+          "/cart/30674260066384:1": redirect("/checkouts/cn/abc123"),
+        }),
+      ),
+    );
+    expect(r.unscored).toBeUndefined();
+    expect(r.score).toBe(60);
+    expect(r.fixHint).toBe(PASSWORD_HINT);
   });
 
   describe("when the Shopify store at the advertised /buy endpoint, on another host, shows a password page", () => {
@@ -171,6 +191,8 @@ describe("cart-permalink check", () => {
       // A password-protected Shopify store sends /buy links to its homepage.
       ["redirects to the store's homepage", redirect("https://checkout.example.com/", 303), "https://checkout.example.com/"],
       ["redirects to its password page", redirect("https://checkout.example.com/password"), "https://checkout.example.com/password"],
+      // The location is redacted to /en/… in the detail; the password is read before that.
+      ["redirects to its localized password page", redirect("https://checkout.example.com/en/password"), "https://checkout.example.com/en/…"],
     ])("is left out of the score when /buy %s", async (_, buy, location) => {
       const r = await runCheck(
         cartPermalinkCheck,
@@ -184,11 +206,11 @@ describe("cart-permalink check", () => {
       expect(r.evidence).toMatchObject({ passwordAt: "checkout.example.com" });
     });
 
-    it("passes at 90 without blaming /buy when /cart hands off", async () => {
-      const r = await runCheck(
-        cartPermalinkCheck,
-        behind(redirect("https://checkout.example.com/", 303), redirect("/checkouts/cn/abc123"), passwordHome),
-      );
+    it.each([
+      ["redirects to the store's homepage", redirect("https://checkout.example.com/", 303)],
+      ["redirects to its localized password page", redirect("https://checkout.example.com/en/password")],
+    ])("passes at 90 without blaming /buy when it %s and /cart hands off", async (_, buy) => {
+      const r = await runCheck(cartPermalinkCheck, behind(buy, redirect("/checkouts/cn/abc123"), passwordHome));
       expect(r.passed).toBe(true);
       expect(r.score).toBe(90);
       expect(r.detail).toMatch(
