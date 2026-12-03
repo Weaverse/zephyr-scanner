@@ -74,7 +74,7 @@ export const webmcpCheck: Check = {
     if (rendersShopifyScripts(home) && detectStack(home) !== "liquid") {
       return unscoredResult(
         "runtime-only",
-        "Couldn't check: this storefront renders Hydrogen's ShopifyScripts, which loads Shopify's WebMCP tools in the browser on Hydrogen 2026-10 and later. An HTTP scan can't see tools added at runtime. This check is left out of the score.",
+        "Couldn't check: this storefront renders Hydrogen's ShopifyScripts, which loads Shopify's WebMCP tools in the browser on Hydrogen 2026.10 and later. An HTTP scan can't see tools added at runtime. This check is left out of the score.",
         "To confirm, open the store in a browser with WebMCP enabled. ShopifyScripts loads the tools unless webMcp is set to false.",
         evidence,
       );
