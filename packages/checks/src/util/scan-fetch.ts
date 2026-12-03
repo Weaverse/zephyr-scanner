@@ -5,14 +5,19 @@
  *   method, URL, redirect mode and Accept header).
  * - At most `concurrency` requests are in flight, so one scan never floods a
  *   store.
- * - A 429 is retried once after its Retry-After (default 1s, capped) while
- *   the scan's other requests wait; a longer Retry-After is not retried.
+ * - A 429 starts a cooldown for the whole scan: its Retry-After (default 1s,
+ *   capped at `maxRetryWaitMs`), during which no queued or new request is
+ *   sent. Requests already in flight finish. The URL is then retried once; a
+ *   longer Retry-After is not retried. Cooldowns add up to `maxCooldownMs`
+ *   per scan at most, after which a 429 is no longer retried.
  * - Every request times out after `timeoutMs`.
  */
 export interface ScanFetchOptions {
   concurrency?: number;
   timeoutMs?: number;
   maxRetryWaitMs?: number;
+  /** Total time one scan may spend in 429 cooldowns. */
+  maxCooldownMs?: number;
   /** Injected in tests to skip real waiting. */
   sleep?: (ms: number) => Promise<void>;
 }
@@ -70,9 +75,33 @@ export function createScanFetch(base: typeof fetch, options: ScanFetchOptions = 
   const concurrency = options.concurrency ?? 4;
   const timeoutMs = options.timeoutMs ?? 8000;
   const maxRetryWaitMs = options.maxRetryWaitMs ?? 3000;
+  const maxCooldownMs = options.maxCooldownMs ?? 2 * maxRetryWaitMs;
   const sleep = options.sleep ?? defaultSleep;
   const limit = createLimiter(concurrency);
   const cache = new Map<string, Promise<Snapshot>>();
+
+  // The store asked the scanner to slow down: hold every request that hasn't
+  // been sent until the delay has passed.
+  let cooldown: Promise<void> = Promise.resolve();
+  let cooldownSpentMs = 0;
+
+  /** Starts (or extends) the cooldown after a 429; false when it isn't worth waiting. */
+  function coolDown(res: Response): boolean {
+    const wait = retryDelayMs(res.headers.get("retry-after"), maxRetryWaitMs);
+    if (wait === null || cooldownSpentMs + wait > maxCooldownMs) return false;
+    cooldownSpentMs += wait;
+    cooldown = Promise.all([cooldown, sleep(wait)]).then(() => undefined);
+    return true;
+  }
+
+  async function cooldownOver(): Promise<void> {
+    // Another 429 can extend the cooldown while we wait.
+    let current: Promise<void>;
+    do {
+      current = cooldown;
+      await current;
+    } while (current !== cooldown);
+  }
 
   async function send(url: string, init: RequestInit | undefined): Promise<Response> {
     const signal = init?.signal ?? AbortSignal.timeout(timeoutMs);
@@ -81,14 +110,14 @@ export function createScanFetch(base: typeof fetch, options: ScanFetchOptions = 
 
   async function load(url: string, init: RequestInit | undefined): Promise<Snapshot> {
     return limit(async () => {
+      await cooldownOver();
       let res = await send(url, init);
-      if (res.status === 429) {
-        const wait = retryDelayMs(res.headers.get("retry-after"), maxRetryWaitMs);
-        if (wait !== null) {
-          await res.body?.cancel().catch(() => undefined);
-          await sleep(wait);
-          res = await send(url, init);
-        }
+      if (res.status === 429 && coolDown(res)) {
+        await res.body?.cancel().catch(() => undefined);
+        await cooldownOver();
+        res = await send(url, init);
+        // Retried once already; still slow the rest of the scan down.
+        if (res.status === 429) coolDown(res);
       }
       const headers: [string, string][] = [];
       res.headers.forEach((value, name) => headers.push([name, value]));

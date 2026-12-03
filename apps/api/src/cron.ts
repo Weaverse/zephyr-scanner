@@ -13,13 +13,13 @@
  *
  * "Material" = overall score moved ≥ 5 points OR a critical check flipped
  * pass↔fail. Below that threshold, we silently update scan_history and
- * move on — no email noise. A scan that couldn't evaluate a critical check
- * (rate-limited, blocked) is inconclusive: no alert, history unchanged. After
- * SCORING_REVISION changes, each domain's next conclusive scan re-baselines
- * its history without an alert.
+ * move on — no email noise. A scan in which the store rate-limited, blocked
+ * or timed out a scored check is inconclusive: no alert, history unchanged.
+ * Scores are compared only over the same scored checks under the same
+ * SCORING_REVISION; otherwise the history is re-baselined without an alert.
  */
-import type { CheckResult } from "@zephyr/checks";
-import type { ScanScore } from "@zephyr/scoring";
+import type { CheckResult, UnscoredReason } from "@zephyr/checks";
+import { hasWeight, type ScanScore } from "@zephyr/scoring";
 import { listZephyrSubscribers, postZephyrEvent } from "./marketing.js";
 import type { Env } from "./env.js";
 import { persistScan, scanStore } from "./scan.js";
@@ -34,14 +34,50 @@ const RESCAN_LIMIT = 100;
  * Bump when scores change meaning. A domain's alert history is re-baselined,
  * without an email, on its first conclusive scan under a new revision, so no
  * subscriber hears about a change in the scanner rather than in their store.
- * The revision is kept per domain in KV: a store whose scan is inconclusive
- * or fails on the first run keeps its protection until its next conclusive
- * scan.
  */
 export const SCORING_REVISION = "2026-12-scoring-v2";
 
-function revisionKey(domain: string): string {
-  return `cron:scoring-revision:${domain}`;
+/**
+ * Unscored reasons that come and go with the store's rate limits, bot
+ * protection or network. The score is renormalized without those checks, so
+ * a scan with one says nothing about the store. Other reasons (nothing to
+ * test with, a scanner error) persist between scans.
+ */
+const TRANSIENT_UNSCORED: ReadonlySet<UnscoredReason> = new Set(["rate-limited", "blocked", "unreachable"]);
+
+/**
+ * What a domain's alert history was scored over, kept in KV next to the D1
+ * row: the scoring revision and the ids of the checks that counted. A store
+ * whose scan is inconclusive or fails keeps the old baseline until its next
+ * conclusive scan.
+ */
+interface Baseline {
+  revision: string;
+  scored: string[];
+}
+
+function baselineKey(domain: string): string {
+  return `cron:alert-baseline:${domain}`;
+}
+
+async function readBaseline(env: Env, domain: string): Promise<Baseline | null> {
+  const raw = await env.SCANS?.get(baselineKey(domain));
+  if (!raw) return null;
+  try {
+    const value = JSON.parse(raw) as Partial<Baseline>;
+    return typeof value.revision === "string" && Array.isArray(value.scored) ? (value as Baseline) : null;
+  } catch {
+    return null;
+  }
+}
+
+function sameBaseline(a: Baseline | null, b: Baseline): boolean {
+  return (
+    a !== null &&
+    a.revision === b.revision &&
+    a.scored.length === b.scored.length &&
+    a.scored.every((id, i) => id === b.scored[i])
+  );
 }
 
 interface HistoryRow {
@@ -184,16 +220,23 @@ async function processOne(
 
   const results = scan.results as CheckResult[];
   const score = scan.score as ScanScore;
-  if (score.incomplete || results.some((r) => r.severity === "critical" && r.unscored)) {
+  const weighted = results.filter((r) => hasWeight(r.severity));
+  // A check the store blocked this time was left out and the score
+  // renormalized without it: keep the baseline for the next scan.
+  if (score.incomplete || weighted.some((r) => r.unscored && TRANSIENT_UNSCORED.has(r.unscored))) {
     return { status: "inconclusive" };
   }
   const critPassed = criticalPassedCount(results);
+  const current: Baseline = {
+    revision: SCORING_REVISION,
+    scored: weighted.filter((r) => !r.unscored).map((r) => r.id).sort(),
+  };
 
   const history = await readHistory(env, host);
-  // Without KV (local dev) there is nowhere to keep revisions: compare as usual.
-  const revision = env.SCANS ? await env.SCANS.get(revisionKey(host)) : SCORING_REVISION;
+  // Without KV (local dev) there is nowhere to keep the baseline: compare as usual.
+  const comparable = env.SCANS ? sameBaseline(await readBaseline(env, host), current) : true;
   await writeHistory(env, host, score, critPassed);
-  if (revision !== SCORING_REVISION) await env.SCANS?.put(revisionKey(host), SCORING_REVISION);
+  if (!comparable) await env.SCANS?.put(baselineKey(host), JSON.stringify(current));
 
   if (!history) {
     // First time we've scanned this domain via the cron — record baseline,
@@ -201,8 +244,10 @@ async function processOne(
     // current score; we'd be duplicating).
     return { status: "first-scan" };
   }
-  // History scored under an older revision isn't comparable: replace it quietly.
-  if (revision !== SCORING_REVISION) return { status: "rebaselined" };
+  // Scored under an older revision, or over a different set of checks (one
+  // became testable or stopped being testable): not comparable, so replace
+  // the history quietly.
+  if (!comparable) return { status: "rebaselined" };
 
   const diff = computeDiff(history, score, results);
   if (!diff) return { status: "quiet" };

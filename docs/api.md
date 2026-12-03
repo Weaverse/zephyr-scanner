@@ -202,13 +202,13 @@ Top stores by overall score.
 - KV `scan:{id}` → 1 week; R2 `reports/{yyyy}/{mm}/{dd}/{id}.json` keeps every scan
 - D1 `scans` → one row per complete scan; feeds the leaderboard, `/scan/latest/{domain}`, badges and OG images
 - Badges, OG images and `/scan/latest` read stored scans and never scan
-- The daily cron (02:00 UTC) rescans every leaderboard domain, least recently scanned first, two at a time, then runs change detection for alert subscribers. When `SCORING_REVISION` (`apps/api/src/cron.ts`) changes, each subscribed domain's next conclusive scan re-baselines its alert history without emailing, since the score moved because the scanner changed. The revision is kept per domain in KV (`cron:scoring-revision:{domain}`), so a store whose scan was inconclusive on the first run is re-baselined on its next conclusive one
+- The daily cron (02:00 UTC) rescans every leaderboard domain, least recently scanned first, two at a time, then runs change detection for alert subscribers. A scan in which the store rate-limited, blocked or timed out a scored check is inconclusive: no email and no history update, because the score was renormalized without that check. Otherwise scores are compared only when the scan counts the same checks under the same `SCORING_REVISION` (`apps/api/src/cron.ts`) as the stored history; when the revision or the set of scored checks changed (for example a check stopped being testable), the history is re-baselined without emailing. Checks that stay unscored for a lasting reason (no product sample) don't stop alerts. Both are kept per domain in KV (`cron:alert-baseline:{domain}`), so a store whose scan was inconclusive keeps its baseline until its next conclusive one
 
 ## Outbound requests (scanner to store)
 
 - `User-Agent: AgentReadyBot/{API_VERSION} (+https://isyourstoreagentready.com)`; the Markdown check sends `Accept: text/markdown`
 - Within one scan every URL is requested once and shared between checks, at most 4 requests are in flight, and each request times out after 8 seconds
-- A 429 is retried once after its `Retry-After` (1 second when absent, at most 3 seconds); a longer `Retry-After` is not retried and the affected checks are unscored
+- A 429 pauses the scan for its `Retry-After` (1 second when absent, at most 3 seconds): no queued request is sent until the pause ends, requests already in flight finish, and the URL is retried once. A longer `Retry-After` is not retried. Pauses add up to at most 6 seconds per scan; after that a 429 isn't retried. Checks left with a 429 are unscored
 - The cart permalink check requests `/cart/{variant_id}:1` for a real variant from the sampled product page with `redirect: manual`; a redirect to a cart or checkout URL is a pass
 - No Cloudflare edge cache hint: its cache key ignores `Accept`, so a cached HTML homepage could answer the Markdown probe
 
