@@ -81,6 +81,78 @@ describe("catalog-eligibility check", () => {
     });
   });
 
+  // A headless store's own legal pages (live captures, anonymized): Shopify's
+  // policy paths redirect to them.
+  const moved = (location: string) => ({ body: "", status: 301, headers: { location } });
+
+  it("counts a same-site redirect to the store's own page named for the policy", async () => {
+    const r = await runCheck(
+      catalogEligibilityCheck,
+      ctxFor({
+        "/": page("home-shopify-theme.html"),
+        "/policies/terms-of-service": moved("/pages/terms-and-conditions"),
+        "/pages/terms-and-conditions": page("own-page-terms.html"),
+        "/policies/privacy-policy": moved("https://www.example.com/pages/privacy-notice"),
+        "https://www.example.com/pages/privacy-notice": page("own-page-privacy.html"),
+      }),
+    );
+    expect(r.score).toBe(50);
+    expect(r.detail).toMatch(/Missing: refund policy \(/);
+    expect(r.fixHint).not.toMatch(/terms of service|privacy policy/);
+    expect(r.evidence).toMatchObject({
+      policies: [
+        {
+          handle: "terms-of-service",
+          foundAt: "https://example.com/pages/terms-and-conditions",
+          checked: [{ answer: "redirected-named", finalUrl: "https://example.com/pages/terms-and-conditions" }],
+        },
+        {
+          handle: "privacy-policy",
+          foundAt: "https://www.example.com/pages/privacy-notice",
+          checked: [{ answer: "redirected-named", finalUrl: "https://www.example.com/pages/privacy-notice" }],
+        },
+        { handle: "refund-policy", foundAt: null, checked: [{ answer: "http-404" }] },
+      ],
+    });
+  });
+
+  it("doesn't count a redirect to a page that doesn't name the policy, or to another site", async () => {
+    const r = await runCheck(
+      catalogEligibilityCheck,
+      ctxFor({
+        "/": page("home-shopify-theme.html"),
+        "/policies/terms-of-service": moved("/pages/terms-and-conditions"),
+        "/pages/terms-and-conditions": page("own-page-terms.html"),
+        // The terms page names neither refunds nor returns.
+        "/policies/refund-policy": moved("/pages/terms-and-conditions"),
+        "/policies/privacy-policy": moved("https://legal.example.net/pages/privacy-notice"),
+        "https://legal.example.net/pages/privacy-notice": page("own-page-privacy.html"),
+      }),
+    );
+    expect(r.score).toBe(25);
+    expect(r.detail).toMatch(/Missing: privacy policy, refund policy/);
+    expect(r.evidence).toMatchObject({
+      policies: [
+        { handle: "terms-of-service", checked: [{ answer: "redirected-named" }] },
+        { handle: "privacy-policy", foundAt: null, checked: [{ answer: "redirected" }] },
+        { handle: "refund-policy", foundAt: null, checked: [{ answer: "redirected" }] },
+      ],
+    });
+
+    // The homepage isn't the refund policy, even with a heading about returns.
+    const home = page("home-shopify-theme.html");
+    const toHome = await runCheck(
+      catalogEligibilityCheck,
+      ctxFor({
+        "/": { ...home, body: home.body.replace("</main>", "<h1>Free returns on every order</h1></main>") },
+        "/policies/refund-policy": moved("/"),
+      }),
+    );
+    expect(toHome.evidence).toMatchObject({
+      policies: [{}, {}, { handle: "refund-policy", foundAt: null, checked: [{ answer: "redirected" }] }],
+    });
+  });
+
   it("doesn't count a not-found page served with HTTP 200", async () => {
     const r = await runCheck(
       catalogEligibilityCheck,

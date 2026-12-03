@@ -164,7 +164,7 @@ const scored: Item[] = [
     name: "Shopify Catalog eligibility",
     weight: "Important (2)",
     checks:
-      "Whether the terms of service, privacy and refund policies are published (at /policies/{handle} on your domain or on the Shopify store your UCP profile hands carts to), and whether a storefront password page stands in the way.",
+      "Whether the terms of service, privacy and refund policies are published at /policies/{handle}, on your domain or on the Shopify store your UCP profile hands carts to, and whether a storefront password page stands in the way. A redirect from /policies/{handle} to your own page for the policy counts when it stays on your site and the page's title or heading names the policy.",
     why: "Shopify Catalog, which supplies products to AI agents, requires all three policies and leaves out products behind a storefront password.",
     sources: [src.catalog],
   },

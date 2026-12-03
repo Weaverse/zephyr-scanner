@@ -4,15 +4,32 @@ import { fetchHome } from "./util/home.js";
 import { storefrontPasswordAt } from "./util/permalink.js";
 import { loadUcp } from "./util/ucp.js";
 
+interface Policy {
+  handle: string;
+  label: string;
+  /** Matches a title or heading that names the policy on a store's own page. */
+  named: RegExp;
+}
+
 /** Policies Shopify Catalog requires, at the paths Shopify serves them. */
-export const REQUIRED_POLICIES: ReadonlyArray<{ handle: string; label: string }> = [
-  { handle: "terms-of-service", label: "terms of service" },
-  { handle: "privacy-policy", label: "privacy policy" },
-  { handle: "refund-policy", label: "refund policy" },
+export const REQUIRED_POLICIES: ReadonlyArray<Policy> = [
+  { handle: "terms-of-service", label: "terms of service", named: /\bterms\b/i },
+  { handle: "privacy-policy", label: "privacy policy", named: /\bprivacy\b/i },
+  { handle: "refund-policy", label: "refund policy", named: /\b(?:refund|return)/i },
 ];
 
-/** How an origin answered /policies/{handle}. */
-type PolicyAnswer = "found" | "redirected" | "password" | "not-found-page" | "blocked" | `http-${number}`;
+/**
+ * How an origin answered /policies/{handle}. "found" and "redirected-named"
+ * (the store's own page for the policy) count as published.
+ */
+type PolicyAnswer =
+  | "found"
+  | "redirected-named"
+  | "redirected"
+  | "password"
+  | "not-found-page"
+  | "blocked"
+  | `http-${number}`;
 
 type PolicyResult = {
   handle: string;
@@ -30,29 +47,55 @@ const NOT_FOUND_RE = /\b404\b|not found/i;
  * most after a locale redirect (/en-us/policies/refund-policy), and missing
  * policies get a not-found page ("404 Not Found", "Page not found"). Some
  * Hydrogen themes title policy pages with the shop name alone, so the
- * policy's name isn't required.
+ * policy's name isn't required there.
  */
-function policyAnswer(res: Fetched, handle: string): PolicyAnswer {
+function policyAnswer(res: Fetched, requested: string, policy: Policy): PolicyAnswer {
   if (isPasswordPage(res.finalUrl)) return "password";
-  const path = new URL(res.finalUrl).pathname.replace(/\/+$/, "");
-  if (!path.endsWith(`/policies/${handle}`)) return "redirected";
+  const final = new URL(res.finalUrl);
+  if (!final.pathname.replace(/\/+$/, "").endsWith(`/policies/${policy.handle}`)) {
+    return isOwnPolicyPage(res, new URL(requested), final, policy) ? "redirected-named" : "redirected";
+  }
   if (res.status !== 200) return `http-${res.status}`;
   return isNotFoundPage(res.body) ? "not-found-page" : "found";
 }
 
-/** The document title or a main heading says the page wasn't found. */
-function isNotFoundPage(html: string): boolean {
+/**
+ * A headless store may send Shopify's policy path to its own legal page (live
+ * capture: /policies/terms-of-service to /pages/terms-and-conditions, titled
+ * "… - Terms & Conditions"). That publishes the policy when the redirect stays
+ * on the site (www. added or dropped is fine), doesn't land on the homepage,
+ * and the page's title or main heading names the policy.
+ */
+function isOwnPolicyPage(res: Fetched, from: URL, to: URL, policy: Policy): boolean {
+  const site = (host: string) => host.toLowerCase().replace(/^www\./, "");
+  return (
+    site(to.hostname) === site(from.hostname) &&
+    to.pathname !== "/" &&
+    res.status === 200 &&
+    !isNotFoundPage(res.body) &&
+    titleAndHeadings(res.body).some((text) => policy.named.test(text))
+  );
+}
+
+/** The document title and the h1 headings, as text. */
+function titleAndHeadings(html: string): string[] {
   const headEnd = html.search(/<\/head>/i);
   const title = (headEnd >= 0 ? html.slice(0, headEnd) : html).match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "";
   const headings = [...html.matchAll(/<h1[^>]*>([\s\S]*?)<\/h1>/gi)].map((m) => m[1] ?? "");
-  return [title, ...headings].some((text) => NOT_FOUND_RE.test(text.replace(/<[^>]+>/g, " ")));
+  return [title, ...headings].map((text) => text.replace(/<[^>]+>/g, " "));
+}
+
+/** The document title or a main heading says the page wasn't found. */
+function isNotFoundPage(html: string): boolean {
+  return titleAndHeadings(html).some((text) => NOT_FOUND_RE.test(text));
 }
 
 async function findPolicy(
   ctx: Pick<CheckContext, "fetch">,
   origins: string[],
-  policy: { handle: string; label: string },
+  policy: Policy,
 ): Promise<PolicyResult> {
+  const { handle, label } = policy;
   let block: Block | undefined;
   const checked: PolicyResult["checked"] = [];
   for (const origin of origins) {
@@ -64,11 +107,11 @@ async function findPolicy(
       checked.push({ url, answer: "blocked" });
       continue;
     }
-    const answer = policyAnswer(res, policy.handle);
+    const answer = policyAnswer(res, url, policy);
     checked.push({ url, answer, ...(res.finalUrl !== url ? { finalUrl: res.finalUrl } : {}) });
-    if (answer === "found") return { ...policy, foundAt: res.finalUrl, checked };
+    if (answer === "found" || answer === "redirected-named") return { handle, label, foundAt: res.finalUrl, checked };
   }
-  return { ...policy, foundAt: null, checked, block };
+  return { handle, label, foundAt: null, checked, block };
 }
 
 /**
@@ -133,7 +176,7 @@ export const catalogEligibilityCheck: Check = {
         passwordAt.length > 0
           ? "Remove the storefront password (Online Store > Preferences in Shopify admin). Shopify Catalog leaves out products behind a password, so agents can't sell them."
           : missing.length > 0
-            ? `Complete the missing policies in Shopify admin (Settings > Policies): ${missing.map((p) => p.label).join(", ")}. Shopify Catalog requires all three. A headless storefront should also serve them at /policies/{handle}.`
+            ? `Complete the missing policies in Shopify admin (Settings > Policies): ${missing.map((p) => p.label).join(", ")}. Shopify Catalog requires all three. A headless storefront should also serve them at /policies/{handle}, or redirect that path to its own page for the policy.`
             : undefined,
     };
   },
