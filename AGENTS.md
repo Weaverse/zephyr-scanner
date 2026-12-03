@@ -24,7 +24,9 @@ Base every check on a published source: a spec, platform documentation or a live
 ## Live traffic and deploys
 
 - Smoke scans of real stores use public GET requests only, one at a time, with the scanner's user agent.
-- Wrangler and the Cloudflare API reach production; run them only when a maintainer asks. The API Worker deploys separately from the web app, which Pages deploys from `main`.
+- Wrangler and the Cloudflare API reach production; run them only when a maintainer asks.
+- A merge to `main` deploys both apps: Workers Builds deploys the API Worker and Pages deploys the web app (`docs/deployment.md`). The two finish separately, so keep each working with the other's previous version. Pages previews call the production API: a scan started on a preview is real.
+- Visitor scans run from the browser (`apps/web/src/lib/scan-client.ts`) so the API limits each visitor by their own IP. Don't call `/scan` from the Pages Function: the API would see Cloudflare's shared Workers address, and every visitor would share one quota.
 - D1 schema changes are additive files in `apps/api/migrations`, applied by a maintainer.
 
 ## Docs
