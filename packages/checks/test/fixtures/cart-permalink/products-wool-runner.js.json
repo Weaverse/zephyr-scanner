@@ -1,0 +1,8 @@
+{
+  "id": 4242,
+  "handle": "wool-runner",
+  "variants": [
+    { "id": 30674260033616, "available": false },
+    { "id": 30674260066384, "available": true }
+  ]
+}

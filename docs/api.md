@@ -1,6 +1,6 @@
-# API Contract — Zephyr Scanner
+# API Contract — Agent Ready scanner
 
-Base URL (prod): `https://api.zephyr.build`
+Base URL (prod): `https://api.isyourstoreagentready.com` (`https://api.zephyr.build` still routes to the same Worker)
 Base URL (dev): `http://localhost:8787`
 
 All responses are JSON unless noted. CORS open to all origins.
@@ -14,10 +14,10 @@ Service info.
 **Response 200:**
 ```json
 {
-  "name": "zephyr-scanner",
-  "version": "1.0.0",
+  "name": "agent-ready-scanner",
+  "version": "0.2.0",
   "description": "Is your store agent-ready?",
-  "endpoints": ["/scan", "/badge/{domain}.svg", "/leaderboard"],
+  "endpoints": ["/scan?url=https://example.com", "/scan/latest/{domain}", "/badge/{domain}.svg", "/leaderboard", "..."],
   "docs": "https://github.com/Weaverse/zephyr-scanner"
 }
 ```
@@ -26,25 +26,27 @@ Service info.
 
 ## `GET /scan`
 
-Run a scan against the given URL.
+Return a scan of the store from the last hour, or run one.
 
 ### Query params
 
 | Name | Type | Required | Default | Description |
 |---|---|---|---|---|
-| `url` | string | yes | — | Target URL or bare domain. Auto-prefixed with `https://` if no scheme. |
-| `fresh` | boolean | no | `false` | Bypass KV cache, force re-scan |
-| `format` | `"json" \| "summary"` | no | `"json"` | `summary` returns only `{ score, meta }` |
+| `url` | string | yes | — | Store domain or URL. Only the hostname is used; the scan always targets `https://{hostname}/`. |
+| `fresh` | boolean | no | `false` | Skip the 1h cache and run a new scan (rate-limited). |
+
+The hostname must look like a public store domain: letters, digits and hyphens in dot-separated labels with an alphabetic TLD. IP addresses, single labels (`null`), ports, credentials, reserved names (`example.com`, `*.test`, `localhost`) and junk such as `allbirds.com&quot` are rejected with 400 before any request is made or anything is recorded.
 
 ### Errors
 
 | Status | Body | Cause |
 |---|---|---|
 | 400 | `{ "error": "missing url query param" }` | No `url` |
-| 400 | `{ "error": "invalid url" }` | URL constructor failed |
-| 429 | `{ "error": "rate limit exceeded", "retryAfter": 3600 }` | >10 scans/IP/hour |
-| 502 | `{ "error": "target unreachable", "detail": "..." }` | Homepage fetch failed |
-| 504 | `{ "error": "scan timeout" }` | Overall budget exceeded |
+| 400 | `{ "error": "invalid url" }` | Not a plausible store hostname |
+| 429 | `{ "error": "rate limit exceeded", "retryAfter": 1234 }` | >10 fresh scans per IP per hour |
+| 429 | `{ "error": "scan rate-limited for this URL", "retryAfter": 240 }` | Same store scanned in the last 5 minutes |
+
+A 429 also sends `Retry-After` with the same number of seconds. Browsers hide that header from cross-origin scripts (the API doesn't list it in `Access-Control-Expose-Headers`), so browser clients read `retryAfter` from the body. The website's result page does this, and tells the two limits apart by `error`.
 
 ### Response 200
 
@@ -63,36 +65,51 @@ Run a scan against the given URL.
   "score": {
     "overall": 78,
     "grade": "B",
-    "passed": 12,
-    "total": 15,
+    "passed": 11,
+    "total": 14,
+    "unscored": 1,
+    "incomplete": false,
     "categories": [
-      { "category": "discoverability", "score": 90, "passed": 3, "total": 3 },
-      { "category": "content",         "score": 50, "passed": 1, "total": 2 },
-      { "category": "commerce",        "score": 70, "passed": 4, "total": 5 },
-      { "category": "product-data",    "score": 100,"passed": 3, "total": 3 },
-      { "category": "checkout",        "score": 50, "passed": 1, "total": 2 }
+      { "category": "discoverability", "score": 90, "passed": 3, "total": 3, "unscored": 0 },
+      { "category": "content",         "score": 50, "passed": 1, "total": 2, "unscored": 0 },
+      { "category": "commerce",        "score": 70, "passed": 4, "total": 5, "unscored": 0 },
+      { "category": "product-data",    "score": 100,"passed": 3, "total": 3, "unscored": 0 },
+      { "category": "checkout",        "score": 0,  "passed": 0, "total": 1, "unscored": 1 }
     ]
   },
   "results": [
     {
       "id": "robots-txt",
-      "name": "robots.txt with AI bot rules",
+      "name": "robots.txt allows AI agents",
       "category": "discoverability",
       "severity": "important",
       "passed": true,
       "score": 100,
-      "detail": "robots.txt found. AI bots referenced: GPTBot, ClaudeBot, PerplexityBot. Sitemap directive: yes.",
+      "detail": "All 11 AI search and user-triggered agents may crawl / and /products/. Sitemap line: yes.",
       "evidence": {
-        "aiBotsFound": ["GPTBot","ClaudeBot","PerplexityBot"],
-        "hasSitemap": true,
-        "sizeBytes": 412
+        "status": 200,
+        "sitemapLine": true,
+        "agents": [{ "agent": "OAI-SearchBot", "operator": "OpenAI", "purpose": "search", "allowed": true, "group": "*" }]
       },
-      "fixHint": null,
       "durationMs": 142
+    },
+    {
+      "id": "cart-permalink",
+      "name": "Cart permalink hands off to checkout",
+      "category": "checkout",
+      "severity": "important",
+      "passed": false,
+      "score": 0,
+      "unscored": "rate-limited",
+      "detail": "Couldn't check: https://scoutshop.com/sitemap.xml answered HTTP 429 (too many requests). This check is left out of the score.",
+      "fixHint": "Rescan later. If your store keeps rate-limiting this scanner, AI agents may hit the same limit.",
+      "durationMs": 310
     }
   ]
 }
 ```
+
+`score.total` counts scored checks; `score.unscored` counts checks left out (see below). `score.categories` lists only categories with at least one scored check. `score.incomplete` is true when less than half of the possible weight could be scored; such scans are returned and cached but not written to the leaderboard, badge or OG image.
 
 ### Per-check result schema
 
@@ -107,9 +124,24 @@ Run a scan against the given URL.
   detail: string;                   // human-readable summary
   evidence?: Record<string, unknown>; // raw findings for the UI to render
   fixHint?: string | null;          // markdown-ready remediation guidance
+  unscored?: "rate-limited" | "blocked" | "unreachable" | "no-sample" | "error";
   durationMs: number;
 }
 ```
+
+`unscored` is set when the scanner couldn't evaluate the check, so it says nothing about the store: the store answered HTTP 429 (or 503 with `Retry-After`), refused with 401/403 or a bot challenge page, the request failed or timed out, there was nothing to test with (for example no product variant), or the check itself threw. Unscored results have `passed: false` and `score: 0` but are left out of every total. A 401/403 whose body is JSON is the store's own answer (for example Hydrogen's `{"error":"Shopify UCP profile unavailable"}`) and is judged normally.
+
+---
+
+## `GET /scan/latest/{domain}`
+
+The latest stored scan for a domain, in the same shape as `GET /scan`. Never runs a scan; result pages on the website read this endpoint, so crawlers visiting them don't trigger scans.
+
+| Status | Body | Cause |
+|---|---|---|
+| 200 | scan | Latest scan on the leaderboard for this domain (KV, falling back to the R2 archive) |
+| 400 | `{ "error": "invalid domain" }` | Not a plausible store hostname |
+| 404 | `{ "error": "no scan for domain" }` | Never scanned, or only incomplete scans |
 
 ---
 
@@ -129,8 +161,8 @@ Returns an SVG badge of the most recent cached score for `domain`.
 
 **Embed:**
 ```html
-<a href="https://zephyr.build/scan/scoutshop.com">
-  <img src="https://zephyr.build/badge/scoutshop.com.svg"
+<a href="https://isyourstoreagentready.com/scan/scoutshop.com">
+  <img src="https://isyourstoreagentready.com/badge/scoutshop.com.svg"
        alt="Agent readiness: A 92" />
 </a>
 ```
@@ -163,25 +195,25 @@ Top stores by overall score.
 
 ---
 
-## Caching
+## Caching and storage
 
-- KV key: `scan:v1:{normalizedDomain}` → 1h TTL
-- `fresh=true` bypasses cache and writes a new entry
-- Badge generation reads from KV, never re-scans
-- Leaderboard reads from D1 (writes happen async post-scan)
+- KV `cache:{sha256(https://{host}/)}` → 1h TTL; `fresh=true` bypasses it and writes a new entry
+- KV `scan:{id}` → 1 week; R2 `reports/{yyyy}/{mm}/{dd}/{id}.json` keeps every scan
+- D1 `scans` → one row per complete scan; feeds the leaderboard, `/scan/latest/{domain}`, badges and OG images
+- Badges, OG images and `/scan/latest` read stored scans and never scan
+- The daily cron (02:00 UTC) rescans every leaderboard domain, least recently scanned first, two at a time, then runs change detection for alert subscribers. A scan in which the store rate-limited, blocked or timed out a scored check is inconclusive: no email and no history update, because the score was renormalized without that check. Otherwise scores are compared only when the scan counts the same checks under the same `SCORING_REVISION` (`apps/api/src/cron.ts`) as the stored history; when the revision or the set of scored checks changed (for example a check stopped being testable), the history is re-baselined without emailing. Checks that stay unscored for a lasting reason (no product sample) don't stop alerts. Both are kept per domain in KV (`cron:alert-baseline:{domain}`), so a store whose scan was inconclusive keeps its baseline until its next conclusive one
 
-## Headers (outbound from scanner)
+## Outbound requests (scanner to store)
 
-All outbound fetches use:
-```
-User-Agent: ZephyrScanner/1.0 (+https://zephyr.build)
-Accept: */*
-```
-
-For markdown negotiation check (#12), `Accept: text/markdown` instead.
+- `User-Agent: AgentReadyBot/{API_VERSION} (+https://isyourstoreagentready.com)`; the Markdown check sends `Accept: text/markdown`
+- Within one scan every URL is requested once and shared between checks, at most 4 requests are in flight, and each request times out after 8 seconds
+- A 429 pauses the scan for its `Retry-After` (1 second when absent, at most 3 seconds): no queued request is sent until the pause ends, requests already in flight finish, and the URL is retried once. A longer `Retry-After` is not retried. Pauses add up to at most 6 seconds per scan; after that a 429 isn't retried. Checks left with a 429 are unscored
+- The cart permalink check requests `/cart/{variant_id}:1` for a real variant from the sampled product page with `redirect: manual`; a redirect to a cart or checkout URL is a pass
+- No Cloudflare edge cache hint: its cache key ignores `Accept`, so a cached HTML homepage could answer the Markdown probe
 
 ## Rate limiting
 
-- 10 scans / IP / hour (Cloudflare WAF custom rule)
+- 10 fresh scans / IP / hour, and 1 fresh scan / store / 5 minutes (KV counters)
+- The IP is `CF-Connecting-IP`. The website calls `/scan` from the visitor's browser so each visitor gets their own quota: a request from a Worker or Pages Function to another zone carries Cloudflare's shared Workers address instead ([Cloudflare docs](https://developers.cloudflare.com/fundamentals/reference/http-headers/#cf-connecting-ip-in-worker-subrequests))
 - Cached responses don't count against the budget
-- Same domain re-scanned within 1h returns cache regardless of IP
+- `X-Zephyr-Internal: {INTERNAL_SECRET}` bypasses both (cron, seed script)

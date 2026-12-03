@@ -1,35 +1,118 @@
 import { describe, expect, it } from "vitest";
 import { cartPermalinkCheck } from "../src/cart-permalink.js";
+import { redactLocation } from "../src/util/http.js";
 import { runCheck } from "../src/index.js";
-import { ctxFor } from "./helpers/mock-fetch.js";
+import { ctxFor, fixture, type RouteMap } from "./helpers/mock-fetch.js";
+
+const liquidStore = (extra: RouteMap = {}): RouteMap => ({
+  "/sitemap.xml": fixture("cart-permalink", "sitemap.xml"),
+  "/products/wool-runner": fixture("cart-permalink", "pdp-liquid-product-group.html"),
+  "/products/wool-runner.js": {
+    body: fixture("cart-permalink", "products-wool-runner.js.json"),
+    headers: { "content-type": "application/javascript" },
+  },
+  ...extra,
+});
+
+const redirect = (location: string, status = 302) => ({
+  body: "",
+  status,
+  headers: { location },
+});
 
 describe("cart-permalink check", () => {
-  it("scores 100 when both /cart and /cart/{id}:1 return 200", async () => {
+  it("passes when a real variant's permalink redirects to checkout (Liquid, variant from /products/{handle}.js)", async () => {
+    const r = await runCheck(
+      cartPermalinkCheck,
+      ctxFor(
+        liquidStore({
+          "/cart/30674260066384:1": redirect("https://example.com/checkouts/cn/abc123?key=secret"),
+        }),
+      ),
+    );
+    expect(r.passed).toBe(true);
+    expect(r.score).toBe(100);
+    expect(r.evidence).toMatchObject({
+      sampledPdp: "https://example.com/products/wool-runner",
+      variantId: "30674260066384",
+      variantSource: "products-js",
+      location: "https://example.com/checkouts/…",
+    });
+    expect(JSON.stringify(r.evidence)).not.toContain("secret");
+  });
+
+  it("uses the add-to-cart form's variant on a Hydrogen product page", async () => {
     const r = await runCheck(
       cartPermalinkCheck,
       ctxFor({
-        "/cart": { body: "cart", status: 200 },
-        "/cart/000:1": { body: "cart", status: 200 },
+        "/sitemap.xml": fixture("cart-permalink", "sitemap.xml"),
+        "/products/wool-runner": fixture("cart-permalink", "pdp-hydrogen.html"),
+        "/cart/50283605098803:1": redirect("https://checkout.example.dev/cart/c/tok?key=k"),
       }),
     );
-    expect(r.score).toBe(100);
+    expect(r.passed).toBe(true);
+    expect(r.evidence).toMatchObject({ variantSource: "product-form" });
+  });
+
+  it("follows a redirect that keeps the permalink path (locale prefix) before judging", async () => {
+    const r = await runCheck(
+      cartPermalinkCheck,
+      ctxFor(
+        liquidStore({
+          "/cart/30674260066384:1": redirect("/en-us/cart/30674260066384:1", 301),
+          "/en-us/cart/30674260066384:1": redirect("/checkouts/cn/xyz"),
+        }),
+      ),
+    );
     expect(r.passed).toBe(true);
   });
 
-  it("scores 50 when only /cart works", async () => {
+  it("fails when the store rejects the permalink for a real variant", async () => {
     const r = await runCheck(
       cartPermalinkCheck,
-      ctxFor({
-        "/cart": { body: "cart", status: 200 },
-      }),
+      ctxFor(liquidStore({ "/cart/30674260066384:1": { body: "Gone", status: 410 } })),
     );
-    expect(r.score).toBe(50);
     expect(r.passed).toBe(false);
+    expect(r.unscored).toBeUndefined();
+    expect(r.detail).toMatch(/HTTP 410/);
     expect(r.fixHint).toMatch(/permalink/);
   });
 
-  it("scores 0 when neither endpoint responds", async () => {
-    const r = await runCheck(cartPermalinkCheck, ctxFor({}));
-    expect(r.score).toBe(0);
+  it("fails when the permalink redirects somewhere other than a cart or checkout", async () => {
+    const r = await runCheck(
+      cartPermalinkCheck,
+      ctxFor(liquidStore({ "/cart/30674260066384:1": redirect("https://shop.example.com/password") })),
+    );
+    expect(r.passed).toBe(false);
+    expect(r.detail).toMatch(/password/);
+  });
+
+  it("is unscored when the sitemap is rate-limited", async () => {
+    const r = await runCheck(
+      cartPermalinkCheck,
+      ctxFor({ "/sitemap.xml": { body: "", status: 429 } }),
+    );
+    expect(r.unscored).toBe("rate-limited");
+  });
+
+  it("is unscored when no variant ID can be found", async () => {
+    const r = await runCheck(
+      cartPermalinkCheck,
+      ctxFor({
+        "/sitemap.xml": fixture("cart-permalink", "sitemap.xml"),
+        "/products/wool-runner": fixture("cart-permalink", "pdp-liquid-product-group.html"),
+      }),
+    );
+    expect(r.unscored).toBe("no-sample");
+  });
+});
+
+describe("redactLocation", () => {
+  it("keeps the path up to the cart or checkout segment and drops tokens", () => {
+    expect(redactLocation(new URL("https://shop.example.com/en-vn/checkouts/cn/tok123?key=s"))).toBe(
+      "https://shop.example.com/en-vn/checkouts/…",
+    );
+    expect(redactLocation(new URL("https://shop.app/checkout/1104/cn/tok?_r=x"))).toBe("https://shop.app/checkout/…");
+    expect(redactLocation(new URL("https://shop.example.com/password"))).toBe("https://shop.example.com/password");
   });
 });

@@ -10,7 +10,7 @@
 
 ## Per-check scoring
 
-Each check returns a **0-100** score, not just pass/fail. This lets us reward partial implementations (e.g. robots.txt present but missing 2 of 5 AI bot rules → 60).
+Each check returns a **0-100** score, not just pass/fail. This lets us reward partial implementations (e.g. a robots.txt that blocks 2 of the 11 AI agents still earns part of the access points, but stays below the pass mark).
 
 Pattern:
 ```ts
@@ -25,6 +25,8 @@ function score(): number {
 `passed` is derived: `score >= threshold`, where threshold defaults to 60.
 
 ## Overall formula
+
+Sums run over **scored** checks only (results without `unscored`):
 
 ```
 weightedSum  = Σ (check.score × severityWeight[check.severity])
@@ -60,9 +62,19 @@ When scores are equal, rank by:
 1. Highest `commerce` sub-score
 2. Most recent scan timestamp
 
-## Coverage warning
+## Checks the scanner couldn't evaluate
 
-If a check fails to run (timeout, error), it contributes **0** to weighted sum and **0** to max possible (i.e., excluded from denominator). Surfaced in API response as `result.detail: "Check errored: ..."`.
+A result with `unscored` set contributes **0** to the weighted sum **and 0** to the max possible, so it neither helps nor hurts. That covers:
+
+- `rate-limited`: the store answered HTTP 429, or 503 with `Retry-After` (after one retry within the scan, once the scan's pause for the 429 ends)
+- `blocked`: HTTP 401/403 without a JSON body, or a bot challenge page (Cloudflare, Vercel, AWS WAF, DataDome, HUMAN markers)
+- `unreachable`: the request failed or timed out (8 s)
+- `no-sample`: nothing to test with, for example no product variant for the cart permalink
+- `error`: the check threw
+
+Such results read "Couldn't check: ..." and explain why; they never say "not found". `score.unscored` counts them and each category reports its own `unscored` count. A category with no scored checks is left out of `score.categories`.
+
+If less than half of the possible weight could be scored, `score.incomplete` is true. The scan is still returned (with a "Partial result" banner) but is not written to the leaderboard, so a rate-limited rescan never replaces a complete result.
 
 If <10 of 15 checks are live (v0.x), `meta.limitedCoverage: true` and the UI shows a banner.
 

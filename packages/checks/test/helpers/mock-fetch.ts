@@ -14,7 +14,8 @@ export type RouteMap = Record<string, RouteValue>;
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
-export function mockFetch(routes: RouteMap): typeof fetch {
+/** `calls` (optional) collects each requested URL, with " [accept]" when set. */
+export function mockFetch(routes: RouteMap, calls?: string[]): typeof fetch {
   const dispatch = (url: string): Response => {
     const parsed = new URL(url);
     const match =
@@ -32,6 +33,8 @@ export function mockFetch(routes: RouteMap): typeof fetch {
   return (async (input: RequestInfo | URL, init?: RequestInit) => {
     let currentUrl = typeof input === "string" ? input : input.toString();
     const redirectMode = init?.redirect ?? "follow";
+    const accept = new Headers(init?.headers).get("accept");
+    calls?.push(accept ? `${currentUrl} [${accept}]` : currentUrl);
 
     // Mirror real fetch's redirect handling so production and tests can't
     // diverge silently — production follows 30x by default; a mock that
@@ -58,10 +61,10 @@ export function fixture(checkId: string, name: string): string {
   );
 }
 
-export function ctxFor(routes: RouteMap, origin = "https://example.com") {
+export function ctxFor(routes: RouteMap, origin = "https://example.com", calls?: string[]) {
   return {
     url: `${origin}/`,
     origin,
-    fetch: mockFetch(routes),
+    fetch: mockFetch(routes, calls),
   };
 }

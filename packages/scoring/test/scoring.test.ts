@@ -55,4 +55,28 @@ describe("scoreResults", () => {
     expect(score.passed).toBe(1);
     expect(score.total).toBe(2);
   });
+
+  it("leaves unscored checks out of the overall and category totals", () => {
+    const score = scoreResults([
+      result({ severity: "critical", category: "commerce", passed: true, score: 100 }),
+      result({ severity: "important", category: "commerce", passed: false, score: 0, unscored: "rate-limited" }),
+      result({ severity: "nice-to-have", category: "checkout", passed: false, score: 0, unscored: "blocked" }),
+    ]);
+    expect(score.overall).toBe(100);
+    expect(score.total).toBe(1);
+    expect(score.unscored).toBe(2);
+    expect(score.categories).toEqual([
+      { category: "commerce", score: 100, passed: 1, total: 1, unscored: 1 },
+    ]);
+    expect(score.incomplete).toBe(false);
+  });
+
+  it("flags a scan as incomplete when less than half the weight could be scored", () => {
+    const score = scoreResults([
+      result({ severity: "nice-to-have", category: "content", passed: true, score: 100 }),
+      result({ severity: "critical", category: "commerce", passed: false, score: 0, unscored: "rate-limited" }),
+    ]);
+    expect(score.overall).toBe(100);
+    expect(score.incomplete).toBe(true);
+  });
 });

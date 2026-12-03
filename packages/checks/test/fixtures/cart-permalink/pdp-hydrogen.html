@@ -1,0 +1,29 @@
+<!doctype html>
+<html>
+  <head>
+    <!-- Hydrogen Product JSON-LD: offers link by selected options (as on pilot.weaverse.dev, Dec 2026). -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Product",
+      "name": "Pack It Down Vest",
+      "offers": [
+        {
+          "@type": "Offer",
+          "availability": "https://schema.org/InStock",
+          "price": 136,
+          "priceCurrency": "USD",
+          "url": "https://example.com/products/wool-runner?Color=Rose+Blush&Size=XS"
+        }
+      ]
+    }
+    </script>
+  </head>
+  <body>
+    <form action="/api/cart" method="post">
+      <input type="hidden" name="merchandiseId" value="gid://shopify/ProductVariant/50283605098803"/>
+      <input type="hidden" name="quantity" value="1"/>
+      <button>Add to cart</button>
+    </form>
+  </body>
+</html>

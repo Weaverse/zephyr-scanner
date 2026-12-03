@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { requestAutoScan } from "../lib/scan-client";
 
 const STORAGE_KEY = "zephyr:last-scan";
 
@@ -42,7 +43,11 @@ export default function ScanInput() {
       // ignore — same caveats as above
     }
     setLoading(true);
-    window.location.href = `/scan/${encodeURIComponent(domain)}`;
+    // Result pages only show stored scans. This flag tells the page to start
+    // a scan in the browser when the store has none, so a shared link or a
+    // crawler visiting the same URL never starts one.
+    requestAutoScan(domain);
+    window.location.assign(`/scan/${encodeURIComponent(domain)}`);
   }
 
   return (

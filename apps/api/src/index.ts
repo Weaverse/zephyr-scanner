@@ -1,27 +1,16 @@
 import { Hono, type Context } from "hono";
 import { cors } from "hono/cors";
-import { allChecks, runAll } from "@zephyr/checks";
-import { scoreResults } from "@zephyr/scoring";
 import { renderBadge, type Grade } from "@zephyr/badge";
 
-import {
-  API_VERSION,
-  CHECKS_TOTAL,
-  LIMITED_COVERAGE_THRESHOLD,
-  SCAN_CACHE_TTL_SECONDS,
-  USER_AGENT,
-  type Env,
-} from "./env.js";
+import { API_VERSION, type Env } from "./env.js";
 import { renderOgSvg, renderLeaderboardOgSvg } from "./og.js";
 import { svgToPng } from "./og-png.js";
 import { upsertZephyrContact } from "./marketing.js";
-import { runChangeDetection } from "./cron.js";
+import { runDailyJobs } from "./cron.js";
 import { checkAndIncrement } from "./rate-limit.js";
-import {
-  cacheKeyForUrl,
-  nanoid12,
-  normalizeUrl,
-} from "./cache-key.js";
+import { cacheKeyForUrl } from "./cache-key.js";
+import { persistScan, scanStore, targetFor } from "./scan.js";
+import { parseStoreHost } from "./target.js";
 import {
   leaderboardEntries,
   latestScanForDomain,
@@ -29,10 +18,6 @@ import {
   readScanById,
   readScanCache,
   writeOgPng,
-  writeReportToR2,
-  writeScanById,
-  writeScanCache,
-  writeScanRow,
   type StoredScan,
 } from "./storage.js";
 
@@ -52,6 +37,7 @@ app.get("/", (c) =>
       "/leaderboard/og.png",
       "/leaderboard",
       "/scan/{id}",
+      "/scan/latest/{domain}",
       "POST /subscribe",
     ],
     docs: "https://github.com/Weaverse/zephyr-scanner",
@@ -63,18 +49,15 @@ app.get("/scan", async (c) => {
   const raw = c.req.query("url");
   if (!raw) return c.json({ error: "missing url query param" }, 400);
 
-  let target: URL;
-  try {
-    target = normalizeUrl(raw);
-  } catch {
-    return c.json({ error: "invalid url" }, 400);
-  }
+  // Only plausible public store hostnames are scanned, so junk such as
+  // `allbirds.com&quot` is rejected before any request or record is made.
+  const host = parseStoreHost(raw);
+  if (!host) return c.json({ error: "invalid url" }, 400);
+  const target = targetFor(host);
 
   const fresh = c.req.query("fresh") === "true";
-  const cacheKey = await cacheKeyForUrl(target.toString());
-
   if (!fresh) {
-    const cached = await readScanCache(env, cacheKey);
+    const cached = await readScanCache(env, await cacheKeyForUrl(target.toString()));
     if (cached) {
       return c.json({ ...cached, meta: { ...cached.meta, cached: true } });
     }
@@ -96,56 +79,22 @@ app.get("/scan", async (c) => {
     );
   }
 
-  const ctx = {
-    url: target.toString(),
-    origin: target.origin,
-    fetch: ((input: RequestInfo | URL, init?: RequestInit) =>
-      fetch(input, {
-        ...init,
-        headers: { "User-Agent": USER_AGENT, ...(init?.headers || {}) },
-        cf: { cacheTtl: 60 },
-      } as RequestInit)) as typeof fetch,
-  };
-
-  const startedAt = Date.now();
-  const results = await runAll(ctx);
-  const score = scoreResults(results);
-  const durationMs = Date.now() - startedAt;
-
-  const checksCovered = allChecks.length;
-  const limitedCoverage = checksCovered < LIMITED_COVERAGE_THRESHOLD;
-
-  const scan: StoredScan = {
-    id: nanoid12(),
-    target: target.toString(),
-    scannedAt: new Date().toISOString(),
-    meta: {
-      apiVersion: API_VERSION,
-      checksCovered,
-      checksTotal: CHECKS_TOTAL,
-      limitedCoverage,
-      cached: false,
-      durationMs,
-      ...(limitedCoverage
-        ? {
-            disclaimer: `Scanner is in early development. Score reflects ${checksCovered} of ${CHECKS_TOTAL} planned checks.`,
-          }
-        : {}),
-    },
-    score,
-    results,
-  };
-
-  // Fan out persistence in parallel; failures are non-fatal so scans still
-  // succeed even when bindings are missing in dev.
-  await Promise.all([
-    writeScanCache(env, cacheKey, scan, SCAN_CACHE_TTL_SECONDS),
-    writeScanById(env, scan, SCAN_CACHE_TTL_SECONDS),
-    writeReportToR2(env, scan).catch(() => undefined),
-    writeScanRow(env, scan).catch(() => undefined),
-  ]);
-
+  const scan = await scanStore(host);
+  await persistScan(env, scan);
   return c.json(scan);
+});
+
+// Latest stored scan for a domain. Never runs a scan: result pages read this,
+// so crawlers can't trigger fresh scans by visiting them. Prefers the latest
+// ranked scan, then a partial scan from the last hour.
+app.get("/scan/latest/:domain", async (c) => {
+  const host = parseStoreHost(c.req.param("domain"));
+  if (!host) return c.json({ error: "invalid domain" }, 400);
+  const scan =
+    (await latestScanForDomain(c.env, host)) ??
+    (await readScanCache(c.env, await cacheKeyForUrl(targetFor(host).toString())));
+  if (!scan) return c.json({ error: "no scan for domain" }, 404);
+  return c.json({ ...scan, meta: { ...scan.meta, cached: true } });
 });
 
 app.get("/scan/:id", async (c) => {
@@ -159,8 +108,8 @@ app.get("/badge/:filename", async (c) => {
   if (!filename.endsWith(".svg")) {
     return c.json({ error: "expected .svg suffix" }, 400);
   }
-  const domain = filename.slice(0, -".svg".length).toLowerCase();
-  const scan = await latestScanForDomain(c.env, domain);
+  const domain = parseStoreHost(filename.slice(0, -".svg".length));
+  const scan = domain ? await latestScanForDomain(c.env, domain) : null;
   if (!scan) return c.json({ error: "no scan for domain" }, 404);
 
   const svg = renderBadge({
@@ -234,10 +183,8 @@ app.get("/og/:filename", async (c) => {
   if (!isSvg && !isPng) {
     return c.json({ error: "expected .svg or .png suffix" }, 400);
   }
-  const domain = filename
-    .slice(0, -(isSvg ? ".svg".length : ".png".length))
-    .toLowerCase();
-  const scan = await latestScanForDomain(c.env, domain);
+  const domain = parseStoreHost(filename.slice(0, -(isSvg ? ".svg".length : ".png".length)));
+  const scan = domain ? await latestScanForDomain(c.env, domain) : null;
   if (!scan) return c.json({ error: "no scan for domain" }, 404);
 
   if (isSvg) {
@@ -300,14 +247,8 @@ app.post("/subscribe", async (c) => {
   if (!domainRaw) {
     return c.json({ error: "missing domain" }, 400);
   }
-  let domain: string;
-  try {
-    domain = new URL(
-      domainRaw.startsWith("http") ? domainRaw : `https://${domainRaw}`,
-    ).hostname.toLowerCase();
-  } catch {
-    return c.json({ error: "invalid domain" }, 400);
-  }
+  const domain = parseStoreHost(domainRaw);
+  if (!domain) return c.json({ error: "invalid domain" }, 400);
 
   try {
     await upsertZephyrContact(c.env, {
@@ -342,11 +283,12 @@ app.get("/leaderboard", async (c) => {
 });
 
 // Export a Worker module so we can ship both the Hono fetch handler AND
-// a scheduled() handler for the daily change-detection cron. wrangler.toml
-// declares the cron trigger; CF invokes scheduled() at the trigger time.
+// a scheduled() handler for the daily cron (leaderboard rescans, then
+// change detection for alert subscribers). wrangler.toml declares the cron
+// trigger; CF invokes scheduled() at the trigger time.
 export default {
   fetch: app.fetch,
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext) {
-    ctx.waitUntil(runChangeDetection(env));
+    ctx.waitUntil(runDailyJobs(env));
   },
 };

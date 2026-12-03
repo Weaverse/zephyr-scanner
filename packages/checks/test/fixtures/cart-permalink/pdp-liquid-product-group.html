@@ -1,0 +1,39 @@
+<!doctype html>
+<html>
+  <head>
+    <!-- Theme-rendered ProductGroup: variant offers link by option, not by variant ID (as on allbirds.com, Dec 2026). -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org/",
+      "@type": "ProductGroup",
+      "@id": "#wool-runner",
+      "productGroupID": "WOOL_RUNNER",
+      "name": "Wool Runner",
+      "offers": {
+        "@type": "Offer",
+        "url": "https://example.com/products/wool-runner",
+        "price": 110,
+        "priceCurrency": "USD",
+        "availability": "https://schema.org/InStock"
+      },
+      "variesBy": ["https://schema.org/size"],
+      "hasVariant": [
+        {
+          "@type": "Product",
+          "name": "Wool Runner - Size 8",
+          "isVariantOf": { "@id": "#wool-runner" },
+          "sku": "WR-08",
+          "offers": {
+            "@type": "Offer",
+            "url": "https://example.com/products/wool-runner?size=8",
+            "price": 110,
+            "priceCurrency": "USD",
+            "availability": "https://schema.org/OutOfStock"
+          }
+        }
+      ]
+    }
+    </script>
+  </head>
+  <body><h1>Wool Runner</h1></body>
+</html>

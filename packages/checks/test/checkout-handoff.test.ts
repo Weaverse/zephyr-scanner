@@ -26,7 +26,7 @@ describe("checkout-handoff check", () => {
     );
     expect(r.score).toBe(80);
     expect(r.passed).toBe(true);
-    expect(r.evidence).toMatchObject({ location: "/cart" });
+    expect(r.evidence).toMatchObject({ location: "https://example.com/cart" });
   });
 
   it("scores 0 on 404", async () => {

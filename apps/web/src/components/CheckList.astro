@@ -56,6 +56,7 @@ function severityLabel(s: CheckResult["severity"]): string {
 }
 
 function statusClass(r: CheckResult): string {
+  if (r.unscored) return "bg-zephyr-100 text-zephyr-700";
   if (r.passed) return "bg-grade-a/10 text-grade-a";
   if (r.score >= 40) return "bg-grade-c/10 text-grade-c";
   return "bg-grade-f/10 text-grade-f";
@@ -109,7 +110,7 @@ function statusClass(r: CheckResult): string {
                     <span
                       class={`inline-flex items-center text-xs font-bold uppercase tracking-wide rounded-full px-2.5 py-1 ${statusClass(r)}`}
                     >
-                      {r.passed ? "Pass" : "Fix"}
+                      {r.unscored ? "Couldn't check" : r.passed ? "Pass" : "Fix"}
                     </span>
                     <span class="font-semibold text-zephyr-900">{r.name}</span>
                     <span class="hidden sm:inline text-xs font-medium text-zephyr-500">
@@ -117,9 +118,13 @@ function statusClass(r: CheckResult): string {
                     </span>
                   </span>
                   <span class="flex items-center gap-3">
-                    <span class={`text-sm font-mono font-bold ${scoreTextClass(r.score)}`}>
-                      {r.score}<span class="text-zephyr-400 font-normal">/100</span>
-                    </span>
+                    {r.unscored ? (
+                      <span class="text-sm font-mono text-zephyr-400">not scored</span>
+                    ) : (
+                      <span class={`text-sm font-mono font-bold ${scoreTextClass(r.score)}`}>
+                        {r.score}<span class="text-zephyr-400 font-normal">/100</span>
+                      </span>
+                    )}
                     <svg
                       viewBox="0 0 24 24"
                       fill="none"
@@ -137,7 +142,8 @@ function statusClass(r: CheckResult): string {
                   <p>{r.detail}</p>
                   {r.fixHint && (
                     <p class="border-l-4 border-grade-c pl-3 text-zephyr-700">
-                      <strong class="text-zephyr-900">How to fix:</strong> {r.fixHint}
+                      <strong class="text-zephyr-900">{r.unscored ? "What to do:" : "How to fix:"}</strong>{" "}
+                      {r.fixHint}
                     </p>
                   )}
                   {r.evidence && (

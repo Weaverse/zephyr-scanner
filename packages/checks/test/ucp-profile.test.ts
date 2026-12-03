@@ -54,6 +54,23 @@ describe("ucp-profile check", () => {
     expect(r.score).toBe(0);
   });
 
+  it("fails, quoting the store's error, when its app answers 403 JSON (not a bot block)", async () => {
+    const r = await runCheck(
+      ucpProfileCheck,
+      ctxFor({
+        "/.well-known/ucp": {
+          body: '{"error":"Shopify UCP profile unavailable"}',
+          status: 403,
+          headers: { "content-type": "application/json", "powered-by": "Shopify, Hydrogen" },
+        },
+      }),
+    );
+    expect(r.unscored).toBeUndefined();
+    expect(r.score).toBe(0);
+    expect(r.detail).toContain("HTTP 403: Shopify UCP profile unavailable");
+    expect(r.detail).not.toMatch(/not found/i);
+  });
+
   it("accepts the Shopify nested {ucp:{version,services}} shape", async () => {
     const r = await runCheck(
       ucpProfileCheck,
