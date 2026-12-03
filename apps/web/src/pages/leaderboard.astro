@@ -129,12 +129,13 @@ const periods = [
         {
           entries.length > 0 && (
             <table class="w-full border-collapse text-sm">
+              {/* Phones show rank, domain and score; the scan date shows from the sm breakpoint up, and stays in the HTML. */}
               <thead>
                 <tr class="text-left text-2xs uppercase tracking-[0.06em] text-ink-muted">
                   <th class="border-b border-line px-2 py-2 font-semibold md:w-20 md:px-2.5">Rank</th>
                   <th class="border-b border-line px-2 py-2 font-semibold md:px-2.5">Domain</th>
                   <th class="border-b border-line px-2 py-2 font-semibold md:w-28 md:px-2.5">Score</th>
-                  <th class="border-b border-line px-2 py-2 font-semibold md:w-40 md:px-2.5">Scanned</th>
+                  <th class="hidden border-b border-line px-2 py-2 font-semibold sm:table-cell md:w-40 md:px-2.5">Scanned</th>
                 </tr>
               </thead>
               <tbody>
@@ -158,7 +159,7 @@ const periods = [
                         <span class="font-mono font-semibold tabular-nums">{e.score}</span>
                       </span>
                     </td>
-                    <td class="whitespace-nowrap border-b border-line px-2 py-2.5 text-ink-muted md:px-2.5">
+                    <td class="hidden whitespace-nowrap border-b border-line px-2 py-2.5 text-ink-muted sm:table-cell md:px-2.5">
                       {new Date(e.scannedAt).toLocaleDateString()}
                     </td>
                   </tr>

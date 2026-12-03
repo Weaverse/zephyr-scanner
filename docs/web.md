@@ -62,7 +62,7 @@ Static. Every scored check with what it checks, why it matters and its primary s
 ### `/leaderboard`
 
 Fetches `GET /leaderboard`. Sortable table:
-- Rank, Domain (linked to `/scan/{domain}`), Score, Grade, Scanned at
+- Rank, Domain (linked to `/scan/{domain}`), Score, Grade, Scanned at. Below 640 px the Scanned column is hidden with CSS; it stays in the HTML and the Markdown version.
 - Category: a native `<select>` in a UI SDK Field (All / Commerce / Product Data / Checkout / Discoverability / Content)
 - Period: a UI SDK Segmented Control (Last 7 days / Last 30 days / All time)
 - A change applies at once: the filter fetches the server-rendered page for the new filter, swaps in `#leaderboard-results` and updates the address, so focus stays where it was (no page load). Without JavaScript a plain form with Apply does the same.
