@@ -46,6 +46,31 @@ describe("markdown-nego check", () => {
     expect(r.detail).toMatch(/404 when asked for Markdown, though it loads as HTML/);
   });
 
+  it("is unscored when the homepage returns Markdown but the product page is rate-limited", async () => {
+    const r = await runCheck(
+      markdownNegoCheck,
+      ctxFor({
+        ...store,
+        "/ [text/markdown]": md("# Store"),
+        "/products/blue-shirt [text/markdown]": { body: "", status: 429, headers: { "retry-after": "600" } },
+      }),
+    );
+    expect(r.unscored).toBe("rate-limited");
+  });
+
+  it("still fails on the homepage when the product page is rate-limited", async () => {
+    const r = await runCheck(
+      markdownNegoCheck,
+      ctxFor({
+        ...store,
+        "/ [text/markdown]": { body: "<!doctype html><html></html>", headers: { "content-type": "text/html" } },
+        "/products/blue-shirt [text/markdown]": { body: "", status: 429, headers: { "retry-after": "600" } },
+      }),
+    );
+    expect(r.unscored).toBeUndefined();
+    expect(r.score).toBe(0);
+  });
+
   it("scores 0 when the server returns HTML", async () => {
     const r = await runCheck(
       markdownNegoCheck,

@@ -45,10 +45,15 @@ export const markdownNegoCheck: Check = {
     const results: PageResult[] = [judge("homepage", homeRes)];
 
     const pdp = await samplePdp(ctx);
+    let pdpBlock = pdp.kind === "blocked" ? pdp.block : null;
     if (pdp.kind === "ok") {
       const pdpRes = await markdownOf(ctx, pdp.url);
-      if (!blockOf(pdpRes)) results.push(judge("product page", pdpRes, 200));
+      pdpBlock = blockOf(pdpRes);
+      if (!pdpBlock) results.push(judge("product page", pdpRes, 200));
     }
+    // A homepage without Markdown fails the check either way; a passing one
+    // can't pass it while the product page is unknown.
+    if (pdpBlock && results[0]!.ok) return blockedResult(pdpBlock, { homepage: results[0] });
 
     const passedPages = results.filter((r) => r.ok).length;
     const score = Math.round((100 * passedPages) / results.length);

@@ -18,7 +18,10 @@ const PROFILE_POINTS = 50;
 const REL_POINTS = 20;
 const PERMALINK_POINTS = 30;
 
-const PROFILE_FIX: Record<Stack, string> = {
+/** The storefront's stack, or "unknown" when the homepage didn't load. */
+type StackKey = Stack | "unknown";
+
+const PROFILE_FIX: Record<StackKey, string> = {
   liquid:
     "Shopify serves /.well-known/ucp for theme storefronts. If it's missing, check that this domain is connected to your Shopify store.",
   "hydrogen-oxygen":
@@ -29,6 +32,8 @@ const PROFILE_FIX: Record<Stack, string> = {
     "Proxy /.well-known/ucp and /buy/* from this domain to your Shopify store's domain so agents find your UCP profile and permalinks here.",
   other:
     "Proxy /.well-known/ucp and /buy/* from this domain to your Shopify store's domain so agents find your UCP profile and permalinks here.",
+  unknown:
+    "Serve /.well-known/ucp on this domain. Shopify themes get it automatically, Hydrogen storefronts serve it with handleShopifyRoutes, and other headless storefronts can proxy it from your Shopify store's domain.",
 };
 
 const REL_FIX: Record<Stack, string> = {
@@ -45,12 +50,14 @@ const REL_FIX: Record<Stack, string> = {
 const PASSWORD_FIX =
   "The Shopify store behind your /buy permalinks shows a password page, so agents' carts can't reach checkout. Remove the storefront password (Online Store > Preferences in Shopify admin).";
 
-const PERMALINK_FIX: Record<Stack, string> = {
+const PERMALINK_FIX: Record<StackKey, string> = {
   liquid: "Shopify handles /buy permalinks for theme storefronts. If they fail, check your store's domain and checkout settings.",
   "hydrogen-oxygen": "Keep handleShopifyRoutes in your server so /buy permalinks redirect to checkout.",
   hydrogen: "Keep handleShopifyRoutes in your server so /buy permalinks redirect to checkout.",
   nextjs: "Proxy /buy/* to your Shopify store, or point the profile's permalink endpoint at a domain that serves it.",
   other: "Proxy /buy/* to your Shopify store, or point the profile's permalink endpoint at a domain that serves it.",
+  unknown:
+    "Make /buy permalinks redirect to checkout. Shopify themes do this automatically, Hydrogen storefronts keep handleShopifyRoutes, and other headless storefronts can proxy /buy/* to your Shopify store.",
 };
 
 /**
@@ -67,8 +74,10 @@ export const headlessWiringCheck: Check = {
   async run(ctx) {
     const [home, ucp] = await Promise.all([fetchHome(ctx), loadUcp(ctx)]);
     if (ucp.kind === "blocked") return blockedResult(ucp.block);
-    const homeBlock = blockOf(home);
-    const stack = homeBlock ? "other" : detectStack(home);
+    // Only a homepage that loaded says how the storefront is built and
+    // whether it advertises rel="ucp"; otherwise both are left out.
+    const homeLoaded = !blockOf(home) && home.status >= 200 && home.status < 300;
+    const stack: StackKey = homeLoaded ? detectStack(home) : "unknown";
     const host = new URL(ctx.origin).host;
 
     let points = 0;
@@ -89,8 +98,8 @@ export const headlessWiringCheck: Check = {
       fixes.push(PROFILE_FIX[stack]);
     }
 
-    const relUcp = homeBlock ? null : ucpLinkOf(home);
-    if (!homeBlock) {
+    const relUcp = homeLoaded ? ucpLinkOf(home) : null;
+    if (stack !== "unknown") {
       available += REL_POINTS;
       if (relUcp) {
         points += REL_POINTS;
@@ -136,6 +145,8 @@ export const headlessWiringCheck: Check = {
         } else {
           parts.push("the /buy permalink couldn't be checked");
         }
+      } else if (variant.kind === "blocked") {
+        parts.push("the /buy permalink couldn't be checked");
       } else {
         parts.push("the /buy permalink wasn't tested (no product variant to use)");
       }
@@ -145,9 +156,13 @@ export const headlessWiringCheck: Check = {
     return {
       passed: score >= 60,
       score,
-      detail: `${parts.join("; ")}. Detected ${STACK_LABELS[stack]}.`,
+      detail: `${parts.join("; ")}. ${
+        stack === "unknown"
+          ? "The homepage didn't load, so the storefront type wasn't detected."
+          : `Detected ${STACK_LABELS[stack]}.`
+      }`,
       evidence: {
-        stack,
+        stack: stack === "unknown" ? null : stack,
         profileOnDomain: profileOk,
         relUcp,
         permalinkEndpoint: endpoint ?? null,
