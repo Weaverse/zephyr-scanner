@@ -79,12 +79,14 @@ describe("GET /scan", () => {
     const body = (await res.json()) as {
       id: string;
       target: string;
-      meta: { apiVersion: string; checksCovered: number; checksTotal: number; cached: boolean };
+      meta: { apiVersion: string; methodology: string; checksCovered: number; checksTotal: number; cached: boolean };
       score: { grade: string; incomplete: boolean };
       results: Array<{ id: string }>;
     };
     expect(body.target).toBe("https://shop.dev/");
-    expect(body.meta.apiVersion).toBe("0.2.0");
+    expect(body.meta.apiVersion).toBe("0.3.0");
+    expect(body.meta.methodology).toBe("v2");
+    expect(body.meta.checksTotal).toBe(body.results.length);
     expect(body.meta.checksCovered).toBe(body.results.length);
     expect(body.meta.cached).toBe(false);
     expect(body.score.incomplete).toBe(false);

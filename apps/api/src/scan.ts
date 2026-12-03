@@ -1,4 +1,4 @@
-import { allChecks, runAll, type CheckContext } from "@zephyr/checks";
+import { METHODOLOGY_VERSION, allChecks, runAll, type CheckContext } from "@zephyr/checks";
 import { scoreResults } from "@zephyr/scoring";
 import { cacheKeyForUrl, nanoid12 } from "./cache-key.js";
 import {
@@ -54,6 +54,7 @@ export async function scanStore(host: string): Promise<StoredScan> {
     scannedAt: new Date().toISOString(),
     meta: {
       apiVersion: API_VERSION,
+      methodology: METHODOLOGY_VERSION,
       checksCovered,
       checksTotal: CHECKS_TOTAL,
       limitedCoverage,
