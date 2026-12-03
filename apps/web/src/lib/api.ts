@@ -16,6 +16,7 @@ export type UnscoredReason =
   | "unreachable"
   | "no-sample"
   | "runtime-only"
+  | "password"
   | "error";
 
 export interface CheckResult {

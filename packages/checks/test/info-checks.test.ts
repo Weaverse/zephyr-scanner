@@ -18,8 +18,29 @@ describe("emerging protocol checks (information only)", () => {
     );
     expect(mcpCardCheck.severity).toBe("info");
     expect(r.passed).toBe(false);
+    expect(r.unscored).toBeUndefined();
     expect(calls).toContain("https://example-store.myshopify.com/api/ucp/mcp/server-card");
     expect(calls.some((c) => c.includes("/.well-known/mcp"))).toBe(false);
+  });
+
+  it("say they couldn't check the MCP server card when it redirects to the password page of the Shopify store behind the storefront", async () => {
+    const r = await runCheck(
+      mcpCardCheck,
+      ctxFor({
+        "/.well-known/ucp": ucp,
+        "https://example-store.myshopify.com/api/ucp/mcp/server-card": {
+          body: "",
+          status: 302,
+          headers: { location: "https://example-store.myshopify.com/password" },
+        },
+        "https://example-store.myshopify.com/password": "<html>Opening soon</html>",
+      }),
+    );
+    expect(r.unscored).toBe("password");
+    expect(r.detail).toBe(
+      "Couldn't check: https://example-store.myshopify.com/api/ucp/mcp/server-card redirected to the storefront password page of example-store.myshopify.com. This check is left out of the score.",
+    );
+    expect(r.fixHint).toMatch(/The password counts once, under Shopify Catalog eligibility\.$/);
   });
 
   it("report an ACP discovery document as found", async () => {

@@ -1,4 +1,5 @@
 import type { CheckContext } from "../types.js";
+import { fetchHome } from "./home.js";
 import { blockOf, fetchText, isPasswordPage, redactLocation, type Block, type Fetched } from "./http.js";
 
 const CART_OR_CHECKOUT_RE = /(?:^|\/)(?:carts?|checkouts?)(?:\/|$)/i;
@@ -106,4 +107,49 @@ export function passwordStateOf(home: Fetched): PasswordState {
  */
 export async function storefrontPassword(ctx: Pick<CheckContext, "fetch">, origin: string): Promise<PasswordState> {
   return passwordStateOf(await fetchText(ctx, `${origin}/`));
+}
+
+/**
+ * Whether `target` belongs to the Shopify store behind the storefront: a
+ * different host from the one scanned and from where its homepage ended up.
+ * A storefront whose own homepage is the password page is scored as before,
+ * so nothing counts as behind it.
+ */
+async function behindStorefront(ctx: Pick<CheckContext, "origin" | "fetch">, target: URL): Promise<boolean> {
+  const home = await fetchHome(ctx);
+  if (passwordStateOf(home).state === "password") return false;
+  const storefrontHosts = [new URL(ctx.origin).host, new URL(home.finalUrl || ctx.origin).host];
+  return !storefrontHosts.includes(target.host);
+}
+
+/**
+ * The host of a storefront password page on the Shopify store behind the
+ * storefront, when a request ended there (`finalUrl` after redirects), or null.
+ * A storefront password counts once, in Shopify Catalog eligibility, so checks
+ * that only reach this page are left out of the score.
+ */
+export async function passwordPageBehind(
+  ctx: Pick<CheckContext, "origin" | "fetch">,
+  finalUrl: string,
+): Promise<string | null> {
+  if (!isPasswordPage(finalUrl)) return null;
+  const target = new URL(finalUrl);
+  return (await behindStorefront(ctx, target)) ? target.host : null;
+}
+
+/**
+ * The host of the Shopify store behind the storefront when a permalink ends on
+ * its password page: the redirect goes to /password, or to another page of a
+ * store whose homepage is the password page (a password-protected Shopify store
+ * sends /buy links to its homepage). Null for any other outcome.
+ */
+export async function permalinkPasswordHost(
+  ctx: Pick<CheckContext, "origin" | "fetch">,
+  probe: PermalinkProbe,
+): Promise<string | null> {
+  if (probe.kind !== "elsewhere") return null;
+  const target = new URL(probe.location);
+  if (!(await behindStorefront(ctx, target))) return null;
+  if (landsOnPassword(probe)) return target.host;
+  return (await storefrontPassword(ctx, target.origin)).state === "password" ? target.host : null;
 }

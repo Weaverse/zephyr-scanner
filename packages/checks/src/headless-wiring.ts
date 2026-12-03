@@ -4,7 +4,9 @@ import { detectStack, fetchHome, STACK_LABELS, ucpLinkOf, type Stack } from "./u
 import {
   describeProbe,
   landsOnPassword,
+  passwordStateOf,
   permalinkFor,
+  permalinkPasswordHost,
   probePermalink,
   storefrontPassword,
 } from "./util/permalink.js";
@@ -48,6 +50,13 @@ const REL_FIX: Record<Stack, string> = {
 
 const PASSWORD_FIX =
   "The Shopify store behind your /buy permalinks shows a password page, so agents' carts can't reach checkout. Remove the storefront password: in Shopify admin, go to Online Store and change the access setting from Private to Public.";
+
+/** The /buy part is left out: the password counts once, in Shopify Catalog eligibility. */
+const PASSWORD_BEHIND_FIX =
+  "Remove the storefront password from the Shopify store behind your /buy permalinks so agents' carts reach checkout. The password counts once, under Shopify Catalog eligibility.";
+
+const passwordPart = (host: string) =>
+  `the /buy permalink couldn't be checked, because ${host} shows a storefront password page`;
 
 const PERMALINK_FIX: Record<StackKey, string> = {
   liquid: "Shopify handles /buy permalinks for theme storefronts. If they fail, check your store's domain and checkout settings.",
@@ -122,17 +131,31 @@ export const headlessWiringCheck: Check = {
       (await storefrontPassword(ctx, new URL(endpoint).origin)).state === "password"
     ) {
       // The store the permalinks point to is password-protected: no variant
-      // needed to know the handoff can't work.
-      available += PERMALINK_POINTS;
-      parts.push(`the /buy permalink's store (${new URL(endpoint).host}) shows a password page`);
-      fixes.push(PASSWORD_FIX);
+      // needed to know the handoff can't work. The password counts once, in
+      // Shopify Catalog eligibility, so the part is left out, unless the
+      // storefront's own homepage is the password page (scored as before).
+      const shopHost = new URL(endpoint).host;
+      if (passwordStateOf(home).state === "password") {
+        available += PERMALINK_POINTS;
+        parts.push(`the /buy permalink's store (${shopHost}) shows a password page`);
+        fixes.push(PASSWORD_FIX);
+      } else {
+        permalinkEvidence = { outcome: "password", passwordAt: shopHost };
+        parts.push(passwordPart(shopHost));
+        fixes.push(PASSWORD_BEHIND_FIX);
+      }
     } else {
       const variant = await sampleVariant(ctx);
       if (variant.kind === "ok") {
         const url = permalinkFor(endpoint, variant.id);
         const probe = await probePermalink(ctx, url);
         permalinkEvidence = { url, outcome: probe.kind, ...(probe.kind === "blocked" ? {} : { status: probe.status }) };
-        if (probe.kind !== "blocked") {
+        const passwordHost = await permalinkPasswordHost(ctx, probe);
+        if (passwordHost) {
+          permalinkEvidence.passwordAt = passwordHost;
+          parts.push(passwordPart(passwordHost));
+          fixes.push(PASSWORD_BEHIND_FIX);
+        } else if (probe.kind !== "blocked") {
           available += PERMALINK_POINTS;
           if (probe.kind === "handoff") {
             points += PERMALINK_POINTS;

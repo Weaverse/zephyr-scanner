@@ -111,12 +111,13 @@ describe("cart-permalink check", () => {
   });
 
   describe("when the advertised /buy permalink doesn't hand off and /cart answers 404", () => {
-    const withBuy = (buy: RouteMap[string]) =>
+    const withBuy = (buy: RouteMap[string], extra: RouteMap = {}) =>
       ctxFor(
         liquidStore({
           "/.well-known/ucp": ucpProfile,
           "/buy/30674260066384:1": buy,
           "/cart/30674260066384:1": { body: "Not found", status: 404 },
+          ...extra,
         }),
       );
 
@@ -138,12 +139,36 @@ describe("cart-permalink check", () => {
       expect(r.score).toBe(0);
     });
 
-    it("fails with the password fix when /buy lands on a password page", async () => {
-      const r = await runCheck(cartPermalinkCheck, withBuy(redirect("https://shop.example.com/password")));
+    it.each([
+      ["redirects to its password page", redirect("https://shop.example.com/password"), {}, "password"],
+      // A password-protected Shopify store sends /buy links to its homepage, which shows the password page.
+      [
+        "redirects to its homepage, which shows the password page",
+        redirect("https://shop.example.com/", 303),
+        { "https://shop.example.com/": redirect("https://shop.example.com/password") },
+        "",
+      ],
+    ])(
+      "is left out of the score when /buy on the Shopify store behind the storefront %s",
+      async (_, buy, shop, path) => {
+        const r = await runCheck(cartPermalinkCheck, withBuy(buy, shop));
+        expect(r.unscored).toBe("password");
+        expect(r.detail).toBe(
+          `Couldn't check: GET https://example.com/buy/30674260066384:1 redirected to https://shop.example.com/${path} instead of a cart or checkout, and shop.example.com shows a storefront password page. This check is left out of the score.`,
+        );
+        expect(r.fixHint).toMatch(/^Remove the storefront password .* The password counts once, under Shopify Catalog eligibility\.$/);
+        expect(r.evidence).toMatchObject({ passwordAt: "shop.example.com" });
+      },
+    );
+
+    it("still fails when /buy redirects to the homepage of a store that shows no password page", async () => {
+      const r = await runCheck(
+        cartPermalinkCheck,
+        withBuy(redirect("https://shop.example.com/", 303), { "https://shop.example.com/": "<html>Shop</html>" }),
+      );
       expect(r.unscored).toBeUndefined();
-      expect(r.passed).toBe(false);
-      expect(r.detail).toMatch(/password/);
-      expect(r.fixHint).toMatch(/password page/);
+      expect(r.score).toBe(0);
+      expect(r.detail).not.toMatch(/password/);
     });
   });
 
@@ -196,6 +221,26 @@ describe("cart-permalink check", () => {
     expect(r.fixHint).toBeUndefined();
   });
 
+  it("passes at 90 without blaming /buy when it ends on the password page of the Shopify store behind the storefront", async () => {
+    const r = await runCheck(
+      cartPermalinkCheck,
+      ctxFor(
+        liquidStore({
+          "/.well-known/ucp": ucpProfile,
+          "/buy/30674260066384:1": redirect("https://shop.example.com/password"),
+          "/cart/30674260066384:1": redirect("/checkouts/cn/abc123"),
+        }),
+      ),
+    );
+    expect(r.passed).toBe(true);
+    expect(r.score).toBe(90);
+    expect(r.detail).toMatch(
+      /The UCP permalink https:\/\/example\.com\/buy\/30674260066384:1 couldn't be checked, because shop\.example\.com shows a storefront password page\.$/,
+    );
+    expect(r.fixHint).toMatch(/counts once, under Shopify Catalog eligibility/);
+  });
+
+  // A storefront whose own homepage is the password page is scored as before.
   it("names the password page when permalinks bounce to a password-protected homepage", async () => {
     const r = await runCheck(
       cartPermalinkCheck,
@@ -210,6 +255,8 @@ describe("cart-permalink check", () => {
       ),
     );
     expect(r.passed).toBe(false);
+    expect(r.unscored).toBeUndefined();
+    expect(r.score).toBe(0);
     expect(r.detail).toMatch(/The store behind it shows a password page/);
     expect(r.fixHint).toMatch(/password page/);
   });

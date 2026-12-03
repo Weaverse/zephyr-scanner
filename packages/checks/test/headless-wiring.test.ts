@@ -66,34 +66,79 @@ describe("headless-wiring check", () => {
     expect(r.fixHint).toMatch(/Hydrogen 2026\.10\.4/);
   });
 
-  it("fails when the profile's /buy permalink lands on a password page", async () => {
+  // A Next.js storefront without rel="ucp": the profile earns 50 of 70, or 50 of
+  // 100 when the /buy part counts. The password counts once, in Catalog eligibility.
+  const nextjsHome = page("<html></html>", { "x-powered-by": "Next.js" });
+  const leftOut = "couldn't be checked, because shop.example.com shows a storefront password page";
+
+  it.each([
+    [
+      "redirects to the password page of the Shopify store behind the storefront",
+      { "/buy/30674260066384:1": redirect("https://shop.example.com/password") },
+      71,
+      leftOut,
+    ],
+    [
+      "redirects to the homepage of that store, which shows the password page",
+      {
+        "/buy/30674260066384:1": redirect("https://shop.example.com/buy/30674260066384:1"),
+        "https://shop.example.com/buy/30674260066384:1": redirect("https://shop.example.com/"),
+        "https://shop.example.com/": redirect("https://shop.example.com/password"),
+      },
+      71,
+      leftOut,
+    ],
+    ["answers 404, which still costs the /buy part", { "/buy/30674260066384:1": { body: "Not found", status: 404 } }, 50, "answered HTTP 404"],
+  ])("scores the /buy part when the permalink %s", async (_, buy, score, detail) => {
     const r = await runCheck(
       headlessWiringCheck,
-      ctxFor({
-        ...catalog,
-        "/": page("<html></html>", { "x-powered-by": "Next.js" }),
-        "/.well-known/ucp": ucp("profile-hydrogen.json"),
-        "https://checkout.example.com/buy/30674260066384:1": redirect("https://checkout.example.com/password"),
-      }),
+      ctxFor({ ...catalog, "/": nextjsHome, "/.well-known/ucp": ucp(), ...buy }),
     );
-    expect(r.score).toBe(50);
-    expect(r.passed).toBe(false);
-    expect(r.fixHint).toMatch(/password page/);
+    expect(r.score).toBe(score);
+    expect(r.detail).toContain(detail);
+    if (score === 71) {
+      expect(r.evidence).toMatchObject({ permalink: { passwordAt: "shop.example.com" } });
+      expect(r.fixHint).toMatch(/The password counts once, under Shopify Catalog eligibility\.$/);
+    } else {
+      expect(r.fixHint).toMatch(/Proxy \/buy\/\* to your Shopify store/);
+    }
   });
 
-  it("fails the permalink part when the store behind /buy is password-protected, even with no variant to test", async () => {
+  it("leaves the /buy part out when the store behind it is password-protected, even with no variant to test", async () => {
     const r = await runCheck(
       headlessWiringCheck,
       ctxFor({
-        "/": page("<html></html>", { "x-powered-by": "Next.js" }),
+        "/": nextjsHome,
         "/.well-known/ucp": ucp("profile-hydrogen.json"),
         "https://checkout.example.com/": redirect("https://checkout.example.com/password"),
         "https://checkout.example.com/password": page("<html>Opening soon</html>", {}),
       }),
     );
+    expect(r.score).toBe(71);
+    expect(r.passed).toBe(true);
+    expect(r.detail).toContain(
+      "the /buy permalink couldn't be checked, because checkout.example.com shows a storefront password page",
+    );
+    expect(r.evidence).toMatchObject({ permalink: { outcome: "password", passwordAt: "checkout.example.com" } });
+    expect(r.fixHint).toMatch(
+      /Remove the storefront password from the Shopify store behind your \/buy permalinks .* The password counts once, under Shopify Catalog eligibility\.$/,
+    );
+  });
+
+  it("still fails the /buy part for a storefront whose own homepage is the password page", async () => {
+    const r = await runCheck(
+      headlessWiringCheck,
+      ctxFor({
+        ...catalog,
+        "/": redirect("/password"),
+        "/password": page("<html>Opening soon</html>", { "powered-by": "Shopify" }),
+        "/.well-known/ucp": ucp(),
+        "/buy/30674260066384:1": redirect("/password"),
+      }),
+    );
     expect(r.score).toBe(50);
-    expect(r.detail).toMatch(/checkout\.example\.com\) shows a password page/);
-    expect(r.fixHint).toMatch(/Remove the storefront password/);
+    expect(r.detail).toContain("the /buy permalink https://example.com/buy/30674260066384:1 redirected to https://example.com/password");
+    expect(r.fixHint).toMatch(/shows a password page, so agents' carts can't reach checkout/);
   });
 
   it.each([
