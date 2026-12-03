@@ -52,25 +52,30 @@ describe("ucp-profile check", () => {
     expect(r.fixHint).toMatch(/rel="ucp"/);
   });
 
-  it("scores coverage of the core capabilities and accepts older released versions", async () => {
-    const profile = JSON.parse(fixture("ucp-profile", "profile-shopify-2026-08-25.json"));
-    profile.ucp.version = "2026-04-08";
-    for (const cap of ["dev.ucp.shopping.order", "dev.ucp.common.ask", "dev.ucp.shopping.permalink"]) {
-      delete profile.ucp.capabilities[cap];
-    }
-    const r = await check({
-      "/": homeWith({ link: LINK_HEADER }),
-      "/.well-known/ucp": { body: JSON.stringify(profile), headers: { "content-type": "application/json" } },
-    });
-    expect(r.evidence).toMatchObject({
-      versionKnown: true,
-      coreCapabilities: {
-        missing: ["dev.ucp.shopping.order", "dev.ucp.shopping.permalink", "dev.ucp.common.ask"],
-      },
-    });
-    expect(r.score).toBe(Math.round(100 - (15 * 3) / 7));
-    expect(r.fixHint).toBe("Advertise order, permalink, Ask in ucp.capabilities.");
-  });
+  // Every older release on the UCP releases page, v2026-01-11 included.
+  it.each(["2026-04-08", "2026-01-23", "2026-01-11"])(
+    "earns the released-version points on %s and scores coverage of the core capabilities",
+    async (version) => {
+      const profile = JSON.parse(fixture("ucp-profile", "profile-shopify-2026-08-25.json"));
+      profile.ucp.version = version;
+      for (const cap of ["dev.ucp.shopping.order", "dev.ucp.common.ask", "dev.ucp.shopping.permalink"]) {
+        delete profile.ucp.capabilities[cap];
+      }
+      const r = await check({
+        "/": homeWith({ link: LINK_HEADER }),
+        "/.well-known/ucp": { body: JSON.stringify(profile), headers: { "content-type": "application/json" } },
+      });
+      expect(r.evidence).toMatchObject({
+        version,
+        versionKnown: true,
+        coreCapabilities: {
+          missing: ["dev.ucp.shopping.order", "dev.ucp.shopping.permalink", "dev.ucp.common.ask"],
+        },
+      });
+      expect(r.score).toBe(Math.round(100 - (15 * 3) / 7));
+      expect(r.fixHint).toBe("Advertise order, permalink, Ask in ucp.capabilities.");
+    },
+  );
 
   it("fails the non-spec flat shape", async () => {
     const r = await check({ "/": homeWith(), "/.well-known/ucp": json("profile-flat.json") });

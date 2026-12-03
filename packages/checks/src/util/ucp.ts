@@ -10,7 +10,7 @@ import { blockOf, fetchText, httpStatusText, type Block } from "./http.js";
 export const UCP_WELL_KNOWN = "/.well-known/ucp";
 export const UCP_CURRENT_VERSION = "2026-08-25";
 /** Released UCP versions (https://github.com/Universal-Commerce-Protocol/ucp/releases). */
-export const UCP_KNOWN_VERSIONS = new Set(["2026-08-25", "2026-04-08", "2026-01-23"]);
+export const UCP_KNOWN_VERSIONS = new Set(["2026-08-25", "2026-04-08", "2026-01-23", "2026-01-11"]);
 export const UCP_PERMALINK_CAPABILITY = "dev.ucp.shopping.permalink";
 const MAX_PROFILE_BYTES = 200_000;
 
