@@ -34,7 +34,7 @@ const RESCAN_LIMIT = 100;
  * re-baselines alert history instead of emailing subscribers about a change
  * in the scanner rather than in their store.
  */
-export const SCORING_REVISION = "2026-12-stop-false-failures";
+export const SCORING_REVISION = "2026-12-scoring-v2";
 const REVISION_KEY = "cron:scoring-revision";
 
 interface HistoryRow {
