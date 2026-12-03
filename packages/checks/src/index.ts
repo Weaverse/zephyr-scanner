@@ -1,40 +1,51 @@
 export * from "./types.js";
 import { robotsCheck } from "./robots.js";
 import { sitemapCheck } from "./sitemap.js";
-import { llmsTxtCheck } from "./llms-txt.js";
+import { agentsMdCheck } from "./agents-md.js";
 import { productJsonLdCheck } from "./product-jsonld.js";
 import { productVariantsCheck } from "./product-variants.js";
 import { ogTwitterCheck } from "./og-twitter.js";
 import { cartPermalinkCheck } from "./cart-permalink.js";
-import { checkoutHandoffCheck } from "./checkout-handoff.js";
-import { hreflangCheck } from "./hreflang.js";
 import { markdownNegoCheck } from "./markdown-nego.js";
 import { ucpProfileCheck } from "./ucp-profile.js";
+import { headlessWiringCheck } from "./headless-wiring.js";
+import { catalogEligibilityCheck } from "./catalog-eligibility.js";
+import { webmcpCheck } from "./webmcp.js";
 import { mcpCardCheck } from "./mcp-card.js";
-import { acpMarkersCheck } from "./acp-markers.js";
-import { x402HeadersCheck } from "./x402-headers.js";
-import { webmcpOrTrustedAgentCheck } from "./webmcp-or-trusted-agent.js";
+import { acpCheck } from "./acp.js";
+import { hreflangCheck } from "./hreflang.js";
+import { ardCheck } from "./ard.js";
+import { agentSkillsCheck } from "./agent-skills.js";
+import { ap2Check } from "./ap2.js";
 import type { Check, CheckContext, CheckResult } from "./types.js";
 import { createScanFetch, type ScanFetchOptions } from "./util/scan-fetch.js";
 
 export { createScanFetch, type ScanFetchOptions } from "./util/scan-fetch.js";
 
+/** Methodology version stamped on every scan; see /methodology on the website. */
+export const METHODOLOGY_VERSION = "v2";
+
 export const allChecks: Check[] = [
-  robotsCheck,
-  sitemapCheck,
-  llmsTxtCheck,
+  // Scored
+  ucpProfileCheck,
+  headlessWiringCheck,
+  catalogEligibilityCheck,
+  webmcpCheck,
   productJsonLdCheck,
   productVariantsCheck,
   ogTwitterCheck,
   cartPermalinkCheck,
-  checkoutHandoffCheck,
-  hreflangCheck,
+  robotsCheck,
+  sitemapCheck,
+  agentsMdCheck,
   markdownNegoCheck,
-  ucpProfileCheck,
+  // Emerging protocols: information only (severity "info", never scored)
   mcpCardCheck,
-  acpMarkersCheck,
-  x402HeadersCheck,
-  webmcpOrTrustedAgentCheck,
+  acpCheck,
+  ardCheck,
+  agentSkillsCheck,
+  ap2Check,
+  hreflangCheck,
 ];
 
 export async function runCheck(check: Check, ctx: CheckContext): Promise<CheckResult> {

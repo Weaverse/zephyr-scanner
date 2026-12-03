@@ -41,4 +41,16 @@ describe("product-variants check", () => {
     );
     expect(r.score).toBe(0);
   });
+
+  it("reads offers from ProductGroup.hasVariant, as Shopify's structured_data emits them", async () => {
+    const r = await runCheck(
+      productVariantsCheck,
+      ctxFor({
+        "/sitemap.xml": sitemap(),
+        "/products/blue-shirt": fixture("product-jsonld", "pdp-product-group-variants.html"),
+      }),
+    );
+    expect(r.score).toBe(100);
+    expect(r.evidence).toMatchObject({ offerCount: 2, variantCount: 2, productGroupID: "TEE", hasVariants: true });
+  });
 });

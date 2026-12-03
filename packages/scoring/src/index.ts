@@ -4,6 +4,7 @@ const severityWeight: Record<CheckSeverity, number> = {
   critical: 3,
   important: 2,
   "nice-to-have": 1,
+  info: 0,
 };
 
 export interface CategoryScore {
@@ -35,11 +36,12 @@ export function gradeFor(overall: number): ScanScore["grade"] {
 }
 
 /**
- * Severity-weighted average of the scored checks. Unscored results (rate
- * limited, blocked, nothing to test) are left out of the sums instead of
- * counting as zero.
+ * Severity-weighted average of the scored checks. Information-only checks
+ * (severity `info`) and unscored results (rate limited, blocked, nothing to
+ * test) are left out of the sums instead of counting as zero.
  */
-export function scoreResults(results: CheckResult[]): ScanScore {
+export function scoreResults(allResults: CheckResult[]): ScanScore {
+  const results = allResults.filter((r) => severityWeight[r.severity] > 0);
   let weightedSum = 0;
   let scoredWeight = 0;
   let possibleWeight = 0;

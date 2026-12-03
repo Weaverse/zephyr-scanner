@@ -1,6 +1,7 @@
 import type { CheckContext } from "../types.js";
 import { blockOf, fetchText, type Block } from "./http.js";
-import { extractJsonLd, flattenGraphs, hasType } from "./jsonld.js";
+import { extractJsonLd, flattenGraphs, hasType, offersOf, variantsOf } from "./jsonld.js";
+import { samplePdp } from "./pdp.js";
 
 export type VariantSource = "json-ld" | "product-form" | "page-data" | "products-js";
 
@@ -20,32 +21,18 @@ const FORM_RES = [
   /<input\b[^>]*\bvalue=["'](\d+)["'][^>]*\bname=["']id["']/i,
 ];
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function asArray(value: any): any[] {
-  if (value == null) return [];
-  return Array.isArray(value) ? value : [value];
-}
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function offersOf(node: any): any[] {
-  return asArray(node?.offers).flatMap((o) =>
-    o?.["@type"] === "AggregateOffer" ? asArray(o.offers) : [o],
-  );
-}
-
 /** A variant ID from Product/ProductGroup JSON-LD offer URLs, preferring in-stock offers. */
 export function variantFromJsonLd(html: string): string | null {
   const candidates: Array<{ id: string; inStock: boolean }> = [];
   for (const node of flattenGraphs(extractJsonLd(html))) {
     if (!hasType(node, "Product") && !hasType(node, "ProductGroup")) continue;
-    const items = [node, ...asArray(node.hasVariant)];
-    for (const item of items) {
-      for (const offer of offersOf(item)) {
-        const m = String(offer?.url ?? "").match(VARIANT_PARAM_RE);
-        if (m?.[1]) {
-          candidates.push({ id: m[1], inStock: /InStock/i.test(String(offer?.availability ?? "")) });
-        }
+    for (const offer of offersOf(node)) {
+      const m = String(offer?.url ?? "").match(VARIANT_PARAM_RE);
+      if (m?.[1]) {
+        candidates.push({ id: m[1], inStock: /InStock/i.test(String(offer?.availability ?? "")) });
       }
+    }
+    for (const item of [node, ...variantsOf(node)]) {
       const idMatch = String(item?.["@id"] ?? "").match(VARIANT_PARAM_RE);
       if (idMatch?.[1]) candidates.push({ id: idMatch[1], inStock: false });
     }
@@ -97,4 +84,22 @@ export async function findVariant(
   } catch {
     return { kind: "none" };
   }
+}
+
+export type VariantSample =
+  | { kind: "ok"; pdpUrl: string; id: string; source: VariantSource }
+  | { kind: "blocked"; block: Block }
+  | { kind: "none"; detail: string; pdpUrl?: string };
+
+/** A real variant from the sampled product page, for permalink tests. */
+export async function sampleVariant(ctx: Pick<CheckContext, "origin" | "fetch">): Promise<VariantSample> {
+  const pdp = await samplePdp(ctx);
+  if (pdp.kind === "blocked") return { kind: "blocked", block: pdp.block };
+  if (pdp.kind === "missing") return { kind: "none", detail: `there was no product page to take a variant from (${pdp.detail})` };
+  const variant = await findVariant(ctx, pdp);
+  if (variant.kind === "blocked") return { kind: "blocked", block: variant.block };
+  if (variant.kind === "none") {
+    return { kind: "none", pdpUrl: pdp.url, detail: `no variant ID was found on ${pdp.url}` };
+  }
+  return { kind: "ok", pdpUrl: pdp.url, id: variant.id, source: variant.source };
 }

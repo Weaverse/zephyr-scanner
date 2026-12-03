@@ -20,13 +20,19 @@ const redirect = (location: string, status = 302) => ({
   headers: { location },
 });
 
+const ucpProfile = {
+  body: fixture("ucp-profile", "profile-shopify-2026-08-25.json"),
+  headers: { "content-type": "application/json" },
+};
+
 describe("cart-permalink check", () => {
-  it("passes when a real variant's permalink redirects to checkout (Liquid, variant from /products/{handle}.js)", async () => {
+  it("passes through the /buy endpoint from the UCP profile with a real variant", async () => {
     const r = await runCheck(
       cartPermalinkCheck,
       ctxFor(
         liquidStore({
-          "/cart/30674260066384:1": redirect("https://example.com/checkouts/cn/abc123?key=secret"),
+          "/.well-known/ucp": ucpProfile,
+          "/buy/30674260066384:1": redirect("https://example.com/cart/c/abc123?key=secret", 303),
         }),
       ),
     );
@@ -36,9 +42,35 @@ describe("cart-permalink check", () => {
       sampledPdp: "https://example.com/products/wool-runner",
       variantId: "30674260066384",
       variantSource: "products-js",
-      location: "https://example.com/checkouts/…",
+      permalinkEndpoint: "https://example.com/buy",
+      attempts: [{ via: "ucp", outcome: "handoff", location: "https://example.com/cart/…" }],
     });
     expect(JSON.stringify(r.evidence)).not.toContain("secret");
+  });
+
+  it("falls back to /cart/{id}:1 when no UCP permalink endpoint is advertised", async () => {
+    const r = await runCheck(
+      cartPermalinkCheck,
+      ctxFor(liquidStore({ "/cart/30674260066384:1": redirect("https://example.com/checkouts/cn/abc123") })),
+    );
+    expect(r.passed).toBe(true);
+    expect(r.score).toBe(90);
+    expect(r.fixHint).toMatch(/dev\.ucp\.shopping\.permalink/);
+  });
+
+  it("scores 60 when the advertised endpoint fails but /cart permalinks work", async () => {
+    const r = await runCheck(
+      cartPermalinkCheck,
+      ctxFor(
+        liquidStore({
+          "/.well-known/ucp": ucpProfile,
+          "/buy/30674260066384:1": { body: "Not found", status: 404 },
+          "/cart/30674260066384:1": redirect("/checkouts/cn/abc123"),
+        }),
+      ),
+    );
+    expect(r.score).toBe(60);
+    expect(r.detail).toMatch(/The UCP permalink https:\/\/example\.com\/buy\/30674260066384:1 answered HTTP 404/);
   });
 
   it("uses the add-to-cart form's variant on a Hydrogen product page", async () => {
@@ -78,13 +110,20 @@ describe("cart-permalink check", () => {
     expect(r.fixHint).toMatch(/permalink/);
   });
 
-  it("fails when the permalink redirects somewhere other than a cart or checkout", async () => {
+  it("fails with the password fix when the handoff lands on a password page", async () => {
     const r = await runCheck(
       cartPermalinkCheck,
-      ctxFor(liquidStore({ "/cart/30674260066384:1": redirect("https://shop.example.com/password") })),
+      ctxFor(
+        liquidStore({
+          "/.well-known/ucp": ucpProfile,
+          "/buy/30674260066384:1": redirect("https://shop.example.com/password"),
+          "/cart/30674260066384:1": redirect("https://shop.example.com/password"),
+        }),
+      ),
     );
     expect(r.passed).toBe(false);
     expect(r.detail).toMatch(/password/);
+    expect(r.fixHint).toMatch(/password page/);
   });
 
   it("is unscored when the sitemap is rate-limited", async () => {

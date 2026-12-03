@@ -5,7 +5,8 @@ export type CheckCategory =
   | "product-data"
   | "checkout";
 
-export type CheckSeverity = "critical" | "important" | "nice-to-have";
+/** `info` checks report emerging protocols; they never count toward the score. */
+export type CheckSeverity = "critical" | "important" | "nice-to-have" | "info";
 
 /**
  * Why a check could not be evaluated. Unscored results are left out of every
@@ -16,9 +17,16 @@ export type CheckSeverity = "critical" | "important" | "nice-to-have";
  * - `blocked`: HTTP 401/403 or a bot challenge page.
  * - `unreachable`: the request failed or timed out.
  * - `no-sample`: nothing to test with (for example no product variant).
+ * - `runtime-only`: the signal only exists after the page's JavaScript runs.
  * - `error`: the check itself threw.
  */
-export type UnscoredReason = "rate-limited" | "blocked" | "unreachable" | "no-sample" | "error";
+export type UnscoredReason =
+  | "rate-limited"
+  | "blocked"
+  | "unreachable"
+  | "no-sample"
+  | "runtime-only"
+  | "error";
 
 export interface CheckResult {
   id: string;

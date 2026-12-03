@@ -156,14 +156,15 @@ export function blockedResult(block: Block, evidence: Record<string, unknown> = 
   });
 }
 
-/** Path plus query for messages ("/robots.txt"), falling back to the input. */
-export function pathOf(url: string): string {
+/** "HTTP 403", plus the store's JSON `error` message when it sent one. */
+export function httpStatusText(f: Pick<Fetched, "status" | "body">): string {
   try {
-    const u = new URL(url);
-    return `${u.pathname}${u.search}`;
+    const parsed = JSON.parse(f.body) as { error?: unknown };
+    if (typeof parsed?.error === "string") return `HTTP ${f.status}: ${parsed.error}`;
   } catch {
-    return url;
+    // not JSON
   }
+  return `HTTP ${f.status}`;
 }
 
 /** An HTML document, allowing leading comments such as `<!-- BRAND -->`. */
