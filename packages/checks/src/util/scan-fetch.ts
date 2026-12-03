@@ -133,7 +133,8 @@ export function createScanFetch(base: typeof fetch, options: ScanFetchOptions = 
   }
 
   return (async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = requestUrl(input);
+    // Normalised so https://shop.com and https://shop.com/ share one request.
+    const url = new URL(requestUrl(input)).toString();
     const method = (init?.method ?? "GET").toUpperCase();
     if (method !== "GET" && method !== "HEAD") return base(input, init);
 

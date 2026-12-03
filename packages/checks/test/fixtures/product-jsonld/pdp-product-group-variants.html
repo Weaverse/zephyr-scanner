@@ -1,0 +1,48 @@
+<!doctype html>
+<html>
+  <head>
+    <!-- ProductGroup with offers only on its hasVariant Products, the shape Shopify's structured_data filter emits for products with variants. -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org/",
+      "@type": "ProductGroup",
+      "@id": "https://example.com/products/tee#product",
+      "productGroupID": "TEE",
+      "name": "Tee",
+      "description": "Cotton tee.",
+      "image": "https://example.com/img/tee.jpg",
+      "brand": { "@type": "Brand", "name": "Example" },
+      "variesBy": ["https://schema.org/size"],
+      "hasVariant": [
+        {
+          "@type": "Product",
+          "@id": "/products/tee?variant=111#variant",
+          "sku": "TEE-S",
+          "gtin": "00012345678905",
+          "offers": {
+            "@type": "Offer",
+            "url": "https://example.com/products/tee?variant=111",
+            "price": "25.00",
+            "priceCurrency": "USD",
+            "availability": "https://schema.org/InStock",
+            "hasMerchantReturnPolicy": { "@type": "MerchantReturnPolicy", "applicableCountry": "US" }
+          }
+        },
+        {
+          "@type": "Product",
+          "@id": "/products/tee?variant=222#variant",
+          "sku": "TEE-M",
+          "offers": {
+            "@type": "Offer",
+            "url": "https://example.com/products/tee?variant=222",
+            "price": "25.00",
+            "priceCurrency": "USD",
+            "availability": "https://schema.org/OutOfStock"
+          }
+        }
+      ]
+    }
+    </script>
+  </head>
+  <body><h1>Tee</h1></body>
+</html>

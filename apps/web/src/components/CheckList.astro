@@ -13,7 +13,8 @@ interface Props {
 
 const { results, categories = [] } = Astro.props;
 const grouped = new Map<string, CheckResult[]>();
-for (const r of results) {
+// Information-only checks are listed separately (EmergingProtocols).
+for (const r of results.filter((r) => r.severity !== "info")) {
   const list = grouped.get(r.category) ?? [];
   list.push(r);
   grouped.set(r.category, list);
@@ -52,6 +53,8 @@ function severityLabel(s: CheckResult["severity"]): string {
       return "Important";
     case "nice-to-have":
       return "Nice-to-have";
+    case "info":
+      return "Not scored";
   }
 }
 

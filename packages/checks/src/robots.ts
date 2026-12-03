@@ -23,6 +23,19 @@ export const AI_AGENTS: ReadonlyArray<{ token: string; operator: string; purpose
   { token: "meta-externalfetcher", operator: "Meta", purpose: "user" },
 ];
 
+/**
+ * Training crawlers: shown for information, never scored. Blocking them is a
+ * content policy choice and doesn't stop shopping agents.
+ */
+export const TRAINING_CRAWLERS: ReadonlyArray<{ token: string; operator: string }> = [
+  { token: "GPTBot", operator: "OpenAI" },
+  { token: "ClaudeBot", operator: "Anthropic" },
+  { token: "Google-Extended", operator: "Google" },
+  { token: "Applebot-Extended", operator: "Apple" },
+  { token: "CCBot", operator: "Common Crawl" },
+  { token: "meta-externalagent", operator: "Meta" },
+];
+
 /** Paths an agent needs to reach: the storefront and product pages. */
 export const AGENT_PATHS = ["/", "/products/"];
 
@@ -99,11 +112,32 @@ export const robotsCheck: Check = {
         ? `All ${total} AI search and user-triggered agents may crawl / and /products/.`
         : `robots.txt blocks ${blocked.length} of ${total} AI search and user-triggered agents from / or /products/: ${blocked.join(", ")}.`;
 
+    // Information only: training crawler policy and Content-Signal lines
+    // (https://contentsignals.org/).
+    const trainingCrawlers = TRAINING_CRAWLERS.map((c) => ({
+      agent: c.token,
+      operator: c.operator,
+      allowed: evaluateAccess(robots, c.token, "/").allowed,
+    }));
+    const trainingBlocked = trainingCrawlers.filter((c) => !c.allowed).map((c) => c.agent);
+    const contentSignals = robots.other.filter((o) => o.field === "content-signal").map((o) => o.value);
+    const info = [
+      `Training crawlers blocked (not scored): ${trainingBlocked.length > 0 ? trainingBlocked.join(", ") : "none"}.`,
+      ...(contentSignals.length > 0 ? [`Content-Signal: ${contentSignals.join("; ")}.`] : []),
+    ];
+
     return {
       passed: score >= 60,
       score,
-      detail: `${access} Sitemap line: ${sitemapLine ? "yes" : "no"}.`,
-      evidence: { status: res.status, sizeBytes: res.body.length, sitemapLine, agents },
+      detail: `${access} Sitemap line: ${sitemapLine ? "yes" : "no"}. ${info.join(" ")}`,
+      evidence: {
+        status: res.status,
+        sizeBytes: res.body.length,
+        sitemapLine,
+        agents,
+        trainingCrawlers,
+        contentSignals,
+      },
       fixHint:
         blocked.length > 0
           ? `Remove the Disallow rules that stop ${blocked.join(", ")} from reaching / and /products/ (in their own User-agent group or under User-agent: *). Agents that follow robots.txt skip pages they are blocked from.`

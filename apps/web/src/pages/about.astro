@@ -11,17 +11,17 @@ const protocols = [
   {
     abbr: "MCP",
     name: "Model Context Protocol",
-    desc: "Server card discovery (SEP-2127)",
+    desc: "Server cards, shown but not scored",
   },
   {
     abbr: "ACP",
     name: "Agentic Commerce Protocol",
-    desc: "Stripe + OpenAI checkout handoff",
+    desc: "Shown but not scored",
   },
   {
     abbr: "x402",
     name: "HTTP 402 payments",
-    desc: "Coinbase pay-per-request",
+    desc: "Shown but not scored",
   },
   {
     abbr: "WebMCP",
@@ -55,14 +55,10 @@ const protocols = [
     <div>
       <h2 class="text-xl font-semibold text-zephyr-900 mb-3">What we check</h2>
       <p class="text-zephyr-700">
-        15 checks across discoverability, content, commerce protocols, product
-        data, and checkout. The full matrix lives in
-        <a
-          class="font-medium text-brand-600 underline"
-          href="https://github.com/Weaverse/zephyr-scanner/blob/main/docs/CHECKS.md"
-        >
-          docs/CHECKS.md
-        </a>.
+        12 scored checks across discoverability, content, agent commerce, product
+        data and checkout, plus emerging protocols shown without a score. The
+        <a class="font-medium text-brand-600 underline" href="/methodology">methodology</a>
+        explains each check and its source.
       </p>
     </div>
 
@@ -101,10 +97,10 @@ const protocols = [
       <p class="text-zephyr-700">
         Outbound requests carry
         <code class="rounded bg-zephyr-50 px-1.5 py-0.5 font-mono text-sm text-zephyr-900">
-          User-Agent: AgentReadyBot/0.1 (+https://isyourstoreagentready.com)
-        </code>. Disallow this UA in your
-        <code class="rounded bg-zephyr-50 px-1.5 py-0.5 font-mono text-sm text-zephyr-900">robots.txt</code>
-        to block scans.
+          User-Agent: AgentReadyBot/0.3.0 (+https://isyourstoreagentready.com)
+        </code>. Scans send GET requests only. The
+        <a class="font-medium text-brand-600 underline" href="/methodology">methodology</a>
+        describes how the scanner visits a store.
       </p>
     </div>
 

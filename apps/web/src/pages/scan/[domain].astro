@@ -4,6 +4,7 @@ import Eyebrow from "../../components/Eyebrow.astro";
 import ScoreGauge from "../../components/ScoreGauge.astro";
 import CategoryBars from "../../components/CategoryBars.astro";
 import CheckList from "../../components/CheckList.astro";
+import EmergingProtocols from "../../components/EmergingProtocols.astro";
 import LimitedCoverageBanner from "../../components/LimitedCoverageBanner.astro";
 import ScanButton from "../../components/ScanButton";
 import ShareButtons from "../../components/ShareButtons";
@@ -28,6 +29,7 @@ const data = stored.kind === "found" ? stored.scan : null;
 const errorMessage = stored.kind === "error" ? stored.message : null;
 const notScanned = stored.kind === "none";
 const unscored = data?.score.unscored ?? 0;
+const methodology = data?.meta.methodology ?? "v1";
 const title = `${domain}: Agent Ready scan`;
 const description = data
   ? `${new URL(data.target).hostname} scored ${data.score.overall}/100 (grade ${data.score.grade}) on Agent Ready, the agent-readiness scanner for commerce.`
@@ -97,7 +99,15 @@ const canonical = `https://isyourstoreagentready.com/scan/${domain}`;
                   {new URL(data.target).hostname}
                 </h1>
                 <p class="text-sm text-zephyr-700">
-                  Scanned {new Date(data.scannedAt).toLocaleString()}
+                  Scanned {new Date(data.scannedAt).toLocaleString()} ·{" "}
+                  {methodology === "v2" ? (
+                    <a href="/methodology" class="underline hover:text-brand-600">Methodology v2, Dec 2026</a>
+                  ) : (
+                    <span>
+                      Scored with the{" "}
+                      <a href="/methodology#changelog" class="underline hover:text-brand-600">May 2026 methodology</a>. Re-scan for v2.
+                    </span>
+                  )}
                 </p>
               </div>
               <div class="self-start sm:self-auto sm:max-w-xs">
@@ -148,6 +158,9 @@ const canonical = `https://isyourstoreagentready.com/scan/${domain}`;
               results={data.results}
               categories={data.score.categories}
             />
+            <div class="mt-6">
+              <EmergingProtocols results={data.results} />
+            </div>
           </section>
 
           <section class="bg-white border border-zephyr-100 rounded-xl p-6 mb-6">

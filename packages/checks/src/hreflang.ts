@@ -10,7 +10,9 @@ export const hreflangCheck: Check = {
   id: "hreflang",
   name: "Hreflang / locale signals on homepage",
   category: "discoverability",
-  severity: "nice-to-have",
+  // No evidence that shopping agents use hreflang (they get buyer context
+  // through UCP), so this is information only.
+  severity: "info",
   async run(ctx) {
     const res = await fetchText(ctx, ctx.origin);
     const block = blockOf(res);

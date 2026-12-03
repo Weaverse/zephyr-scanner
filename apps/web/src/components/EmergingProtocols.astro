@@ -1,0 +1,68 @@
+---
+import type { CheckResult } from "../lib/api";
+
+interface Props {
+  results: CheckResult[];
+}
+
+const info = Astro.props.results.filter((r) => r.severity === "info");
+
+// Protocols with nothing to check on a store's own domain.
+const notes = [
+  {
+    name: "x402 and MPP",
+    detail:
+      "Payment protocols for agents that pay per request for APIs and content. Neither defines anything a store's domain should serve, so there is nothing to check here.",
+  },
+  {
+    name: "Signed agents (Web Bot Auth)",
+    detail:
+      "Agents such as ChatGPT's browser sign their requests so stores and CDNs can verify them. Verification happens at your CDN or bot protection and can't be seen from outside, so it isn't checked.",
+  },
+];
+
+function status(r: CheckResult): { label: string; cls: string } {
+  if (r.unscored) return { label: "Couldn't check", cls: "bg-zephyr-100 text-zephyr-700" };
+  return r.passed
+    ? { label: "Found", cls: "bg-grade-a/10 text-grade-a" }
+    : { label: "Not found", cls: "bg-zephyr-100 text-zephyr-700" };
+}
+---
+
+{
+  (info.length > 0 || notes.length > 0) && (
+    <section class="rounded-xl border border-zephyr-100 bg-white shadow-sm">
+      <div class="px-5 py-4 border-b border-zephyr-100 bg-zephyr-50/60">
+        <h3 class="text-lg font-bold tracking-tight text-zephyr-900">Emerging protocols</h3>
+        <p class="mt-1 text-sm text-zephyr-700">
+          Not scored. These are new or still being defined, and no store needs them to sell to AI
+          agents today. See the <a href="/methodology" class="font-medium text-brand-600 underline">methodology</a>.
+        </p>
+      </div>
+      <ul class="divide-y divide-zephyr-100">
+        {info.map((r) => (
+          <li class="px-5 py-3.5 text-sm">
+            <div class="flex items-center gap-3">
+              <span class={`inline-flex items-center text-xs font-bold uppercase tracking-wide rounded-full px-2.5 py-1 ${status(r).cls}`}>
+                {status(r).label}
+              </span>
+              <span class="font-semibold text-zephyr-900">{r.name}</span>
+            </div>
+            <p class="mt-2 text-zephyr-700">{r.detail}</p>
+          </li>
+        ))}
+        {notes.map((n) => (
+          <li class="px-5 py-3.5 text-sm">
+            <div class="flex items-center gap-3">
+              <span class="inline-flex items-center text-xs font-bold uppercase tracking-wide rounded-full px-2.5 py-1 bg-zephyr-100 text-zephyr-700">
+                Not checked
+              </span>
+              <span class="font-semibold text-zephyr-900">{n.name}</span>
+            </div>
+            <p class="mt-2 text-zephyr-700">{n.detail}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}

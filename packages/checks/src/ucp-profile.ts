@@ -1,183 +1,114 @@
-import type { Check, CheckContext } from "./types.js";
-import { blockOf, blockedResult, fetchText, type Block } from "./util/http.js";
-import { findLinkByRel, resolveHref } from "./util/links.js";
+import type { Check } from "./types.js";
+import { blockOf, blockedResult } from "./util/http.js";
+import { fetchHome, ucpLinkOf } from "./util/home.js";
+import { UCP_CURRENT_VERSION, UCP_KNOWN_VERSIONS, loadUcp } from "./util/ucp.js";
 
-const MAX_PROFILE_BYTES = 200_000;
-const WELL_KNOWN_PATH = "/.well-known/ucp";
+/** Capabilities an agent needs to shop: find products, build a cart, check out, follow the order. */
+export const CORE_CAPABILITIES: ReadonlyArray<[string, string]> = [
+  ["dev.ucp.shopping.catalog.search", "catalog search"],
+  ["dev.ucp.shopping.catalog.lookup", "catalog lookup"],
+  ["dev.ucp.shopping.cart", "cart"],
+  ["dev.ucp.shopping.checkout", "checkout"],
+  ["dev.ucp.shopping.order", "order"],
+  ["dev.ucp.shopping.permalink", "permalink"],
+  ["dev.ucp.common.ask", "Ask"],
+];
 
-// UCP profiles in the wild have two shapes we recognize:
-//   1. Shopify "real" shape   { ucp: { version, supported_versions, services, capabilities } }
-//      — services entries with transport="mcp" carry the MCP endpoint URL.
-//   2. Third-party flat shape { ucp_version, store, capabilities: [{ mcp_endpoint }], tools }
-//      — observed in early non-Shopify UCP gateway implementations.
-// We accept either.
-interface UcpProfileRaw {
-  // Shopify nested shape
-  ucp?: {
-    version?: unknown;
-    supported_versions?: Record<string, unknown>;
-    services?: Record<string, Array<{ transport?: unknown; endpoint?: unknown }>>;
-    capabilities?: Record<string, unknown>;
-  };
-  // Flat (3rd-party) shape
-  ucp_version?: unknown;
-  capabilities?: Array<{ mcp_endpoint?: unknown }>;
-}
-
-interface ProfileSummary {
-  version?: string;
-  hasMcpEndpoint: boolean;
-  capabilityCount: number;
-  shape: "shopify" | "flat" | "unknown";
-}
-
-function summarize(profile: UcpProfileRaw): ProfileSummary {
-  if (profile.ucp && typeof profile.ucp === "object") {
-    const services = profile.ucp.services ?? {};
-    let capabilityCount = 0;
-    let hasMcpEndpoint = false;
-    for (const entries of Object.values(services)) {
-      if (Array.isArray(entries)) {
-        capabilityCount += entries.length;
-        if (
-          entries.some(
-            (e) => e?.transport === "mcp" && typeof e?.endpoint === "string",
-          )
-        ) {
-          hasMcpEndpoint = true;
-        }
-      }
-    }
-    if (profile.ucp.capabilities && typeof profile.ucp.capabilities === "object") {
-      capabilityCount += Object.keys(profile.ucp.capabilities).length;
-    }
-    return {
-      version:
-        typeof profile.ucp.version === "string" ? profile.ucp.version : undefined,
-      hasMcpEndpoint,
-      capabilityCount,
-      shape: "shopify",
-    };
-  }
-
-  if (typeof profile.ucp_version === "string" || Array.isArray(profile.capabilities)) {
-    const caps = Array.isArray(profile.capabilities) ? profile.capabilities : [];
-    return {
-      version: typeof profile.ucp_version === "string" ? profile.ucp_version : undefined,
-      hasMcpEndpoint: caps.some((c) => typeof c?.mcp_endpoint === "string"),
-      capabilityCount: caps.length,
-      shape: "flat",
-    };
-  }
-
-  return { hasMcpEndpoint: false, capabilityCount: 0, shape: "unknown" };
-}
-
-/** "HTTP 403" plus the JSON `error` message when the store sent one. */
-function httpError(status: number, body: string): string {
-  try {
-    const parsed = JSON.parse(body) as { error?: unknown };
-    if (typeof parsed.error === "string") return `HTTP ${status}: ${parsed.error}`;
-  } catch {
-    // not JSON
-  }
-  return `HTTP ${status}`;
-}
-
-async function fetchProfile(
-  ctx: CheckContext,
-  url: string,
-): Promise<{ profile: UcpProfileRaw } | { error: string } | { block: Block }> {
-  const res = await fetchText(ctx, url);
-  const block = blockOf(res);
-  if (block) return { block };
-  if (res.status < 200 || res.status >= 300) return { error: httpError(res.status, res.body) };
-
-  const text = res.body;
-  if (text.length > MAX_PROFILE_BYTES) {
-    return { error: `profile too large (${text.length} bytes)` };
-  }
-  try {
-    return { profile: JSON.parse(text) as UcpProfileRaw };
-  } catch {
-    return { error: "invalid JSON" };
-  }
-}
+// Valid 2026-08-25 shape 40, released version 15, MCP or REST endpoint 15,
+// core capabilities 15 (pro rata), rel="ucp" advertised 15.
+const SHAPE_POINTS = 40;
+const PART_POINTS = 15;
 
 export const ucpProfileCheck: Check = {
   id: "ucp-profile",
-  name: "UCP profile discoverable",
+  name: "UCP profile (2026-08-25)",
   category: "commerce",
   severity: "critical",
   async run(ctx) {
-    const homeRes = await fetchText(ctx, ctx.origin);
-    let linkUrl: string | undefined;
-    if (homeRes.status >= 200 && homeRes.status < 300) {
-      const html = homeRes.body;
-      const link = findLinkByRel(html, "agent-profile");
-      if (link?.href) linkUrl = resolveHref(link.href, ctx.origin);
-    }
-
-    const candidates: { url: string; source: "link" | "well-known" }[] = [];
-    if (linkUrl) candidates.push({ url: linkUrl, source: "link" });
-    candidates.push({
-      url: new URL(WELL_KNOWN_PATH, ctx.origin).toString(),
-      source: "well-known",
-    });
-
-    let lastError: string | undefined;
-    let lastBlock: Block | undefined;
-    for (const c of candidates) {
-      const result = await fetchProfile(ctx, c.url);
-      if ("block" in result) {
-        lastBlock = result.block;
-        continue;
-      }
-      if ("error" in result) {
-        lastError = `${c.url} answered ${result.error}`;
-        continue;
-      }
-
-      const summary = summarize(result.profile);
-      if (summary.shape === "unknown") {
-        // JSON parsed but doesn't look like any UCP shape we recognize.
-        lastError = `${c.url} did not match a known UCP profile shape`;
-        continue;
-      }
-
-      let score = 50;
-      if (summary.version) score += 20;
-      if (summary.hasMcpEndpoint) score += 20;
-      if (c.source === "link") score += 10;
-      score = Math.min(score, 100);
-
+    const loaded = await loadUcp(ctx);
+    if (loaded.kind === "blocked") return blockedResult(loaded.block);
+    if (loaded.kind === "missing") {
       return {
-        passed: score >= 60,
-        score,
-        detail: `UCP profile fetched from ${c.url} (${c.source}, ${summary.shape} shape). version=${summary.version ?? "missing"}, capabilities=${summary.capabilityCount}, mcp endpoint=${summary.hasMcpEndpoint}.`,
-        evidence: {
-          source: c.source,
-          profileUrl: c.url,
-          shape: summary.shape,
-          version: summary.version,
-          capabilityCount: summary.capabilityCount,
-          hasMcpEndpoint: summary.hasMcpEndpoint,
-        },
+        passed: false,
+        score: 0,
+        detail: `No UCP profile: ${loaded.detail}.`,
+        evidence: { profileUrl: loaded.url, status: loaded.status },
         fixHint:
-          score < 100
-            ? "Add a <link rel=\"agent-profile\" href=\"/.well-known/ucp\"> tag in your homepage <head> and ensure the profile carries a version + at least one service/capability with transport=\"mcp\"."
-            : undefined,
+          "Serve your UCP profile at /.well-known/ucp. Shopify themes and Hydrogen storefronts on Oxygen get one automatically; other headless storefronts must serve or proxy it (see Headless storefront wiring).",
       };
     }
 
-    if (lastBlock) return blockedResult(lastBlock);
+    const profile = loaded.profile;
+    if (profile.missing.length > 0) {
+      return {
+        passed: false,
+        score: 10,
+        detail: `${profile.url} is JSON but not the UCP ${UCP_CURRENT_VERSION} profile shape (missing ${profile.missing.join(", ")}).`,
+        evidence: { profileUrl: profile.url, missing: profile.missing },
+        fixHint: `Serve the UCP ${UCP_CURRENT_VERSION} profile shape: a ucp object with version, services and payment_handlers (empty registries are fine).`,
+      };
+    }
+
+    const home = await fetchHome(ctx);
+    const homeKnown = !blockOf(home) && home.status >= 200 && home.status < 300;
+    const relUcp = homeKnown ? ucpLinkOf(home) : null;
+
+    const versionKnown = UCP_KNOWN_VERSIONS.has(profile.version ?? "");
+    const endpoint = profile.services.find(
+      (s) => (s.transport === "mcp" || s.transport === "rest") && s.endpoint,
+    );
+    const present = CORE_CAPABILITIES.filter(([id]) => profile.capabilities.includes(id));
+    const missingCaps = CORE_CAPABILITIES.filter(([id]) => !profile.capabilities.includes(id));
+
+    let points = SHAPE_POINTS;
+    let available = SHAPE_POINTS + PART_POINTS * 3;
+    if (versionKnown) points += PART_POINTS;
+    if (endpoint) points += PART_POINTS;
+    points += (PART_POINTS * present.length) / CORE_CAPABILITIES.length;
+    if (homeKnown) {
+      available += PART_POINTS;
+      if (relUcp) points += PART_POINTS;
+    }
+    const score = Math.round((points / available) * 100);
+
+    const hints: string[] = [];
+    if (!versionKnown) hints.push(`Use a released UCP version (${UCP_CURRENT_VERSION} is current).`);
+    if (!endpoint) hints.push("Advertise an MCP or REST service endpoint in ucp.services so agents can connect.");
+    if (missingCaps.length > 0) {
+      hints.push(`Advertise ${missingCaps.map(([, label]) => label).join(", ")} in ucp.capabilities.`);
+    }
+    if (homeKnown && !relUcp) {
+      hints.push(
+        'Point agents to the profile with a Link: </.well-known/ucp>; rel="ucp" response header or a <link rel="ucp" href="/.well-known/ucp"> tag.',
+      );
+    }
+
+    const relText = relUcp
+      ? relUcp.source === "header"
+        ? 'rel="ucp" in the Link header'
+        : 'rel="ucp" in a <link> tag'
+      : homeKnown
+        ? 'no rel="ucp" link'
+        : 'rel="ucp" not checked (homepage unavailable)';
     return {
-      passed: false,
-      score: 0,
-      detail: `No usable UCP profile: ${lastError ?? "no candidates resolved"}.`,
-      evidence: { lastError, triedLink: Boolean(linkUrl) },
-      fixHint:
-        "Publish a UCP profile at /.well-known/ucp (Shopify stores get this automatically on Hydrogen/Online Store) and link to it from your homepage.",
+      passed: score >= 60,
+      score,
+      detail: `UCP profile version ${profile.version} at ${profile.url}: ${endpoint ? `${endpoint.transport} endpoint` : "no MCP or REST endpoint"}, ${present.length} of ${CORE_CAPABILITIES.length} core capabilities, ${profile.paymentHandlers} payment handlers, ${relText}.`,
+      evidence: {
+        profileUrl: profile.url,
+        version: profile.version,
+        versionKnown,
+        services: profile.services,
+        capabilities: profile.capabilities,
+        coreCapabilities: {
+          present: present.map(([id]) => id),
+          missing: missingCaps.map(([id]) => id),
+        },
+        paymentHandlers: profile.paymentHandlers,
+        signingKeys: profile.signingKeys,
+        relUcp,
+      },
+      fixHint: hints.length > 0 ? hints.join(" ") : undefined,
     };
   },
 };

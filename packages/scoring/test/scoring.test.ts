@@ -79,4 +79,17 @@ describe("scoreResults", () => {
     expect(score.overall).toBe(100);
     expect(score.incomplete).toBe(true);
   });
+
+  it("never counts information-only checks", () => {
+    const score = scoreResults([
+      result({ severity: "critical", category: "commerce", passed: true, score: 100 }),
+      result({ severity: "info", category: "commerce", passed: false, score: 0 }),
+      result({ severity: "info", category: "discoverability", passed: true, score: 100 }),
+    ]);
+    expect(score.overall).toBe(100);
+    expect(score.total).toBe(1);
+    expect(score.passed).toBe(1);
+    expect(score.categories.map((c) => c.category)).toEqual(["commerce"]);
+  });
 });
+

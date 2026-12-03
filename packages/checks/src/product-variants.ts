@@ -1,22 +1,11 @@
 import type { Check } from "./types.js";
 import { samplePdp } from "./util/pdp.js";
 import { blockedResult } from "./util/http.js";
-import { findProduct } from "./util/jsonld.js";
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function collectOffers(product: any): any[] {
-  const offers = product?.offers;
-  if (!offers) return [];
-  if (Array.isArray(offers)) return offers;
-  if (offers["@type"] === "AggregateOffer" && Array.isArray(offers.offers)) {
-    return offers.offers;
-  }
-  return [offers];
-}
+import { findProduct, offersOf, variantsOf } from "./util/jsonld.js";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function hasPrice(offer: any): boolean {
-  return offer?.price != null || offer?.priceSpecification?.price != null;
+  return offer?.price != null || offer?.priceSpecification?.price != null || offer?.lowPrice != null;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -47,14 +36,17 @@ export const productVariantsCheck: Check = {
       return {
         passed: false,
         score: 0,
-        detail: "No Product JSON-LD block found — pricing and availability are invisible to agents.",
+        detail: "No Product JSON-LD block found, so pricing and availability are invisible to agents.",
         evidence: { sampledPdp: pdp.url },
         fixHint:
           "Add a Product JSON-LD block first (see the product-jsonld check). Then ensure offers.price and offers.availability are populated.",
       };
     }
 
-    const offers = collectOffers(product);
+    // Offers are read through ProductGroup.hasVariant too: Shopify's
+    // structured_data filter emits a ProductGroup for products with variants.
+    const variants = variantsOf(product);
+    const offers = offersOf(product);
     if (offers.length === 0) {
       return {
         passed: false,
@@ -62,7 +54,7 @@ export const productVariantsCheck: Check = {
         detail: "Product JSON-LD present but no offers field.",
         evidence: { sampledPdp: pdp.url, offerCount: 0 },
         fixHint:
-          "Add an `offers` field containing at least one Offer with `price`, `priceCurrency`, and `availability` (e.g. https://schema.org/InStock).",
+          "Add an `offers` field (on the Product, or on each hasVariant Product of a ProductGroup) with `price`, `priceCurrency`, and `availability` (e.g. https://schema.org/InStock).",
       };
     }
 
@@ -70,7 +62,7 @@ export const productVariantsCheck: Check = {
     const offersWithAvailability = offers.filter(hasAvailability).length;
     const allPriced = offersWithPrice === offers.length;
     const allAvailability = offersWithAvailability === offers.length;
-    const hasVariants = offers.length > 1;
+    const hasVariants = variants.length > 1 || offers.length > 1;
 
     let score = 50;
     if (allPriced) score += 20;
@@ -85,10 +77,13 @@ export const productVariantsCheck: Check = {
     return {
       passed: score >= 60,
       score,
-      detail: `Found ${offers.length} offer(s). Priced: ${offersWithPrice}/${offers.length}. Availability: ${offersWithAvailability}/${offers.length}.${hasVariants ? " Variants detected." : ""}`,
+      detail: `Found ${offers.length} offer(s)${variants.length > 0 ? ` across ${variants.length} variant(s) in hasVariant` : ""}. Priced: ${offersWithPrice}/${offers.length}. Availability: ${offersWithAvailability}/${offers.length}.${hasVariants ? " Variants detected." : ""}`,
       evidence: {
         sampledPdp: pdp.url,
         offerCount: offers.length,
+        variantCount: variants.length,
+        productGroupID: product.productGroupID ?? null,
+        variesBy: product.variesBy ?? null,
         offersWithPrice,
         offersWithAvailability,
         hasVariants,

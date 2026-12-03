@@ -80,12 +80,14 @@ describe("GET /scan", () => {
     const body = (await res.json()) as {
       id: string;
       target: string;
-      meta: { apiVersion: string; checksCovered: number; checksTotal: number; cached: boolean };
+      meta: { apiVersion: string; methodology: string; checksCovered: number; checksTotal: number; cached: boolean };
       score: { grade: string; incomplete: boolean };
       results: Array<{ id: string }>;
     };
     expect(body.target).toBe("https://shop.dev/");
-    expect(body.meta.apiVersion).toBe("0.2.0");
+    expect(body.meta.apiVersion).toBe("0.3.0");
+    expect(body.meta.methodology).toBe("v2");
+    expect(body.meta.checksTotal).toBe(body.results.length);
     expect(body.meta.checksCovered).toBe(body.results.length);
     expect(body.meta.cached).toBe(false);
     expect(body.score.incomplete).toBe(false);
@@ -246,6 +248,8 @@ describe("change detection", () => {
     { id: "ucp-profile", name: "UCP profile", category: "commerce", severity: "critical" },
     { id: "cart-permalink", name: "Cart permalink hands off to checkout", category: "checkout", severity: "important" },
     { id: "markdown-nego", name: "Markdown for agents", category: "content", severity: "nice-to-have" },
+    { id: "webmcp", name: "WebMCP tools for browser agents", category: "commerce", severity: "nice-to-have" },
+    { id: "mcp-card", name: "MCP server card", category: "commerce", severity: "info" },
   ];
 
   /** A stored scan of shop.dev for the cron to reuse, so no store is fetched. */
@@ -341,7 +345,13 @@ describe("change detection", () => {
     expect(sub.emails).toEqual([]);
   });
 
-  it.each([["cart-permalink", "no-sample"]])(
+  it.each([
+    ["cart-permalink", "no-sample"],
+    // Hydrogen storefronts that load Shopify's WebMCP tools in the browser.
+    ["webmcp", "runtime-only"],
+    // Information-only checks don't count toward the score, blocked or not.
+    ["mcp-card", "rate-limited"],
+  ])(
     "still alerts on a genuine change while %s stays unscored (%s)",
     async (check, reason) => {
       const sub = subscriberBeforeRevision();

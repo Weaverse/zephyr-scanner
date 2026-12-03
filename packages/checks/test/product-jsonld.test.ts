@@ -7,7 +7,7 @@ const sitemap = () => fixture("product-jsonld", "sitemap.xml");
 const sitemapIndex = () => fixture("product-jsonld", "sitemap-index.xml");
 
 describe("product-jsonld check", () => {
-  it("scores 100 when full Product JSON-LD is present", async () => {
+  it("scores 90 for the four required fields plus a SKU", async () => {
     const r = await runCheck(
       productJsonLdCheck,
       ctxFor({
@@ -16,10 +16,12 @@ describe("product-jsonld check", () => {
       }),
     );
     expect(r.passed).toBe(true);
-    expect(r.score).toBe(100);
+    expect(r.score).toBe(90);
     expect(r.evidence).toMatchObject({
       sampledPdp: "https://example.com/products/blue-shirt",
+      extras: { brand: false, identifier: true, policies: false },
     });
+    expect(r.fixHint).toMatch(/^Optional: add brand/);
   });
 
   it("scores partial when Product node is present but fields are missing", async () => {
@@ -34,7 +36,7 @@ describe("product-jsonld check", () => {
     expect(r.score).toBeLessThan(100);
   });
 
-  it("scores 50 when JSON-LD exists but no Product node", async () => {
+  it("scores 25 when JSON-LD exists but no Product node", async () => {
     const r = await runCheck(
       productJsonLdCheck,
       ctxFor({
@@ -42,7 +44,7 @@ describe("product-jsonld check", () => {
         "/products/blue-shirt": fixture("product-jsonld", "pdp-no-product.html"),
       }),
     );
-    expect(r.score).toBe(50);
+    expect(r.score).toBe(25);
     expect(r.passed).toBe(false);
   });
 
@@ -83,8 +85,25 @@ describe("product-jsonld check", () => {
         "/products/blue-shirt": fixture("product-jsonld", "pdp-product-group.html"),
       }),
     );
-    expect(r.score).toBe(100);
+    expect(r.score).toBe(85);
     expect(r.passed).toBe(true);
+  });
+
+  it("reads offers through hasVariant and rewards brand, identifiers and policy markup", async () => {
+    const r = await runCheck(
+      productJsonLdCheck,
+      ctxFor({
+        "/sitemap.xml": sitemap(),
+        "/products/blue-shirt": fixture("product-jsonld", "pdp-product-group-variants.html"),
+      }),
+    );
+    expect(r.score).toBe(100);
+    expect(r.evidence).toMatchObject({
+      type: "ProductGroup",
+      variants: 2,
+      fields: { offers: true },
+      extras: { brand: true, identifier: true, policies: true },
+    });
   });
 
   it("follows a sitemap index to find product URLs", async () => {

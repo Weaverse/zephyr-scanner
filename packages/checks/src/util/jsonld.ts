@@ -54,3 +54,28 @@ export function findProduct(html: string): any | null {
     null
   );
 }
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function asArray(value: any): any[] {
+  if (value == null) return [];
+  return Array.isArray(value) ? value : [value];
+}
+
+/** Variant Products of a ProductGroup (schema.org `hasVariant`). */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function variantsOf(product: any): any[] {
+  return asArray(product?.hasVariant).filter((v) => v && typeof v === "object");
+}
+
+/**
+ * Every Offer for a product: its own `offers` (single, array or
+ * AggregateOffer.offers) plus those of each `hasVariant` Product, which is
+ * where Google's variant markup and Shopify's structured_data put them.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function offersOf(product: any): any[] {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const own = (node: any) =>
+    asArray(node?.offers).flatMap((o) => (o?.["@type"] === "AggregateOffer" && o.offers ? asArray(o.offers) : [o]));
+  return [...own(product), ...variantsOf(product).flatMap(own)].filter((o) => o && typeof o === "object");
+}
