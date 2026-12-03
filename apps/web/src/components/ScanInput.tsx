@@ -1,3 +1,6 @@
+import { Button } from "@ui-sdk/react/button";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@ui-sdk/react/field";
+import { Input } from "@ui-sdk/react/input";
 import { useEffect, useState } from "react";
 import { requestAutoScan } from "../lib/scan-client";
 
@@ -21,7 +24,7 @@ export default function ScanInput() {
     }
   }, []);
 
-  function submit(e: React.FormEvent) {
+  function submit(e: React.SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
     const trimmed = value.trim();
@@ -50,63 +53,58 @@ export default function ScanInput() {
     window.location.assign(`/scan/${encodeURIComponent(domain)}`);
   }
 
+  // The scan bar: a white pill with a Galaxy Blue edge on Aqua Splash. On
+  // phones the field sits above a full-width Scan now button.
   return (
-    <form onSubmit={submit} className="w-full max-w-2xl mx-auto">
-      <div className="group relative">
-        {/* Animated gradient glow halo to draw the eye. */}
-        <div
-          aria-hidden="true"
-          className="scan-glow absolute -inset-1.5 rounded-2xl bg-gradient-to-r from-brand-500 via-sky-400 to-brand-500 opacity-40 blur-xl"
-        />
-        <div className="relative flex flex-col gap-2 rounded-xl bg-white p-1.5 shadow-xl shadow-brand-600/10 ring-1 ring-ink-200 transition group-focus-within:ring-2 group-focus-within:ring-brand-500 sm:flex-row">
-          <div className="relative flex-1">
-            <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-brand-500">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={1.7}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="h-5 w-5"
-              >
-                <circle cx="12" cy="12" r="9" />
-                <path d="M3 12h18M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18Z" />
-              </svg>
-            </span>
-            <input
+    <form onSubmit={submit} className="mx-auto w-full max-w-[680px]">
+      <Field invalid={error ? true : undefined}>
+        <FieldLabel className="sr-only">Store URL to scan</FieldLabel>
+        <FieldDescription className="sr-only" />
+        <div className="flex flex-col gap-2 rounded-[24px] border-[1.5px] border-primary bg-surface p-2 shadow-lg focus-within:outline focus-within:outline-2 focus-within:outline-offset-[3px] focus-within:outline-focus sm:flex-row sm:rounded-full">
+          <div className="relative flex flex-1 items-center">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.7}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="pointer-events-none absolute left-[18px] h-5 w-5 text-primary"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <path d="M3 12h18M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18Z" />
+            </svg>
+            <Input
               type="text"
               placeholder="https://yourstore.com"
               value={value}
-              onChange={(e) => setValue(e.target.value)}
-              className="w-full rounded-lg bg-transparent py-2.5 pl-11 pr-4 text-base text-ink-900 focus:outline-none placeholder:text-ink-700/40"
-              aria-label="Store URL to scan"
+              onValueChange={(next) => setValue(next)}
+              className="w-full rounded-full border-0 bg-transparent py-3.5 pl-[50px] pr-4 text-[17px] leading-tight text-ink placeholder:text-ink-muted placeholder:opacity-100 focus:outline-none focus-visible:outline-none"
               autoComplete="url"
             />
           </div>
-          <button
-            type="submit"
-            disabled={loading}
-            className="group/btn inline-flex items-center justify-center gap-2 rounded-lg bg-brand-600 px-6 py-2.5 text-base font-semibold text-white shadow-lg shadow-brand-600/30 transition-all hover:bg-brand-700 hover:shadow-xl hover:shadow-brand-600/40 disabled:cursor-not-allowed disabled:opacity-60"
-          >
+          <Button type="submit" disabled={loading} className="btn btn-primary btn-lg w-full sm:w-auto">
             {loading ? (
               "Scanning…"
             ) : (
               <>
                 Scan now
-                <span className="transition-transform duration-200 group-hover/btn:translate-x-1">
-                  →
-                </span>
+                <span aria-hidden="true">→</span>
               </>
             )}
-          </button>
+          </Button>
         </div>
-      </div>
-      {error && (
-        <p className="mt-3 text-sm font-medium text-grade-f" role="alert">
-          {error}
-        </p>
-      )}
+        {error && (
+          <FieldError
+            match
+            role="alert"
+            className="mt-3 inline-block rounded-full bg-surface px-3 py-1 text-sm font-semibold text-grade-f-ink"
+          >
+            {error}
+          </FieldError>
+        )}
+      </Field>
     </form>
   );
 }

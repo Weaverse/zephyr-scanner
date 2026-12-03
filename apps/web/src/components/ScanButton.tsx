@@ -1,11 +1,10 @@
-import { useEffect, useState } from "react";
+import { Button } from "@ui-sdk/react/button";
+import { Progress, ProgressIndicator, ProgressTrack } from "@ui-sdk/react/progress";
+import { useEffect, useId, useState } from "react";
 import { autoScanOnLoad, runScan, scanMessage } from "../lib/scan-client";
 
 // Most scans take a few seconds; stop waiting after two minutes.
 const SCAN_TIMEOUT_MS = 120_000;
-
-const BUTTON_CLASS =
-  "inline-flex items-center gap-1.5 px-4 py-2 rounded-md border border-ink-200 bg-white text-sm font-medium shadow-sm transition-all hover:-translate-y-0.5 hover:border-brand-100 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0 disabled:hover:border-ink-200 disabled:hover:shadow-sm";
 
 interface Props {
   domain: string;
@@ -30,6 +29,7 @@ export default function ScanButton({ domain, fresh, autoStart }: Props) {
   const [hydrated, setHydrated] = useState(false);
   const [state, setState] = useState<State>({ kind: "idle" });
   const [elapsed, setElapsed] = useState(0);
+  const statusId = useId();
 
   async function scan() {
     setState({ kind: "scanning", startedAt: Date.now() });
@@ -61,13 +61,26 @@ export default function ScanButton({ domain, fresh, autoStart }: Props) {
   const busy = state.kind === "scanning" || state.kind === "loading";
   return (
     <div>
-      <button type="button" onClick={() => void scan()} disabled={!hydrated || busy} className={BUTTON_CLASS}>
+      <Button
+        type="button"
+        onClick={() => void scan()}
+        disabled={!hydrated || busy}
+        className={fresh ? "btn btn-secondary w-full sm:w-auto" : "btn btn-primary w-full sm:w-auto"}
+      >
         {busy ? <Spinner /> : fresh ? <RescanIcon /> : null}
         {busy ? "Scanning…" : fresh ? "Re-scan" : "Scan now"}
-      </button>
+      </Button>
+      {busy && (
+        // Indeterminate: a scan reports no progress until it's stored.
+        <Progress value={null} aria-labelledby={statusId} className="mt-4">
+          <ProgressTrack className="h-1.5 overflow-hidden rounded-full bg-surface">
+            <ProgressIndicator className="scan-progress h-full w-[38%] rounded-full bg-primary" />
+          </ProgressTrack>
+        </Progress>
+      )}
       <div aria-live="polite" className="text-sm">
         {state.kind === "scanning" && (
-          <p className="mt-2 text-ink-700">
+          <p id={statusId} className="mt-2.5 text-ink">
             Scanning {domain}. Most scans take under 30 seconds.{" "}
             {/* Hidden from screen readers so the live region isn't read out every second. */}
             <span aria-hidden="true" className="tabular-nums">
@@ -75,9 +88,13 @@ export default function ScanButton({ domain, fresh, autoStart }: Props) {
             </span>
           </p>
         )}
-        {state.kind === "loading" && <p className="mt-2 text-ink-700">Scan finished. Loading the results…</p>}
+        {state.kind === "loading" && (
+          <p id={statusId} className="mt-2.5 text-ink">
+            Scan finished. Loading the results…
+          </p>
+        )}
         {state.kind === "message" && (
-          <p className={state.error ? "mt-2 font-medium text-grade-f" : "mt-2 font-medium text-grade-d"}>
+          <p className={state.error ? "mt-2.5 font-medium text-grade-f-ink" : "mt-2.5 font-medium text-grade-d-ink"}>
             {state.text}
           </p>
         )}
