@@ -11,7 +11,7 @@ interface Policy {
   named: RegExp;
 }
 
-/** Policies Shopify Catalog requires, at the paths Shopify serves them. */
+/** Policies Shopify's AI channels require, at the paths Shopify serves them. */
 export const REQUIRED_POLICIES: ReadonlyArray<Policy> = [
   { handle: "terms-of-service", label: "terms of service", named: /\bterms\b/i },
   { handle: "privacy-policy", label: "privacy policy", named: /\bprivacy\b/i },
@@ -115,10 +115,11 @@ async function findPolicy(
 }
 
 /**
- * Shopify Catalog, which feeds AI shopping agents, needs the terms of
- * service, privacy and refund policies completed and excludes products behind
- * a storefront password
- * (https://help.shopify.com/en/manual/online-sales-channels/agentic-storefronts).
+ * Shopify's AI channels need the terms of service, privacy and refund
+ * policies completed
+ * (https://help.shopify.com/en/manual/online-sales-channels/agentic-storefronts),
+ * and Shopify Catalog, which feeds them, excludes products behind a storefront
+ * password (https://help.shopify.com/en/manual/shopify-catalog/requirements).
  * Policies are looked up on the storefront domain, then on the Shopify store
  * the UCP profile hands carts to; the password check covers both. When a
  * request the result depends on was blocked, the check is unscored unless
@@ -161,7 +162,7 @@ export const catalogEligibilityCheck: Check = {
       checkedOrigins: origins,
     };
 
-    // Catalog needs all three policies and no password. A password page or a
+    // Agents need all three policies and no password. A password page or a
     // missing policy fails the check whatever couldn't be checked; otherwise
     // anything unknown leaves it unscored.
     if (passwordAt.length === 0 && missing.length === 0 && (unknown.length > 0 || passwordUnknown.length > 0)) {
@@ -192,7 +193,7 @@ export const catalogEligibilityCheck: Check = {
         passwordAt.length > 0
           ? "Remove the storefront password (Online Store > Preferences in Shopify admin). Shopify Catalog leaves out products behind a password, so agents can't sell them."
           : missing.length > 0
-            ? `Complete the missing policies in Shopify admin (Settings > Policies): ${labels(missing)}. Shopify Catalog requires all three. A headless storefront should also serve them at /policies/{handle}, or redirect that path to its own page for the policy.`
+            ? `Complete the missing policies in Shopify admin (Settings > Policies): ${labels(missing)}. Shopify's AI channels require all three. A headless storefront should also serve them at /policies/{handle}, or redirect that path to its own page for the policy.`
             : undefined,
     };
   },
