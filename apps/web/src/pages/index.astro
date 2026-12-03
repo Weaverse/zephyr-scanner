@@ -23,7 +23,7 @@ const steps = [
   {
     num: "02",
     icon: icons.search,
-    title: "15 checks, 5 categories",
+    title: "12 checks, 5 categories",
     desc: "Discoverability, content, commerce protocols, product data, and checkout.",
   },
   {
@@ -40,26 +40,25 @@ const categoryCards = [
     icon: icons.search,
     accent: "bg-sky-50 text-sky-600 ring-sky-100",
     blurb: "Can agents find and crawl your store?",
-    checks: ["robots.txt with AI bot rules", "sitemap.xml", "hreflang"],
+    checks: ["robots.txt allows AI agents", "sitemap.xml"],
   },
   {
     title: "Content",
     icon: icons.doc,
     accent: "bg-violet-50 text-violet-600 ring-violet-100",
     blurb: "Is your content readable by machines?",
-    checks: ["llms.txt manifest", "markdown content negotiation"],
+    checks: ["agents.md or llms.txt", "Markdown for agents"],
   },
   {
     title: "Commerce",
     icon: icons.bag,
     accent: "bg-brand-50 text-brand-600 ring-brand-100",
-    blurb: "Do you speak the agent commerce protocols?",
+    blurb: "Is your store wired for agent commerce?",
     checks: [
       "UCP profile",
-      "MCP server card",
-      "ACP markers",
-      "x402 headers",
-      "WebMCP opt-in",
+      "Headless storefront wiring",
+      "Shopify Catalog eligibility",
+      "WebMCP tools",
     ],
   },
   {
@@ -73,8 +72,8 @@ const categoryCards = [
     title: "Checkout",
     icon: icons.card,
     accent: "bg-amber-50 text-amber-600 ring-amber-100",
-    blurb: "Can an agent complete a purchase?",
-    checks: ["cart permalinks", "checkout handoff URL"],
+    blurb: "Can an agent hand a cart to checkout?",
+    checks: ["cart permalink to checkout"],
   },
 ];
 ---
@@ -114,7 +113,7 @@ const categoryCards = [
       <p class="mt-6 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm text-zephyr-700">
         <span>Free. No signup.</span>
         <span class="text-zephyr-200">·</span>
-        <span>15 checks across 5 categories.</span>
+        <span>12 scored checks across 5 categories.</span>
         <span class="text-zephyr-200">·</span>
         <span>
           Built by
@@ -131,7 +130,9 @@ const categoryCards = [
     <div class="mb-8">
       <h2 class="text-2xl font-bold text-zephyr-900">What we check</h2>
       <p class="mt-1 text-zephyr-700">
-        15 checks across 5 categories — the signals AI agents look for.
+        12 scored checks across 5 categories: the signals AI shopping agents use. Emerging
+        protocols are shown on every report but not scored.
+        <a href="/methodology" class="font-medium text-brand-600 underline">How we score</a>.
       </p>
     </div>
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">

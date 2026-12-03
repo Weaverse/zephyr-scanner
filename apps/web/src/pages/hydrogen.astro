@@ -4,7 +4,7 @@ import Eyebrow from "../components/Eyebrow.astro";
 
 const title = "Is your Hydrogen store agent-ready? — Agent Ready";
 const description =
-  "The agent-readiness checklist for Shopify Hydrogen and headless storefronts. Why generic scanners miss headless, and the 15 checks that actually matter for AI commerce.";
+  "The agent-readiness checklist for Shopify Hydrogen and headless storefronts. Why generic scanners miss headless, and the checks that matter for AI commerce.";
 const canonical = "https://isyourstoreagentready.com/hydrogen";
 
 const icons = {
@@ -21,9 +21,8 @@ const checklist = [
     icon: icons.search,
     accent: "bg-sky-50 text-sky-600 ring-sky-100",
     items: [
-      "robots.txt is served by your Hydrogen app, not Shopify's online store — headless splits these, and most stores ship the framework default.",
+      "robots.txt is served by your Hydrogen app, not Shopify's online store, so check that it lets AI search and user-triggered agents reach your products.",
       "sitemap.xml routes resolve on your custom domain, not the myshopify.com origin.",
-      "AI bot user-agents (GPTBot, ClaudeBot, PerplexityBot, Google-Extended) have explicit rules.",
     ],
   },
   {
@@ -31,18 +30,18 @@ const checklist = [
     icon: icons.doc,
     accent: "bg-violet-50 text-violet-600 ring-violet-100",
     items: [
-      "llms.txt manifest at the domain root — the single highest-leverage file, and almost never present on a headless build.",
+      "agents.md or llms.txt at the domain root, as Markdown that points agents to your UCP profile, policies and sitemap. Shopify themes serve one by default; headless builds rarely do.",
       "Markdown content negotiation (Accept: text/markdown) for product and policy pages.",
     ],
   },
   {
-    cat: "Commerce protocols",
+    cat: "Agent commerce wiring",
     icon: icons.bag,
     accent: "bg-brand-50 text-brand-600 ring-brand-100",
     items: [
-      "UCP profile exposed at /.well-known/ucp — Shopify ships this on Liquid storefronts, but headless apps must wire it through themselves.",
-      "MCP server card discovery (SEP-2127).",
-      "ACP / x402 / WebMCP opt-in markers where applicable.",
+      "UCP profile at /.well-known/ucp on your own domain, advertised with rel=\"ucp\". Shopify themes get both by default; in Hydrogen, handleShopifyRoutes serves them.",
+      "/buy permalinks from your UCP profile redirect to checkout.",
+      "WebMCP tools load through ShopifyScripts, and the policies Shopify Catalog needs are published with no storefront password.",
     ],
   },
   {
@@ -60,8 +59,7 @@ const checklist = [
     icon: icons.card,
     accent: "bg-amber-50 text-amber-600 ring-amber-100",
     items: [
-      "Cart permalinks resolve.",
-      "Checkout handoff URL is reachable and not gated behind JS.",
+      "Cart permalinks for a real variant redirect to checkout.",
     ],
   },
 ];
@@ -119,8 +117,8 @@ const checklist = [
       The Hydrogen agent-readiness checklist
     </h2>
     <p class="text-zephyr-700 mb-6">
-      Fifteen checks across five categories. The ones most often missed on
-      headless builds are called out below.
+      Twelve scored checks across five categories. The ones most often missed
+      on headless builds are called out below.
     </p>
   </section>
 
