@@ -6,18 +6,24 @@ interface Props {
   description?: string;
   ogImage?: string;
   ogUrl?: string;
+  /** Defaults to this path on https://isyourstoreagentready.com. */
   canonical?: string;
+  /** Keep the page out of search results (no canonical link either). */
+  noindex?: boolean;
 }
+
+const SITE = "https://isyourstoreagentready.com";
 
 const {
   title = "Agent Ready — Is your store agent-ready?",
   description = "Free commerce-focused agent readiness scanner. Score your Shopify, Hydrogen, or commerce store against 15 checks for AI-agent readiness.",
   ogImage,
-  ogUrl,
-  canonical,
+  noindex = false,
 } = Astro.props;
 
 const path = Astro.url.pathname.replace(/\/$/, "") || "/";
+const canonical = noindex ? undefined : (Astro.props.canonical ?? `${SITE}${path}`);
+const ogUrl = Astro.props.ogUrl ?? canonical;
 const navItems = [
   { href: "/hydrogen", label: "Hydrogen" },
   { href: "/compare", label: "Compare" },
@@ -46,6 +52,7 @@ const isActive = (href: string) => path === href || path.startsWith(`${href}/`);
     <meta name="twitter:description" content={description} />
     {ogImage && <meta name="twitter:image" content={ogImage} />}
     {canonical && <link rel="canonical" href={canonical} />}
+    {noindex && <meta name="robots" content="noindex" />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   </head>
   <body class="bg-zephyr-50 text-zephyr-900 min-h-screen flex flex-col">

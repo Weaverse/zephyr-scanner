@@ -1,0 +1,20 @@
+# Agent Ready
+
+> Agent Ready (isyourstoreagentready.com) is a free scanner that checks how ready an online store is for AI shopping agents. It gives a 0 to 100 score and a fix for every failed check. Built by Weaverse.
+
+Agent Ready checks Shopify, Hydrogen and other headless storefronts for what AI agents use to find products and hand a cart to checkout: robots.txt access for AI agents, the sitemap, product structured data, cart permalinks, the UCP profile and more. Every check that fails comes with a fix.
+
+## Pages
+
+- [Scan a store](https://isyourstoreagentready.com/): enter a store's domain to scan it. Each store's latest result is at https://isyourstoreagentready.com/scan/{domain}.
+- [Hydrogen and headless stores](https://isyourstoreagentready.com/hydrogen): what headless storefronts need to wire up for agents.
+- [Leaderboard](https://isyourstoreagentready.com/leaderboard): stores ranked by score, rescanned daily.
+- [Compare](https://isyourstoreagentready.com/compare): how Agent Ready differs from other readiness scanners.
+- [About](https://isyourstoreagentready.com/about)
+
+## API
+
+- `GET https://api.isyourstoreagentready.com/scan/latest/{domain}` returns the latest stored scan for a store as JSON.
+- `GET https://api.isyourstoreagentready.com/scan?url={domain}` runs a scan, or returns one from the last hour. Rate-limited.
+- `GET https://api.isyourstoreagentready.com/leaderboard` returns ranked stores.
+- Source code and API docs: https://github.com/Weaverse/zephyr-scanner
