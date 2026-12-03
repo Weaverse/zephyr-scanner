@@ -258,20 +258,13 @@ const categoryCards = [
             <button
               id="embed-copy"
               type="button"
-              data-copy={`<a href="https://isyourstoreagentready.com/scan/yourstore.com">
-  <img src="https://isyourstoreagentready.com/badge/yourstore.com.svg"
-       alt="Agent readiness" />
-</a>`}
               class="ml-auto inline-flex items-center gap-1.5 rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-brand-700"
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
               <span id="embed-copy-label">Copy</span>
             </button>
           </div>
-          <pre class="code-pre whitespace-pre-wrap break-all p-5 font-mono text-xs leading-relaxed sm:text-sm"><code><span class="text-zephyr-100/40">&lt;a</span> <span class="text-sky-300">href</span><span class="text-zephyr-100/40">=</span><span class="text-emerald-300">"https://isyourstoreagentready.com/scan/yourstore.com"</span><span class="text-zephyr-100/40">&gt;</span>
-  <span class="text-zephyr-100/40">&lt;img</span> <span class="text-sky-300">src</span><span class="text-zephyr-100/40">=</span><span class="text-emerald-300">"https://isyourstoreagentready.com/badge/yourstore.com.svg"</span>
-       <span class="text-sky-300">alt</span><span class="text-zephyr-100/40">=</span><span class="text-emerald-300">"Agent readiness"</span> <span class="text-zephyr-100/40">/&gt;</span>
-<span class="text-zephyr-100/40">&lt;/a&gt;</span></code></pre>
+          <pre class="code-pre whitespace-pre-wrap break-all p-5 font-mono text-xs leading-relaxed sm:text-sm"><code id="embed-code"></code></pre>
         </div>
       </div>
     </div>
@@ -465,6 +458,31 @@ const categoryCards = [
       runCount();
     }
 
+    // The embed snippet is written into the page here rather than in the
+    // HTML: as server-rendered text its URLs were read by crawlers as links
+    // (for example /scan/yourstore.com&quot).
+    const SITE = ["https:", "", "isyourstoreagentready.com"].join("/");
+    const snippet = [
+      `<a href="${SITE}/scan/yourstore.com">`,
+      `  <img src="${SITE}/badge/yourstore.com.svg"`,
+      `       alt="Agent readiness" />`,
+      `</a>`,
+    ].join("\n");
+    const codeEl = document.getElementById("embed-code");
+    if (codeEl) {
+      const esc = (t: string) =>
+        t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      const tag = (t: string) => `<span class="text-zephyr-100/40">${esc(t)}</span>`;
+      const attr = (name: string, value: string) =>
+        `<span class="text-sky-300">${name}</span>${tag("=")}<span class="text-emerald-300">"${esc(value)}"</span>`;
+      codeEl.innerHTML = [
+        `${tag("<a")} ${attr("href", `${SITE}/scan/yourstore.com`)}${tag(">")}`,
+        `  ${tag("<img")} ${attr("src", `${SITE}/badge/yourstore.com.svg`)}`,
+        `       ${attr("alt", "Agent readiness")} ${tag("/>")}`,
+        tag("</a>"),
+      ].join("\n");
+    }
+
     // Robust copy: async Clipboard API with execCommand fallback + feedback.
     const copyBtn = document.getElementById("embed-copy");
     const copyLabel = document.getElementById("embed-copy-label");
@@ -486,7 +504,7 @@ const categoryCards = [
     }
     if (copyBtn && copyLabel) {
       copyBtn.addEventListener("click", async () => {
-        const text = copyBtn.getAttribute("data-copy") ?? "";
+        const text = snippet;
         let ok = false;
         try {
           if (navigator.clipboard?.writeText) {

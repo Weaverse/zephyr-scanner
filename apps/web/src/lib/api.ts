@@ -10,6 +10,8 @@ export type CheckCategory =
   | "product-data"
   | "checkout";
 
+export type UnscoredReason = "rate-limited" | "blocked" | "unreachable" | "no-sample" | "error";
+
 export interface CheckResult {
   id: string;
   name: string;
@@ -20,6 +22,8 @@ export interface CheckResult {
   detail: string;
   evidence?: Record<string, unknown>;
   fixHint?: string | null;
+  /** Set when the scanner couldn't evaluate the check; it doesn't count. */
+  unscored?: UnscoredReason;
   durationMs: number;
 }
 
@@ -28,6 +32,7 @@ export interface CategoryScore {
   score: number;
   passed: number;
   total: number;
+  unscored?: number;
 }
 
 export interface ScanScore {
@@ -35,6 +40,9 @@ export interface ScanScore {
   grade: Grade;
   passed: number;
   total: number;
+  /** Checks left out of the score (absent on scans stored before Dec 2026). */
+  unscored?: number;
+  incomplete?: boolean;
   categories: CategoryScore[];
 }
 
@@ -71,20 +79,53 @@ export interface LeaderboardResponse {
   entries: LeaderboardEntry[];
 }
 
-export async function fetchScan(
-  url: string,
-  opts: { fresh?: boolean } = {},
-): Promise<ScanResponse | { error: string }> {
+export type StoredScanResult =
+  | { kind: "found"; scan: ScanResponse }
+  | { kind: "none" }
+  | { kind: "invalid" }
+  | { kind: "error"; message: string };
+
+/** The latest stored scan for a domain. Never triggers a scan. */
+export async function fetchLatestScan(domain: string): Promise<StoredScanResult> {
   try {
-    const params = new URLSearchParams({ url });
+    const res = await fetch(`${API_BASE}/scan/latest/${encodeURIComponent(domain)}`);
+    if (res.status === 400) return { kind: "invalid" };
+    if (res.status === 404) return { kind: "none" };
+    if (!res.ok) return { kind: "error", message: `Scanner API returned HTTP ${res.status}.` };
+    return { kind: "found", scan: (await res.json()) as ScanResponse };
+  } catch (e) {
+    return { kind: "error", message: `Scanner unreachable: ${(e as Error).message}` };
+  }
+}
+
+export type ScanRunResult =
+  | { kind: "scan"; scan: ScanResponse }
+  | { kind: "invalid" }
+  | { kind: "throttled"; retryAfterSeconds: number }
+  | { kind: "error"; message: string };
+
+/**
+ * Run a scan for a visitor's explicit request. `fresh` skips the API's
+ * one-hour cache (the Rescan button); without it a scan from the last hour
+ * is reused. The API rate-limits fresh scans.
+ */
+export async function requestScan(
+  domain: string,
+  opts: { fresh?: boolean } = {},
+): Promise<ScanRunResult> {
+  try {
+    const params = new URLSearchParams({ url: domain });
     if (opts.fresh) params.set("fresh", "true");
     const res = await fetch(`${API_BASE}/scan?${params.toString()}`);
-    if (!res.ok) {
-      return { error: `Scanner API returned HTTP ${res.status}.` };
+    if (res.status === 400) return { kind: "invalid" };
+    if (res.status === 429) {
+      const body = (await res.json().catch(() => ({}))) as { retryAfter?: number };
+      return { kind: "throttled", retryAfterSeconds: body.retryAfter ?? 300 };
     }
-    return (await res.json()) as ScanResponse | { error: string };
+    if (!res.ok) return { kind: "error", message: `Scanner API returned HTTP ${res.status}.` };
+    return { kind: "scan", scan: (await res.json()) as ScanResponse };
   } catch (e) {
-    return { error: `Scanner unreachable: ${(e as Error).message}` };
+    return { kind: "error", message: `Scanner unreachable: ${(e as Error).message}` };
   }
 }
 

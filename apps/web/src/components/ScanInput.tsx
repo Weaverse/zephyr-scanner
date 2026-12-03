@@ -42,7 +42,18 @@ export default function ScanInput() {
       // ignore — same caveats as above
     }
     setLoading(true);
-    window.location.href = `/scan/${encodeURIComponent(domain)}`;
+    // POST, not a link: result pages only show stored scans on GET, so a scan
+    // runs only when someone asks for one (crawlers don't submit forms).
+    const form = document.createElement("form");
+    form.method = "post";
+    form.action = `/scan/${encodeURIComponent(domain)}`;
+    const mode = document.createElement("input");
+    mode.type = "hidden";
+    mode.name = "mode";
+    mode.value = "scan";
+    form.appendChild(mode);
+    document.body.appendChild(form);
+    form.submit();
   }
 
   return (

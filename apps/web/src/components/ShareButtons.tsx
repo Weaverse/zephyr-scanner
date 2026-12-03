@@ -31,6 +31,9 @@ function legacyCopy(text: string): boolean {
 
 export default function ShareButtons({ domain, score, grade }: Props) {
   const [copied, setCopied] = useState<CopyState | null>(null);
+  // The embed snippet is only rendered after a click. Server-rendered, its
+  // escaped URLs were read by crawlers as links such as /scan/x.com&quot.
+  const [showEmbed, setShowEmbed] = useState(false);
 
   const url = `https://isyourstoreagentready.com/scan/${domain}`;
   const tweet = `My Shopify store scored ${score}/100 on Agent Ready — the agent-readiness scanner for commerce.\n\nCheck yours: ${url}`;
@@ -47,6 +50,7 @@ export default function ShareButtons({ domain, score, grade }: Props) {
       ok = false;
     }
     if (!ok) ok = legacyCopy(text);
+    if (!ok && key === "embed") setShowEmbed(true);
     setCopied({ key, status: ok ? "copied" : "failed" });
     setTimeout(() => setCopied(null), 2400);
   }
@@ -82,15 +86,21 @@ export default function ShareButtons({ domain, score, grade }: Props) {
           {label("embed", "Copy badge embed")}
         </button>
       </div>
-      <details
-        className="text-sm text-zephyr-700"
-        open={copied?.key === "embed" && copied.status === "failed"}
-      >
-        <summary className="cursor-pointer select-none">Show badge embed code</summary>
-        <pre className="mt-2 p-3 rounded bg-zephyr-900 text-zephyr-100 text-xs overflow-x-auto font-mono">
-{embed}
-        </pre>
-      </details>
+      <div className="text-sm text-zephyr-700">
+        <button
+          type="button"
+          aria-expanded={showEmbed}
+          onClick={() => setShowEmbed((v) => !v)}
+          className="cursor-pointer select-none"
+        >
+          {showEmbed ? "Hide badge embed code" : "Show badge embed code"}
+        </button>
+        {showEmbed && (
+          <pre className="mt-2 p-3 rounded bg-zephyr-900 text-zephyr-100 text-xs overflow-x-auto font-mono">
+            {embed}
+          </pre>
+        )}
+      </div>
     </div>
   );
 }
