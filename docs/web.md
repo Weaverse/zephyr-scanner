@@ -151,8 +151,20 @@ Logo: `/logo.svg` next to the wordmark `Agent Ready` in Newsreader.
 
 ## Performance budget
 
-- Landing: <50KB JS, <500ms TTI on 4G
-- Result page: <100KB JS, SSR-rendered, <1s TTFB
+Client JavaScript per page, gzip: the page's scripts and its islands with everything they import, whether loaded with the page or later. The budgets are the React 19 and UI SDK sizes of Dec 2026 with about 10% headroom.
+
+| Page | Dec 2026 | Budget |
+|---|---|---|
+| Landing (`/`) | 98.9 KiB | 109 KiB |
+| Result page (`/scan/{domain}`) | 113.0 KiB | 124 KiB |
+| Result page with no scan yet | 93.5 KiB | 103 KiB |
+| Leaderboard | 103.1 KiB | 113 KiB |
+| Methodology, Hydrogen, About, Compare, 404 | 3.1 KiB | 3.4 KiB |
+
+Every page's HTML also carries the header's inline nav script (0.6 KiB gzip).
+
+- LCP, TBT and CLS must not regress against the previous release (lab: mobile emulation, 4x CPU slowdown, Slow 4G).
+- Result page: SSR-rendered, <1s TTFB
 - Lighthouse: 95+ on Performance/Accessibility/SEO/Best Practices
 
 ---
