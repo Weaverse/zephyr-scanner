@@ -1,5 +1,6 @@
 ---
-import { gradeColor, type Grade } from "../lib/api";
+import type { Grade } from "../lib/api";
+import { BAND_FILL, BAND_TONE, GRADE_LABEL, gradeBand, type Band } from "../lib/grades";
 
 interface Props {
   score: number;
@@ -7,82 +8,64 @@ interface Props {
 }
 
 const { score, grade } = Astro.props;
-const radius = 70;
-const circumference = 2 * Math.PI * radius;
-const offset = circumference - (score / 100) * circumference;
-const colorClass = gradeColor(grade);
 
-const gradeLabel: Record<Grade, string> = {
-  A: "Excellent",
-  B: "Good",
-  C: "Fair",
-  D: "Needs work",
-  F: "Critical",
-};
-const gradePill: Record<Grade, string> = {
-  A: "bg-grade-a/10 text-grade-a",
-  B: "bg-grade-b/10 text-grade-b",
-  C: "bg-grade-c/10 text-grade-c",
-  D: "bg-grade-d/10 text-grade-d",
-  F: "bg-grade-f/10 text-grade-f",
-};
+// The tide meter: the five grade bands, with a marker at the score, so the
+// grade boundaries show and not just the number.
+const bands: { band: Band; from: number; to: number; letter: string }[] = [
+  { band: "f", from: 0, to: 40, letter: "F" },
+  { band: "d", from: 40, to: 60, letter: "D" },
+  { band: "c", from: 60, to: 75, letter: "C" },
+  { band: "b", from: 75, to: 90, letter: "B" },
+  { band: "a", from: 90, to: 100, letter: "A" },
+];
+const marker = Math.max(0, Math.min(100, score));
 ---
 
-<div class="flex items-center justify-center">
-  <div class="relative w-52 h-52">
-    <svg width="208" height="208" viewBox="0 0 160 160" class="-rotate-90">
-      <circle
-        cx="80"
-        cy="80"
-        r={radius}
-        class="text-ink-100"
-        stroke="currentColor"
-        stroke-width="12"
-        fill="none"
-      />
-      <circle
-        cx="80"
-        cy="80"
-        r={radius}
-        class={`gauge-arc ${colorClass}`}
-        stroke="currentColor"
-        stroke-width="12"
-        fill="none"
-        stroke-linecap="round"
-        stroke-dasharray={circumference}
-        stroke-dashoffset={offset}
-        style={`--gauge-circ:${circumference}px; --gauge-off:${offset}px`}
-      />
-    </svg>
-    <div class="absolute inset-0 flex flex-col items-center justify-center">
-      <span class="text-6xl font-bold leading-none text-ink-900">{score}</span>
-      <span class="mt-1.5 text-xs font-medium text-ink-500">out of 100</span>
-      <span
-        class={`mt-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold ${gradePill[grade]}`}
-      >
-        <span class="font-mono">{grade}</span>
-        <span class="opacity-40">·</span>
-        {gradeLabel[grade]}
-      </span>
-    </div>
-  </div>
+<div class="font-display text-[104px] font-semibold leading-[0.9] tracking-[-0.04em] text-ink md:text-score md:tracking-[-0.04em]">
+  {score}
 </div>
-
-<style>
-  .gauge-arc {
-    animation: gauge-fill 1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  }
-  @keyframes gauge-fill {
-    from {
-      stroke-dashoffset: var(--gauge-circ);
+<div class="mt-2 text-sm text-ink-muted">out of 100</div>
+<span class={`mt-[18px] inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-md font-semibold ${BAND_TONE[gradeBand(grade)]}`}>
+  <span class="font-display text-lg leading-none">{grade}</span>
+  <span aria-hidden="true">·</span>
+  {GRADE_LABEL[grade]}
+</span>
+<div class="relative mt-7 pt-5" role="img" aria-label={`${score} out of 100`}>
+  <div class="relative h-2.5 rounded-full bg-track">
+    {
+      bands.map((b, i) => (
+        <span
+          class:list={[
+            "absolute top-0 h-2.5",
+            BAND_FILL[b.band],
+            i === 0 && "rounded-l-full",
+            i === bands.length - 1 && "rounded-r-full",
+            i > 0 && "shadow-[-2px_0_0_var(--surface)]",
+          ]}
+          style={`left:${b.from}%;width:${b.to - b.from}%`}
+        />
+      ))
     }
-    to {
-      stroke-dashoffset: var(--gauge-off);
+  </div>
+  {/* The letters are drawn with CSS so they stay out of the page's text and its Markdown version. */}
+  <div class="relative mt-1.5 h-5" aria-hidden="true">
+    {
+      bands.map((b) => (
+        <span
+          class="absolute top-0 font-display text-sm font-semibold text-ink-muted before:content-[attr(data-letter)]"
+          data-letter={b.letter}
+          style={`left:${b.from}%`}
+        />
+      ))
     }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .gauge-arc {
-      animation: none;
-    }
-  }
-</style>
+  </div>
+  <svg
+    class="absolute top-0 -ml-2 h-[26px] w-4 text-ink"
+    style={`left:${marker}%`}
+    viewBox="0 0 16 26"
+    aria-hidden="true"
+  >
+    <path d="M0 0h16L8 12z" fill="currentColor"></path>
+    <rect x="7" y="2" width="2" height="24" fill="currentColor"></rect>
+  </svg>
+</div>

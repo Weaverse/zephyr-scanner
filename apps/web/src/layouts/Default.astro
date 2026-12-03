@@ -42,6 +42,8 @@ const navItems = [
   { href: "/about", label: "About" },
 ];
 const isActive = (href: string) => path === href || path.startsWith(`${href}/`);
+// On phones the header's links wrap onto the lines under the logo as pills,
+// so no page scrolls sideways at 390 px.
 ---
 
 <!doctype html>
@@ -66,66 +68,48 @@ const isActive = (href: string) => path === href || path.startsWith(`${href}/`);
     {canonical && <link rel="canonical" href={canonical} />}
     {noindex && <meta name="robots" content="noindex" />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preload" href="/fonts/newsreader-600-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="ai-catalog" href="/.well-known/ai-catalog.json" type="application/json" />
     {jsonLd.map((data) => <script is:inline type="application/ld+json" set:html={jsonLdScript(data)} />)}
   </head>
-  <body class="bg-ink-50 text-ink-900 min-h-screen flex flex-col">
-    <header class="bg-gradient-to-r from-brand-700 to-brand-600 text-white shadow-sm">
-      <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 sm:px-6 sm:py-4">
-        <a href="/" class="flex items-center gap-2.5">
+  <body class="flex min-h-screen flex-col bg-page text-ink">
+    <header class="bg-aqua">
+      <div class="wrap flex flex-wrap items-center justify-between gap-x-6 gap-y-2.5 py-3.5 md:min-h-[76px] md:py-2">
+        <a href="/" class="inline-flex items-center gap-2.5 text-ink no-underline">
           <img
             src="/logo.svg"
             alt="Agent Ready logo"
             width="32"
             height="32"
-            class="h-8 w-8 shrink-0 drop-shadow-sm"
+            class="h-8 w-8 shrink-0 rounded-sm shadow-sm"
           />
-          <span class="font-mono text-xl font-bold text-white">Agent Ready</span>
+          <span class="font-display text-[24px] font-semibold leading-none tracking-[-0.01em]">Agent Ready</span>
         </a>
-        <nav aria-label="Main" class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm font-medium sm:gap-x-6">
+        <nav aria-label="Main" class="-mx-1 flex flex-wrap items-center gap-1 md:mx-0">
           {
-            navItems.map((item) => (
+            [...navItems, { href: "https://github.com/Weaverse/isyourstoreagentready", label: "GitHub" }, { href: "https://weaverse.io", label: "Powered by Weaverse" }].map((item) => (
               <a
                 href={item.href}
                 aria-current={isActive(item.href) ? "page" : undefined}
                 class:list={[
-                  "relative transition-colors",
-                  isActive(item.href)
-                    ? "font-semibold text-white after:absolute after:-bottom-1.5 after:left-0 after:right-0 after:h-0.5 after:rounded-full after:bg-white"
-                    : "text-white/80 hover:text-white",
+                  "whitespace-nowrap rounded-full px-3 py-[7px] text-sm font-medium text-ink no-underline transition-colors hover:bg-surface md:py-2 md:text-md",
+                  isActive(item.href) ? "bg-surface" : "bg-white/55 md:bg-transparent",
                 ]}
               >
                 {item.label}
               </a>
             ))
           }
-          <a
-            href="https://github.com/Weaverse/isyourstoreagentready"
-            class="text-white/80 transition-colors hover:text-white"
-          >
-            GitHub
-          </a>
-          <a
-            href="https://weaverse.io"
-            class="text-white/80 transition-colors hover:text-white"
-          >
-            Powered by Weaverse
-          </a>
         </nav>
       </div>
     </header>
     <main class="flex-1">
       <slot />
     </main>
-    <footer class="border-t border-ink-100 bg-white">
-      <div
-        class="max-w-6xl mx-auto flex flex-wrap justify-between gap-x-6 gap-y-2 px-4 py-6 text-sm text-ink-700 sm:px-6"
-      >
+    <footer class="border-t border-line bg-page">
+      <div class="wrap flex flex-wrap justify-between gap-x-6 gap-y-2 py-7 text-sm text-ink-muted">
         <span>MIT licensed · Built by Weaverse</span>
-        <a
-          href="https://github.com/Weaverse/isyourstoreagentready"
-          class="hover:text-brand-600"
-        >
+        <a href="https://github.com/Weaverse/isyourstoreagentready" class="text-ink-muted">
           github.com/Weaverse/isyourstoreagentready
         </a>
       </div>

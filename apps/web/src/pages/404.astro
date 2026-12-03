@@ -1,20 +1,20 @@
 ---
 import Default from "../layouts/Default.astro";
 import Eyebrow from "../components/Eyebrow.astro";
+import PageHero from "../components/PageHero.astro";
 ---
 
 <Default title="Page not found | Agent Ready" noindex>
-  <section class="max-w-3xl mx-auto px-6 py-24 text-center">
-    <Eyebrow label="404" />
-    <h1 class="mt-6 text-4xl font-bold tracking-tight text-ink-900">Page not found</h1>
-    <p class="mt-4 text-lg text-ink-700">
-      There's nothing at this address. To check a store, enter its domain on the homepage.
-    </p>
-    <a
-      href="/"
-      class="mt-8 inline-flex items-center gap-2 rounded-lg bg-brand-600 px-6 py-3 font-medium text-white shadow-sm transition-colors hover:bg-brand-700"
-    >
-      Scan a store
-    </a>
-  </section>
+  <PageHero>
+    <div class="py-6 md:py-10">
+      <Eyebrow label="404" />
+      <h1 class="mt-6 text-[36px] tracking-[-0.02em] md:text-5xl">Page not found</h1>
+      <p class="mt-4 text-lg text-ink-muted">
+        There's nothing at this address. To check a store, enter its domain on the homepage.
+      </p>
+      <a href="/" class="btn btn-primary btn-lg mt-8">
+        Scan a store
+      </a>
+    </div>
+  </PageHero>
 </Default>
