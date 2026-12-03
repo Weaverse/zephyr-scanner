@@ -34,7 +34,7 @@ export const ucpProfileCheck: Check = {
         detail: `No UCP profile: ${loaded.detail}.`,
         evidence: { profileUrl: loaded.url, status: loaded.status },
         fixHint:
-          "Serve your UCP profile at /.well-known/ucp. Shopify themes get one automatically; a headless storefront must serve or proxy it (see Headless storefront wiring).",
+          "Serve your UCP profile at /.well-known/ucp. Shopify themes and Hydrogen storefronts on Oxygen get one automatically; other headless storefronts must serve or proxy it (see Headless storefront wiring).",
       };
     }
 

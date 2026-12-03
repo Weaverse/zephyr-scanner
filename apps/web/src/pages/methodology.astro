@@ -112,7 +112,7 @@ const scored: Item[] = [
     weight: "Critical (3)",
     checks:
       'On the store\'s own domain: the UCP profile loads, rel="ucp" is advertised, and the /buy permalink from the profile reaches checkout. A failure comes with the fix for Hydrogen, Oxygen, Next.js or other storefronts.',
-    why: "Shopify themes get all three by default. Headless storefronts have to wire them, and when they don't, agents can't find the store's services or hand a cart to checkout.",
+    why: "Shopify themes get all three by default. Headless storefronts have to wire them (on Oxygen, Shopify serves the profile), and when they don't, agents can't find the store's services or hand a cart to checkout.",
     sources: [src.handleShopifyRoutes, src.hydrogenChangelog, src.permalinks],
   },
   {

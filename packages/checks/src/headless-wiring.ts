@@ -25,7 +25,7 @@ const PROFILE_FIX: Record<StackKey, string> = {
   liquid:
     "Shopify serves /.well-known/ucp for theme storefronts. If it's missing, check that this domain is connected to your Shopify store.",
   "hydrogen-oxygen":
-    "On Oxygen, Shopify answers /.well-known/ucp on your domain. If it's missing or refused, check that the storefront is connected to the right Shopify store and that your server still calls handleShopifyRoutes.",
+    "On Oxygen, Shopify answers /.well-known/ucp on your domain before requests reach your app. If it's missing or refused, check that the storefront is connected to the right Shopify store.",
   hydrogen:
     "Call handleShopifyRoutes in your Hydrogen server (Hydrogen 2026.10.0 or later). It serves /.well-known/ucp on your domain and forwards /buy permalinks to your Shopify store.",
   nextjs:
@@ -33,7 +33,7 @@ const PROFILE_FIX: Record<StackKey, string> = {
   other:
     "Proxy /.well-known/ucp and /buy/* from this domain to your Shopify store's domain so agents find your UCP profile and permalinks here.",
   unknown:
-    "Serve /.well-known/ucp on this domain. Shopify themes get it automatically, Hydrogen storefronts serve it with handleShopifyRoutes, and other headless storefronts can proxy it from your Shopify store's domain.",
+    "Serve /.well-known/ucp on this domain. Shopify themes and Hydrogen storefronts on Oxygen get it automatically. Hydrogen elsewhere serves it with handleShopifyRoutes, and other headless storefronts can proxy it from your Shopify store's domain.",
 };
 
 const REL_FIX: Record<Stack, string> = {
