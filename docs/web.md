@@ -1,8 +1,8 @@
 # Web App Spec — `apps/web`
 
 **Stack:** Astro + Tailwind CSS + minimal React islands.
-**Deploy:** Cloudflare Pages.
-**Domain:** `zephyr.build` (and `www.zephyr.build` redirect).
+**Deploy:** Cloudflare Pages, `output: "server"` (every page renders in the Pages Function).
+**Domain:** `isyourstoreagentready.com`. `src/middleware.ts` sends `zephyr.build`, `www.zephyr.build` and `www.isyourstoreagentready.com` to it with a 301. Every page has a canonical link to `https://isyourstoreagentready.com{path}`; unknown paths render `src/pages/404.astro` with status 404. `public/llms.txt` describes the site for agents.
 
 ---
 
@@ -29,11 +29,13 @@
 
 ### `/scan/[domain]` — Result page
 
-Fetches `GET /scan?url={domain}` server-side in Astro, renders SSR.
+`GET` renders the latest stored scan from `GET /scan/latest/{domain}` and never runs a scan, so crawlers can't trigger scans. A domain that isn't a plausible hostname returns 404; a valid domain with no stored scan shows "hasn't been scanned yet" with a Scan now button (`noindex`).
+
+Scans run only on `POST` to the same URL: the homepage scan form posts `mode=scan` (reuses a scan from the last hour) and the Re-scan button posts `mode=rescan` (`fresh=true`, rate-limited by the API). A throttled rescan shows the stored scan with a "try again in about N minutes" notice.
 
 **Sections:**
 
-1. **Result header** — big domain name, scan timestamp, "Re-scan" button (links with `?fresh=true`)
+1. **Result header** — big domain name, scan timestamp, "Re-scan" button (a POST form)
 2. **Big score** — large circular gauge, overall number + grade letter. Color: green (A/B), yellow (C), red (D/F).
 3. **Limited-coverage banner** (conditional, when `meta.limitedCoverage === true`):
    > ⚠️ Scanner is in early development. This score reflects {checksCovered} of {checksTotal} planned checks. Full coverage coming soon.
@@ -42,7 +44,7 @@ Fetches `GET /scan?url={domain}` server-side in Astro, renders SSR.
 6. **Share row**
    - Twitter share button (pre-filled tweet)
    - Copy link button
-   - Embed badge code (textarea + copy button)
+   - Embed badge code (copy button; the code is only rendered after a click, so crawlers never read its URLs)
 7. **CTA card** — "Built on Hydrogen? Get these issues fixed automatically with [Weaverse →]"
 
 ### `/leaderboard`
