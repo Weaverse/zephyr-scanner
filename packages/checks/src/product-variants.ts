@@ -36,7 +36,7 @@ export const productVariantsCheck: Check = {
       return {
         passed: false,
         score: 0,
-        detail: "No Product JSON-LD block found — pricing and availability are invisible to agents.",
+        detail: "No Product JSON-LD block found, so pricing and availability are invisible to agents.",
         evidence: { sampledPdp: pdp.url },
         fixHint:
           "Add a Product JSON-LD block first (see the product-jsonld check). Then ensure offers.price and offers.availability are populated.",
