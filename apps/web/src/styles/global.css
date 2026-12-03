@@ -195,6 +195,34 @@
   display: inline-flex;
 }
 
+/* The header's links below lg: one row that scrolls sideways without a
+   scrollbar. A fade marks each side with more links; the script after the nav
+   in Default.astro sets data-overflow. Without it, phones fade the end. */
+.nav-row {
+  scrollbar-width: none;
+}
+.nav-row::-webkit-scrollbar {
+  display: none;
+}
+.nav-row[data-overflow="end"] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+}
+.nav-row[data-overflow="start"] {
+  mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent);
+}
+.nav-row[data-overflow="both"] {
+  mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+}
+@media (max-width: 1023.98px) {
+  .nav-row:not([data-overflow]) {
+    mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+  }
+}
+/* A focused link is scrolled into view; drop the fade so its ring shows whole. */
+.nav-row:focus-within {
+  mask-image: none;
+}
+
 /* Raw evidence: JSON colored by src/lib/json-html.ts. */
 .evidence .k {
   color: var(--grade-a-ink);

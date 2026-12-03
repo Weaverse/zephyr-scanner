@@ -12,7 +12,7 @@
 
 **Sections, top to bottom:**
 
-1. **Nav bar** — left: Agent Ready logo and wordmark. Right: Hydrogen, Compare, Leaderboard, Methodology, About, GitHub, "Powered by Weaverse". On phones the links wrap onto the next lines under the logo, so no page scrolls sideways at 390 px.
+1. **Nav bar** — left: Agent Ready logo and wordmark. Right: Hydrogen, Compare, Leaderboard, Methodology, About, GitHub, "Powered by Weaverse". Below 1024 px the links are one row of pills under the logo that scrolls sideways by itself, with no scrollbar: a fade marks the side with more links, and the current page's link is scrolled into view on load. The page itself never scrolls sideways.
 2. **Hero**
    - Headline: **Shopify built the rails.**
    - Sub-headline: **Agent Ready tells you if your store is on them.**
