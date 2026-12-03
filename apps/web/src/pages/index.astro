@@ -1,5 +1,7 @@
 ---
 import Default from "../layouts/Default.astro";
+import { DEFAULT_DESCRIPTION } from "../lib/site";
+import { homeStructuredData } from "../lib/structured-data";
 import ScanInput from "../components/ScanInput";
 
 // Inline outline icons (Heroicons), colored via the wrapper's text color.
@@ -78,7 +80,7 @@ const categoryCards = [
 ];
 ---
 
-<Default>
+<Default structuredData={[homeStructuredData(DEFAULT_DESCRIPTION)]}>
   <!-- Hero -->
   <section class="relative overflow-hidden border-b border-ink-100 bg-gradient-to-b from-brand-50/70 via-white to-white">
     <div class="hero-grid pointer-events-none absolute inset-0" aria-hidden="true"></div>

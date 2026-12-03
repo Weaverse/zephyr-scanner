@@ -42,7 +42,8 @@ isyourstoreagentready/
 ├── packages/
 │   ├── checks/       # Individual check modules (pure TS)
 │   ├── scoring/      # Weighted scoring rubric
-│   └── badge/        # SVG badge generator
+│   ├── badge/        # SVG badge generator
+│   └── discovery/    # Agent-facing documents: MCP tools, server card, OpenAPI, catalogs, skill
 └── docs/specs/       # UCP, ACP, MPP, x402, WebMCP spec briefs
 ```
 
