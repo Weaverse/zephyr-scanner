@@ -81,6 +81,7 @@ enabled = true
 | `cache:<sha256(url)>`      | gzipped JSON `ScanResponse`    | 1 hour | Re-scan deduplication          |
 | `rl:ip:<ip>:<hour-bucket>` | integer count                  | 1 hour | Rate limit per IP              |
 | `rl:url:<sha256(url)>`     | timestamp                      | 5 min  | Rate limit per target          |
+| `cron:scoring-revision:<domain>` | `SCORING_REVISION` the alert history was scored under | none | Re-baseline alerts once per domain after a scoring change |
 
 **id format:** `nanoid(12)`. Used in URLs (`zephyr.build/scan/<id>`),
 badges (`/badge/<id>.svg`), and OG images (`/og/<id>.png`).

@@ -201,7 +201,7 @@ Top stores by overall score.
 - KV `scan:{id}` → 1 week; R2 `reports/{yyyy}/{mm}/{dd}/{id}.json` keeps every scan
 - D1 `scans` → one row per complete scan; feeds the leaderboard, `/scan/latest/{domain}`, badges and OG images
 - Badges, OG images and `/scan/latest` read stored scans and never scan
-- The daily cron (02:00 UTC) rescans every leaderboard domain, least recently scanned first, two at a time, then runs change detection for alert subscribers. When `SCORING_REVISION` (`apps/api/src/cron.ts`) changes, the next run re-baselines alert history without emailing, since the scores moved because the scanner changed
+- The daily cron (02:00 UTC) rescans every leaderboard domain, least recently scanned first, two at a time, then runs change detection for alert subscribers. When `SCORING_REVISION` (`apps/api/src/cron.ts`) changes, each subscribed domain's next conclusive scan re-baselines its alert history without emailing, since the score moved because the scanner changed. The revision is kept per domain in KV (`cron:scoring-revision:{domain}`), so a store whose scan was inconclusive on the first run is re-baselined on its next conclusive one
 
 ## Outbound requests (scanner to store)
 

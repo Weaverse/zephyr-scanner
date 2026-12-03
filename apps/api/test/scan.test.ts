@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { app } from "../src/index.js";
-import { rescanLeaderboard } from "../src/cron.js";
+import { rescanLeaderboard, runChangeDetection } from "../src/cron.js";
 import type { Env } from "../src/env.js";
+import type { StoredScan } from "../src/storage.js";
 
 const originalFetch = globalThis.fetch;
 let fetchMock: ReturnType<typeof vi.fn>;
@@ -213,33 +214,106 @@ describe("daily cron", () => {
 });
 
 describe("change detection", () => {
-  it("re-baselines without alerting on the first run after scoring changes", async () => {
-    const { runChangeDetection, SCORING_REVISION } = await import("../src/cron.js");
+  type HistoryRow = { last_overall: number; last_grade: string; last_critical_passed: number };
+
+  /** D1 stand-in that keeps scan_history rows. */
+  function historyDb(rows: Record<string, HistoryRow>) {
+    return {
+      prepare(sql: string) {
+        let args: unknown[] = [];
+        const stmt = {
+          bind: (...a: unknown[]) => ((args = a), stmt),
+          first: async () => (sql.includes("FROM scan_history") ? (rows[String(args[0])] ?? null) : null),
+          run: async () => {
+            if (sql.includes("INSERT INTO scan_history")) {
+              const [domain, overall, grade, critical] = args;
+              rows[String(domain)] = {
+                last_overall: Number(overall),
+                last_grade: String(grade),
+                last_critical_passed: Number(critical),
+              };
+            }
+            return {};
+          },
+        };
+        return stmt;
+      },
+    };
+  }
+
+  /** A stored scan of shop.dev for the cron to reuse, so no store is fetched. */
+  function storedScan(result: number | "inconclusive"): StoredScan {
+    const overall = result === "inconclusive" ? 40 : result;
+    return {
+      id: "scan1",
+      target: "https://shop.dev/",
+      scannedAt: "2026-12-10T02:00:00.000Z",
+      meta: { apiVersion: "0.2.0", checksCovered: 1, checksTotal: 1, limitedCoverage: false, cached: false, durationMs: 1 },
+      score: { overall, grade: overall >= 90 ? "A" : "D", passed: 1, total: 1, incomplete: false, categories: [] },
+      results: [
+        {
+          id: "ucp-profile",
+          name: "UCP profile",
+          category: "commerce",
+          severity: "critical",
+          passed: result !== "inconclusive",
+          score: result === "inconclusive" ? 0 : 100,
+          detail: "",
+          durationMs: 1,
+          // A critical check the store rate-limited makes the scan inconclusive.
+          ...(result === "inconclusive" ? { unscored: "rate-limited" } : {}),
+        },
+      ],
+    } as unknown as StoredScan;
+  }
+
+  /** A subscriber to shop.dev whose history was scored before SCORING_REVISION. */
+  function subscriberBeforeRevision() {
+    const history: Record<string, HistoryRow> = {
+      "shop.dev": { last_overall: 59, last_grade: "D", last_critical_passed: 0 },
+    };
     const kv = new Map<string, string>();
     const env = {
-      ...envWith(fakeDb()),
+      DB: historyDb(history),
       AGENT_SECRET: "test",
       SCANS: {
         get: async (k: string) => kv.get(k) ?? null,
         put: async (k: string, v: string) => void kv.set(k, v),
       },
     } as unknown as Env;
-    const posted: string[] = [];
-    globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
+    const emails: Array<Record<string, string>> = [];
+    globalThis.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       if (url.includes("/api/contacts/list")) {
         return new Response(JSON.stringify({ contacts: [{ email: "a@example.org", shopDomain: "shop.dev" }] }));
       }
       if (url.includes("/api/contacts/event")) {
-        posted.push(url);
+        emails.push(JSON.parse(String(init?.body)).properties);
         return new Response("{}");
       }
-      return storeFetch()(input);
+      throw new Error(`unexpected request ${url}`);
     }) as unknown as typeof fetch;
+    const run = (result: number | "inconclusive") =>
+      runChangeDetection(env, new Map([["shop.dev", storedScan(result)]]));
+    return { history, emails, run };
+  }
 
-    const summary = await runChangeDetection(env);
-    expect(summary.rebaselined).toBe(1);
-    expect(posted).toEqual([]);
-    expect(kv.get("cron:scoring-revision")).toBe(SCORING_REVISION);
+  it("re-baselines a store that was inconclusive on the first run after a scoring change on its next conclusive scan, without an email", async () => {
+    const sub = subscriberBeforeRevision();
+    expect(await sub.run("inconclusive")).toMatchObject({ inconclusive: 1 });
+    expect(sub.history["shop.dev"]!.last_overall).toBe(59);
+
+    expect(await sub.run(95)).toMatchObject({ rebaselined: 1, alerted: 0 });
+    expect(sub.history["shop.dev"]!.last_overall).toBe(95);
+    expect(sub.emails).toEqual([]);
+  });
+
+  it("alerts as usual once a store has been re-baselined", async () => {
+    const sub = subscriberBeforeRevision();
+    expect(await sub.run(95)).toMatchObject({ rebaselined: 1, alerted: 0 });
+    expect(sub.emails).toEqual([]);
+
+    expect(await sub.run(80)).toMatchObject({ alerted: 1 });
+    expect(sub.emails).toEqual([expect.objectContaining({ domain: "shop.dev", beforeScore: "95", afterScore: "80" })]);
   });
 });
