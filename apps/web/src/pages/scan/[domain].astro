@@ -57,18 +57,18 @@ const canonical = `https://isyourstoreagentready.com/scan/${domain}`;
     }
     {
       !data && (
-        <div class="rounded-2xl border border-zephyr-100 bg-white p-6 sm:p-8">
+        <div class="rounded-2xl border border-ink-100 bg-white p-6 sm:p-8">
           <Eyebrow label="Scan report" />
-          <h1 class="mt-3 text-2xl font-bold text-zephyr-900 break-all">
+          <h1 class="mt-3 text-2xl font-bold text-ink-900 break-all">
             {notScanned ? `${domain} hasn't been scanned yet` : domain}
           </h1>
-          <p class="mt-2 text-zephyr-700">
+          <p class="mt-2 text-ink-700">
             Run a scan to see how ready this store is for AI shopping agents. It takes a few seconds.
           </p>
           <div class="mt-5">
             <ScanButton client:load domain={domain} fresh={false} autoStart={notScanned} />
             <noscript>
-              <p class="mt-2 text-sm text-zephyr-700">Scanning needs JavaScript.</p>
+              <p class="mt-2 text-sm text-ink-700">Scanning needs JavaScript.</p>
             </noscript>
           </div>
         </div>
@@ -77,13 +77,13 @@ const canonical = `https://isyourstoreagentready.com/scan/${domain}`;
     {
       data && (
         <>
-          <div class="relative overflow-hidden rounded-2xl border border-zephyr-100 bg-gradient-to-br from-brand-50/70 via-white to-white p-6 sm:p-8 mb-8">
+          <div class="relative overflow-hidden rounded-2xl border border-ink-100 bg-gradient-to-br from-brand-50/70 via-white to-white p-6 sm:p-8 mb-8">
             <div class="hero-grid pointer-events-none absolute inset-0" aria-hidden="true"></div>
             <div class="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-brand-500/15 blur-3xl" aria-hidden="true"></div>
             <div class="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div>
                 <Eyebrow label="Scan report" />
-                <h1 class="mt-3 flex items-center gap-2.5 text-3xl font-bold text-zephyr-900 break-all">
+                <h1 class="mt-3 flex items-center gap-2.5 text-3xl font-bold text-ink-900 break-all">
                   <svg
                     viewBox="0 0 24 24"
                     fill="none"
@@ -98,7 +98,7 @@ const canonical = `https://isyourstoreagentready.com/scan/${domain}`;
                   </svg>
                   {new URL(data.target).hostname}
                 </h1>
-                <p class="text-sm text-zephyr-700">
+                <p class="text-sm text-ink-700">
                   Scanned {new Date(data.scannedAt).toLocaleString()} ·{" "}
                   {methodology === "v2" ? (
                     <a href="/methodology" class="underline hover:text-brand-600">Methodology v2, Dec 2026</a>
@@ -113,7 +113,7 @@ const canonical = `https://isyourstoreagentready.com/scan/${domain}`;
               <div class="self-start sm:self-auto sm:max-w-xs">
                 <ScanButton client:load domain={domain} fresh={true} autoStart={false} />
                 <noscript>
-                  <p class="mt-2 text-sm text-zephyr-700">Scanning needs JavaScript.</p>
+                  <p class="mt-2 text-sm text-ink-700">Scanning needs JavaScript.</p>
                 </noscript>
               </div>
             </div>
@@ -136,16 +136,16 @@ const canonical = `https://isyourstoreagentready.com/scan/${domain}`;
             />
           )}
 
-          <div class="mb-12 grid items-stretch gap-8 rounded-xl border border-zephyr-100 bg-white p-6 lg:grid-cols-[1fr_2fr] lg:gap-10 lg:divide-x lg:divide-zephyr-100">
+          <div class="mb-12 grid items-stretch gap-8 rounded-xl border border-ink-100 bg-white p-6 lg:grid-cols-[1fr_2fr] lg:gap-10 lg:divide-x lg:divide-ink-100">
             <div class="flex flex-col items-center justify-center lg:pr-2">
               <ScoreGauge score={data.score.overall} grade={data.score.grade} />
-              <p class="mt-4 text-center text-sm text-zephyr-700">
+              <p class="mt-4 text-center text-sm text-ink-700">
                 {data.score.passed} of {data.score.total} checks passed
                 {unscored > 0 && <span class="block">{unscored} couldn't be checked</span>}
               </p>
             </div>
             <div class="lg:pl-8">
-              <h2 class="mb-4 text-lg font-semibold text-zephyr-900">
+              <h2 class="mb-4 text-lg font-semibold text-ink-900">
                 Category breakdown
               </h2>
               <CategoryBars categories={data.score.categories} />
@@ -153,7 +153,7 @@ const canonical = `https://isyourstoreagentready.com/scan/${domain}`;
           </div>
 
           <section class="mb-12">
-            <h2 class="text-2xl font-bold text-zephyr-900 mb-6">Check results</h2>
+            <h2 class="text-2xl font-bold text-ink-900 mb-6">Check results</h2>
             <CheckList
               results={data.results}
               categories={data.score.categories}
@@ -163,15 +163,15 @@ const canonical = `https://isyourstoreagentready.com/scan/${domain}`;
             </div>
           </section>
 
-          <section class="bg-white border border-zephyr-100 rounded-xl p-6 mb-6">
-            <h2 class="text-lg font-semibold mb-3 text-zephyr-900">
+          <section class="bg-white border border-ink-100 rounded-xl p-6 mb-6">
+            <h2 class="text-lg font-semibold mb-3 text-ink-900">
               Watch this store for changes
             </h2>
             <SubscribeForm client:load domain={new URL(data.target).hostname} />
           </section>
 
-          <section class="bg-white border border-zephyr-100 rounded-xl p-6 mb-12">
-            <h2 class="text-lg font-semibold mb-3 text-zephyr-900">Share this</h2>
+          <section class="bg-white border border-ink-100 rounded-xl p-6 mb-12">
+            <h2 class="text-lg font-semibold mb-3 text-ink-900">Share this</h2>
             <ShareButtons
               client:load
               domain={new URL(data.target).hostname}
@@ -180,7 +180,7 @@ const canonical = `https://isyourstoreagentready.com/scan/${domain}`;
             />
           </section>
 
-          <aside class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-zephyr-900 via-zephyr-900 to-[#0b1220] p-6 text-white sm:p-8">
+          <aside class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-ink-900 via-ink-900 to-[#0b1220] p-6 text-white sm:p-8">
             <div class="hero-grid-dark pointer-events-none absolute inset-0" aria-hidden="true"></div>
             <div class="pointer-events-none absolute -left-16 -top-20 h-60 w-60 rounded-full bg-brand-500/25 blur-3xl" aria-hidden="true"></div>
             <div class="pointer-events-none absolute -bottom-24 right-0 h-60 w-60 rounded-full bg-sky-500/15 blur-3xl" aria-hidden="true"></div>
@@ -194,7 +194,7 @@ const canonical = `https://isyourstoreagentready.com/scan/${domain}`;
                     Done-for-you fixes
                   </span>
                   <h3 class="mt-0.5 text-xl font-bold">Built on Hydrogen?</h3>
-                  <p class="mt-1 max-w-md text-sm text-zephyr-100/70">
+                  <p class="mt-1 max-w-md text-sm text-ink-100/70">
                     Weaverse fixes these agent-readiness gaps for you (structured
                     data, protocol endpoints, and more) right inside your
                     Hydrogen storefront.
@@ -203,7 +203,7 @@ const canonical = `https://isyourstoreagentready.com/scan/${domain}`;
               </div>
               <a
                 href="https://weaverse.io"
-                class="group/cta inline-flex shrink-0 items-center gap-2 rounded-lg bg-white px-5 py-3 text-sm font-semibold text-zephyr-900 shadow-lg transition-shadow hover:shadow-xl"
+                class="group/cta inline-flex shrink-0 items-center gap-2 rounded-lg bg-white px-5 py-3 text-sm font-semibold text-ink-900 shadow-lg transition-shadow hover:shadow-xl"
               >
                 Explore Weaverse
                 <span class="transition-transform duration-200 group-hover/cta:translate-x-1">

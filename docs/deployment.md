@@ -1,4 +1,4 @@
-# Deployment — Zephyr Scanner
+# Deployment
 
 All infra lives in **Cloudflare** under the Weaverse account. Single-vendor on
 purpose: Workers (API), Pages (web), KV (cache), R2 (reports), D1 (leaderboard).
@@ -7,16 +7,18 @@ purpose: Workers (API), Pages (web), KV (cache), R2 (reports), D1 (leaderboard).
 
 | Domain          | Points to                  | Service          |
 |-----------------|----------------------------|------------------|
-| `zephyr.build`  | Cloudflare Pages (`apps/web`) | Landing + result UI |
-| `api.zephyr.build` | Cloudflare Workers (`apps/api`) | Scan engine |
+| `isyourstoreagentready.com`  | Cloudflare Pages (`apps/web`) | Landing + result UI |
+| `api.isyourstoreagentready.com` | Cloudflare Workers (`apps/api`) | Scan engine |
 | `weaverse.ai`   | (later) Weaverse marketing | — |
 | `weaverse.io`   | Existing Weaverse site     | — |
 
-**DNS setup (Boss):**
-1. Add `zephyr.build` to the Weaverse Cloudflare account as a zone.
+The old hosts stay attached: `zephyr.build` and `www.zephyr.build` redirect to `isyourstoreagentready.com` with a 301 (`apps/web/src/lib/redirect.ts`), and `api.zephyr.build` still routes to the API Worker (`apps/api/wrangler.toml`). Badges already embedded on stores load from them.
+
+**DNS setup:**
+1. Add `isyourstoreagentready.com` to the Weaverse Cloudflare account as a zone.
 2. Set nameservers at the registrar to Cloudflare's.
-3. Pages domain `zephyr.build` + `www.zephyr.build` → automatic A/CNAME records.
-4. Workers custom domain `api.zephyr.build` → automatic AAAA record after `wrangler deploy --custom-domain`.
+3. Pages domain `isyourstoreagentready.com` + `www.isyourstoreagentready.com` → automatic A/CNAME records.
+4. Workers custom domain `api.isyourstoreagentready.com` → automatic AAAA record when the Worker deploys with the route in `wrangler.toml`.
 
 ## Cloudflare resources to create
 
@@ -40,13 +42,14 @@ Capture all IDs returned by these commands — they go into `wrangler.toml`.
 ## `apps/api/wrangler.toml`
 
 ```toml
-name = "zephyr-api"
+name = "zephyr-scanner-api"
 main = "src/index.ts"
 compatibility_date = "2025-01-01"
 compatibility_flags = ["nodejs_compat"]
 
-# Custom domain (after first deploy + DNS)
+# Custom domains (after first deploy + DNS)
 routes = [
+  { pattern = "api.isyourstoreagentready.com", custom_domain = true },
   { pattern = "api.zephyr.build", custom_domain = true }
 ]
 
@@ -83,7 +86,7 @@ enabled = true
 | `rl:url:<sha256(url)>`     | timestamp                      | 5 min  | Rate limit per target          |
 | `cron:alert-baseline:<domain>` | JSON `{ revision, scored }`: the `SCORING_REVISION` and the scored check ids the alert history was computed over | none | Compare scores only over the same checks; re-baseline quietly when they differ |
 
-**id format:** `nanoid(12)`. Used in URLs (`zephyr.build/scan/<id>`),
+**id format:** `nanoid(12)`. Used in URLs (`isyourstoreagentready.com/scan/<id>`),
 badges (`/badge/<id>.svg`), and OG images (`/og/<id>.png`).
 
 ## R2 layout (`zephyr-reports` bucket)
@@ -150,7 +153,7 @@ wrangler secret put PERPLEXITY_API_KEY
 
 ### `apps/web` (Pages)
 
-`PUBLIC_API_BASE` — `https://api.zephyr.build` (prod) / `http://localhost:8787` (dev). Set
+`PUBLIC_API_BASE` — `https://api.isyourstoreagentready.com` (prod) / `http://localhost:8787` (dev). Set
 via Pages dashboard or `.env` for local.
 
 ## How it deploys
@@ -189,7 +192,7 @@ Implemented in `apps/api/src/rate-limit.ts` for `GET /scan` when it would run a 
 
 - **Per IP:** 10 scans an hour (`rl:ip:<ip>:<hour-bucket>`), keyed on `CF-Connecting-IP`. The website calls `/scan` from the visitor's browser, so each visitor has their own quota. A request from a Worker or Pages Function to another zone carries Cloudflare's shared Workers address in `CF-Connecting-IP` ([Cloudflare docs](https://developers.cloudflare.com/fundamentals/reference/http-headers/#cf-connecting-ip-in-worker-subrequests)), so a server-side caller would share one quota with every visitor.
 - **Per store:** 1 scan every 5 minutes (`rl:url:<sha256(url)>`).
-- **Bypass:** the daily cron and the seed script send `X-Zephyr-Internal: <INTERNAL_SECRET>`.
+- **Bypass:** the daily cron and the seed script send `X-Agent-Ready-Internal: <INTERNAL_SECRET>`.
 
 When throttled:
 ```http
@@ -217,24 +220,23 @@ The per-store limit answers `{"error":"scan rate-limited for this URL","retryAft
 The scanner identifies itself on every outbound `fetch`:
 
 ```
-User-Agent: ZephyrScanner/0.1 (+https://zephyr.build)
+User-Agent: AgentReadyBot/<API_VERSION> (+https://isyourstoreagentready.com)
 ```
 
-We respect `Disallow: ZephyrScanner` in target `robots.txt` — if present, the
-scan returns an early `{ error: "scan blocked by robots.txt" }`.
-
-This is non-negotiable for trust. Document it on `zephyr.build/about`.
+`USER_AGENT` in `apps/api/src/env.ts` sets it (`API_VERSION` is `0.3.0`). Scans send
+GET requests only. The About page (`isyourstoreagentready.com/about`) and `/methodology`
+document this.
 
 ## Pre-launch checklist
 
-- [ ] DNS for `zephyr.build` delegated to Cloudflare
-- [ ] Cloudflare Pages project `zephyr-web` created
-- [ ] Workers project `zephyr-api` created
+- [ ] DNS for `isyourstoreagentready.com` delegated to Cloudflare
+- [ ] Cloudflare Pages project `zephyr-scanner` created
+- [ ] Workers project `zephyr-scanner-api` created
 - [ ] KV namespace `SCANS` created (prod + preview)
 - [ ] R2 bucket `zephyr-reports` created
 - [ ] D1 database `zephyr` created + migrations applied
 - [ ] GitHub Actions secrets set (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`)
-- [ ] Custom domains pointed (`zephyr.build`, `api.zephyr.build`)
+- [ ] Custom domains pointed (`isyourstoreagentready.com`, `api.isyourstoreagentready.com`); the old `zephyr.build` hosts stay attached for redirects and embedded badges
 - [ ] First manual `wrangler deploy` completed (to confirm custom-domain binding)
 - [ ] `/scan` returns 200 against a known-good Weaverse demo store
 - [ ] Disclaimer banner live on result page

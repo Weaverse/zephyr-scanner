@@ -35,7 +35,7 @@ const gradePill: Record<Grade, string> = {
         cx="80"
         cy="80"
         r={radius}
-        class="text-zephyr-100"
+        class="text-ink-100"
         stroke="currentColor"
         stroke-width="12"
         fill="none"
@@ -55,8 +55,8 @@ const gradePill: Record<Grade, string> = {
       />
     </svg>
     <div class="absolute inset-0 flex flex-col items-center justify-center">
-      <span class="text-6xl font-bold leading-none text-zephyr-900">{score}</span>
-      <span class="mt-1.5 text-xs font-medium text-zephyr-500">out of 100</span>
+      <span class="text-6xl font-bold leading-none text-ink-900">{score}</span>
+      <span class="mt-1.5 text-xs font-medium text-ink-500">out of 100</span>
       <span
         class={`mt-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold ${gradePill[grade]}`}
       >

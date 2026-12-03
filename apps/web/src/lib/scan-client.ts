@@ -10,7 +10,7 @@ const STORE_THROTTLED = "scan rate-limited for this URL";
 const VISITOR_THROTTLED = "rate limit exceeded";
 
 /** Set by the homepage form so the result page it opens starts the scan. */
-const AUTO_SCAN_KEY = "zephyr:auto-scan";
+const AUTO_SCAN_KEY = "agent-ready:auto-scan";
 
 export type ScanOutcome =
   | { kind: "done" }

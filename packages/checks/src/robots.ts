@@ -6,7 +6,7 @@ export type AgentPurpose = "search" | "user";
 
 /**
  * AI search crawlers and user-triggered agents whose access decides this
- * check (Weaverse/zephyr-scanner#4). Sources: OpenAI, Anthropic, Perplexity,
+ * check (Weaverse/isyourstoreagentready#4). Sources: OpenAI, Anthropic, Perplexity,
  * Google, Amazon and Meta crawler documentation.
  */
 export const AI_AGENTS: ReadonlyArray<{ token: string; operator: string; purpose: AgentPurpose }> = [

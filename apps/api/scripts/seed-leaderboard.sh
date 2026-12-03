@@ -4,7 +4,7 @@
 # Hydrogen storefronts so the board is alive and cite-able from day one.
 #
 # Each domain is scanned through the *production* /scan endpoint, so the
-# persisted score is exactly what a user sees. The X-Zephyr-Internal header
+# persisted score is exactly what a user sees. The X-Agent-Ready-Internal header
 # carries INTERNAL_SECRET to bypass per-IP rate limiting (otherwise we'd trip
 # the 10/hour cap after ten domains).
 #
@@ -12,12 +12,12 @@
 #   INTERNAL_SECRET=xxxx bash apps/api/scripts/seed-leaderboard.sh
 #
 # Optional:
-#   API_BASE   override the scanner base URL (default https://api.zephyr.build)
+#   API_BASE   override the scanner base URL (default https://api.isyourstoreagentready.com)
 #   DELAY      seconds between scans, to stay polite to targets (default 2)
 #
 set -euo pipefail
 
-API_BASE="${API_BASE:-https://api.zephyr.build}"
+API_BASE="${API_BASE:-https://api.isyourstoreagentready.com}"
 DELAY="${DELAY:-2}"
 
 if [[ -z "${INTERNAL_SECRET:-}" ]]; then
@@ -72,7 +72,7 @@ for domain in "${DOMAINS[@]}"; do
   i=$((i + 1))
   line=$(curl -s -G "$API_BASE/scan" \
     --data-urlencode "url=https://$domain" \
-    -H "X-Zephyr-Internal: $INTERNAL_SECRET" \
+    -H "X-Agent-Ready-Internal: $INTERNAL_SECRET" \
     | python3 -c "import sys,json
 try:
     d=json.load(sys.stdin); s=d['score']

@@ -1,5 +1,5 @@
 {
-  "name": "@zephyr/api",
+  "name": "@agent-ready/api",
   "version": "0.0.1",
   "type": "module",
   "scripts": {
@@ -14,9 +14,9 @@
   },
   "dependencies": {
     "@resvg/resvg-wasm": "^2.6.2",
-    "@zephyr/badge": "workspace:*",
-    "@zephyr/checks": "workspace:*",
-    "@zephyr/scoring": "workspace:*",
+    "@agent-ready/badge": "workspace:*",
+    "@agent-ready/checks": "workspace:*",
+    "@agent-ready/scoring": "workspace:*",
     "hono": "^4.6.0"
   },
   "devDependencies": {

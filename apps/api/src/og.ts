@@ -1,4 +1,4 @@
-import type { Grade } from "@zephyr/badge";
+import type { Grade } from "@agent-ready/badge";
 
 const GRADE_COLORS: Record<Grade, { fill: string; text: string }> = {
   A: { fill: "#065f46", text: "#10b981" },

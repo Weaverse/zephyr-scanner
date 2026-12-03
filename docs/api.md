@@ -18,7 +18,7 @@ Service info.
   "version": "0.3.0",
   "description": "Is your store agent-ready?",
   "endpoints": ["/scan?url=https://example.com", "/scan/latest/{domain}", "/badge/{domain}.svg", "/leaderboard", "..."],
-  "docs": "https://github.com/Weaverse/zephyr-scanner"
+  "docs": "https://github.com/Weaverse/isyourstoreagentready"
 }
 ```
 
@@ -217,4 +217,4 @@ Top stores by overall score.
 - 10 fresh scans / IP / hour, and 1 fresh scan / store / 5 minutes (KV counters)
 - The IP is `CF-Connecting-IP`. The website calls `/scan` from the visitor's browser so each visitor gets their own quota: a request from a Worker or Pages Function to another zone carries Cloudflare's shared Workers address instead ([Cloudflare docs](https://developers.cloudflare.com/fundamentals/reference/http-headers/#cf-connecting-ip-in-worker-subrequests))
 - Cached responses don't count against the budget
-- `X-Zephyr-Internal: {INTERNAL_SECRET}` bypasses both (cron, seed script)
+- `X-Agent-Ready-Internal: {INTERNAL_SECRET}` bypasses both (cron, seed script)

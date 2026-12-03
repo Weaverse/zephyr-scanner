@@ -1,15 +1,15 @@
 {
-  "name": "zephyr-scanner",
+  "name": "isyourstoreagentready",
   "private": true,
   "version": "0.0.1",
   "description": "Is your store agent-ready? Commerce-focused agent readiness scanner by Weaverse.",
   "workspaces": ["apps/*", "packages/*"],
   "scripts": {
-    "dev:api": "pnpm --filter @zephyr/api dev",
-    "dev:web": "pnpm --filter @zephyr/web dev",
+    "dev:api": "pnpm --filter @agent-ready/api dev",
+    "dev:web": "pnpm --filter @agent-ready/web dev",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
-    "test:watch": "pnpm --filter @zephyr/checks test:watch",
+    "test:watch": "pnpm --filter @agent-ready/checks test:watch",
     "build": "pnpm -r build",
     "lint": "eslint . --ext .ts,.tsx",
     "format": "prettier --write ."

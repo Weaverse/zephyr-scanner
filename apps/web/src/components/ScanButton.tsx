@@ -5,7 +5,7 @@ import { autoScanOnLoad, runScan, scanMessage } from "../lib/scan-client";
 const SCAN_TIMEOUT_MS = 120_000;
 
 const BUTTON_CLASS =
-  "inline-flex items-center gap-1.5 px-4 py-2 rounded-md border border-zephyr-200 bg-white text-sm font-medium shadow-sm transition-all hover:-translate-y-0.5 hover:border-brand-100 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0 disabled:hover:border-zephyr-200 disabled:hover:shadow-sm";
+  "inline-flex items-center gap-1.5 px-4 py-2 rounded-md border border-ink-200 bg-white text-sm font-medium shadow-sm transition-all hover:-translate-y-0.5 hover:border-brand-100 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0 disabled:hover:border-ink-200 disabled:hover:shadow-sm";
 
 interface Props {
   domain: string;
@@ -67,7 +67,7 @@ export default function ScanButton({ domain, fresh, autoStart }: Props) {
       </button>
       <div aria-live="polite" className="text-sm">
         {state.kind === "scanning" && (
-          <p className="mt-2 text-zephyr-700">
+          <p className="mt-2 text-ink-700">
             Scanning {domain}. Most scans take under 30 seconds.{" "}
             {/* Hidden from screen readers so the live region isn't read out every second. */}
             <span aria-hidden="true" className="tabular-nums">
@@ -75,7 +75,7 @@ export default function ScanButton({ domain, fresh, autoStart }: Props) {
             </span>
           </p>
         )}
-        {state.kind === "loading" && <p className="mt-2 text-zephyr-700">Scan finished. Loading the results…</p>}
+        {state.kind === "loading" && <p className="mt-2 text-ink-700">Scan finished. Loading the results…</p>}
         {state.kind === "message" && (
           <p className={state.error ? "mt-2 font-medium text-grade-f" : "mt-2 font-medium text-grade-d"}>
             {state.text}

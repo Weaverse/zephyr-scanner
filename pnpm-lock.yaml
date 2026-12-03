@@ -26,18 +26,18 @@ importers:
 
   apps/api:
     dependencies:
+      '@agent-ready/badge':
+        specifier: workspace:*
+        version: link:../../packages/badge
+      '@agent-ready/checks':
+        specifier: workspace:*
+        version: link:../../packages/checks
+      '@agent-ready/scoring':
+        specifier: workspace:*
+        version: link:../../packages/scoring
       '@resvg/resvg-wasm':
         specifier: ^2.6.2
         version: 2.6.2
-      '@zephyr/badge':
-        specifier: workspace:*
-        version: link:../../packages/badge
-      '@zephyr/checks':
-        specifier: workspace:*
-        version: link:../../packages/checks
-      '@zephyr/scoring':
-        specifier: workspace:*
-        version: link:../../packages/scoring
       hono:
         specifier: ^4.6.0
         version: 4.12.21
@@ -118,7 +118,7 @@ importers:
 
   packages/scoring:
     dependencies:
-      '@zephyr/checks':
+      '@agent-ready/checks':
         specifier: workspace:*
         version: link:../checks
     devDependencies:

@@ -18,9 +18,9 @@
  * Scores are compared only over the same scored checks under the same
  * SCORING_REVISION; otherwise the history is re-baselined without an alert.
  */
-import type { CheckResult, UnscoredReason } from "@zephyr/checks";
-import { hasWeight, type ScanScore } from "@zephyr/scoring";
-import { listZephyrSubscribers, postZephyrEvent } from "./marketing.js";
+import type { CheckResult, UnscoredReason } from "@agent-ready/checks";
+import { hasWeight, type ScanScore } from "@agent-ready/scoring";
+import { listAgentReadySubscribers, postAgentReadyEvent } from "./marketing.js";
 import type { Env } from "./env.js";
 import { persistScan, scanStore } from "./scan.js";
 import { domainsForRescan, type StoredScan } from "./storage.js";
@@ -253,7 +253,7 @@ async function processOne(
   if (!diff) return { status: "quiet" };
 
   try {
-    await postZephyrEvent(env, {
+    await postAgentReadyEvent(env, {
       email,
       eventName: "zephyr_score_changed",
       properties: {
@@ -289,7 +289,7 @@ export async function runChangeDetection(
 
   let subscribers: Array<{ email: string; shopDomain: string }> = [];
   try {
-    subscribers = await listZephyrSubscribers(env);
+    subscribers = await listAgentReadySubscribers(env);
   } catch (e) {
     console.error("[cron] failed to fetch subscribers:", (e as Error).message);
     return summary;

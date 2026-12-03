@@ -305,12 +305,12 @@ const changelog = [
   title="Methodology | Agent Ready"
   description="How Agent Ready scores a store for AI shopping agents: every check, why it matters and its source. Methodology v2, Dec 2026."
 >
-  <section class="relative overflow-hidden border-b border-zephyr-100 bg-gradient-to-b from-brand-50/70 via-white to-white">
+  <section class="relative overflow-hidden border-b border-ink-100 bg-gradient-to-b from-brand-50/70 via-white to-white">
     <div class="hero-grid pointer-events-none absolute inset-0" aria-hidden="true"></div>
     <div class="relative max-w-3xl mx-auto px-6 py-16 text-center">
       <Eyebrow label="Methodology v2, Dec 2026" />
-      <h1 class="mt-6 text-4xl font-bold tracking-tight text-zephyr-900 mb-4">How Agent Ready scores a store</h1>
-      <p class="text-lg text-zephyr-700">
+      <h1 class="mt-6 text-4xl font-bold tracking-tight text-ink-900 mb-4">How Agent Ready scores a store</h1>
+      <p class="text-lg text-ink-700">
         Every scored check, why it matters to AI shopping agents, and the source it is based on.
       </p>
     </div>
@@ -318,8 +318,8 @@ const changelog = [
 
   <section class="max-w-3xl mx-auto px-6 py-12 space-y-12">
     <div>
-      <h2 class="text-xl font-semibold text-zephyr-900 mb-3">How the score works</h2>
-      <ul class="list-disc pl-6 space-y-2 text-zephyr-700">
+      <h2 class="text-xl font-semibold text-ink-900 mb-3">How the score works</h2>
+      <ul class="list-disc pl-6 space-y-2 text-ink-700">
         <li>Each check scores 0 to 100 and passes at 60.</li>
         <li>
           The overall score is the weighted average of the scored checks: critical checks count 3, important
@@ -336,23 +336,23 @@ const changelog = [
     </div>
 
     <div>
-      <h2 class="text-xl font-semibold text-zephyr-900 mb-4">Scored checks</h2>
+      <h2 class="text-xl font-semibold text-ink-900 mb-4">Scored checks</h2>
       <div class="space-y-4">
         {
           scored.map((c) => (
-            <article id={c.id} class="rounded-xl border border-zephyr-100 bg-white p-5">
+            <article id={c.id} class="rounded-xl border border-ink-100 bg-white p-5">
               <div class="flex flex-wrap items-baseline justify-between gap-2">
-                <h3 class="font-semibold text-zephyr-900">{c.name}</h3>
-                <span class="text-xs font-medium text-zephyr-500">{c.weight}</span>
+                <h3 class="font-semibold text-ink-900">{c.name}</h3>
+                <span class="text-xs font-medium text-ink-500">{c.weight}</span>
               </div>
-              <p class="mt-2 text-sm text-zephyr-700">
-                <strong class="text-zephyr-900">What we check:</strong> {c.checks}
+              <p class="mt-2 text-sm text-ink-700">
+                <strong class="text-ink-900">What we check:</strong> {c.checks}
               </p>
-              <p class="mt-2 text-sm text-zephyr-700">
-                <strong class="text-zephyr-900">Why it matters:</strong> {c.why}
+              <p class="mt-2 text-sm text-ink-700">
+                <strong class="text-ink-900">Why it matters:</strong> {c.why}
               </p>
-              <p class="mt-2 text-sm text-zephyr-700">
-                <strong class="text-zephyr-900">Sources:</strong>{" "}
+              <p class="mt-2 text-sm text-ink-700">
+                <strong class="text-ink-900">Sources:</strong>{" "}
                 {c.sources.map((s, i) => (
                   <>
                     {i > 0 && ", "}
@@ -367,25 +367,25 @@ const changelog = [
     </div>
 
     <div>
-      <h2 class="text-xl font-semibold text-zephyr-900 mb-2">Emerging protocols (not scored)</h2>
-      <p class="mb-4 text-zephyr-700">
+      <h2 class="text-xl font-semibold text-ink-900 mb-2">Emerging protocols (not scored)</h2>
+      <p class="mb-4 text-ink-700">
         Shown on every report for reference. None of these is something a store needs to sell to AI agents
         today.
       </p>
       <div class="space-y-4">
         {
           emerging.map((c) => (
-            <article id={c.id} class="rounded-xl border border-zephyr-100 bg-white p-5">
-              <h3 class="font-semibold text-zephyr-900">{c.name}</h3>
-              <p class="mt-2 text-sm text-zephyr-700">
-                <strong class="text-zephyr-900">What we check:</strong> {c.checks}
+            <article id={c.id} class="rounded-xl border border-ink-100 bg-white p-5">
+              <h3 class="font-semibold text-ink-900">{c.name}</h3>
+              <p class="mt-2 text-sm text-ink-700">
+                <strong class="text-ink-900">What we check:</strong> {c.checks}
               </p>
-              <p class="mt-2 text-sm text-zephyr-700">
-                <strong class="text-zephyr-900">Why it isn't scored:</strong> {c.why}
+              <p class="mt-2 text-sm text-ink-700">
+                <strong class="text-ink-900">Why it isn't scored:</strong> {c.why}
               </p>
               {c.sources.length > 0 && (
-                <p class="mt-2 text-sm text-zephyr-700">
-                  <strong class="text-zephyr-900">Sources:</strong>{" "}
+                <p class="mt-2 text-sm text-ink-700">
+                  <strong class="text-ink-900">Sources:</strong>{" "}
                   {c.sources.map((s, i) => (
                     <>
                       {i > 0 && ", "}
@@ -401,11 +401,11 @@ const changelog = [
     </div>
 
     <div>
-      <h2 class="text-xl font-semibold text-zephyr-900 mb-3">How the scanner visits your store</h2>
-      <ul class="list-disc pl-6 space-y-2 text-zephyr-700">
+      <h2 class="text-xl font-semibold text-ink-900 mb-3">How the scanner visits your store</h2>
+      <ul class="list-disc pl-6 space-y-2 text-ink-700">
         <li>
           It sends GET requests only, as
-          <code class="rounded bg-zephyr-50 px-1.5 py-0.5 font-mono text-sm text-zephyr-900">AgentReadyBot</code>
+          <code class="rounded bg-ink-50 px-1.5 py-0.5 font-mono text-sm text-ink-900">AgentReadyBot</code>
           with a link back to this site.
         </li>
         <li>
@@ -424,13 +424,13 @@ const changelog = [
     </div>
 
     <div id="changelog">
-      <h2 class="text-xl font-semibold text-zephyr-900 mb-3">Changelog</h2>
+      <h2 class="text-xl font-semibold text-ink-900 mb-3">Changelog</h2>
       <div class="space-y-6">
         {
           changelog.map((entry) => (
             <div>
-              <h3 class="font-semibold text-zephyr-900">{entry.version}</h3>
-              <ul class="mt-2 list-disc pl-6 space-y-1.5 text-sm text-zephyr-700">
+              <h3 class="font-semibold text-ink-900">{entry.version}</h3>
+              <ul class="mt-2 list-disc pl-6 space-y-1.5 text-sm text-ink-700">
                 {entry.items.map((item) => <li>{item}</li>)}
               </ul>
             </div>

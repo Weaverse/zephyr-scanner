@@ -1,7 +1,7 @@
 # Zephyr Scanner — Consolidated Build Plan v1.0
 
 **Owner:** Weaverse
-**Repo:** https://github.com/Weaverse/zephyr-scanner
+**Repo:** https://github.com/Weaverse/isyourstoreagentready
 **Domains:** `zephyr.build` (scanner), `weaverse.ai` (umbrella brand)
 **Status:** v0 scaffold pushed (commit `1ef155a`) — 3/15 checks live.
 **Target:** v1.0 shippable scanner in **7 working days**.
@@ -269,7 +269,7 @@ Full detail in `docs/api.md`. Summary:
 
 ```json
 {
-  "name": "zephyr-scanner",
+  "name": "isyourstoreagentready",
   "version": "1.0.0",
   "endpoints": ["/scan", "/badge", "/leaderboard"]
 }

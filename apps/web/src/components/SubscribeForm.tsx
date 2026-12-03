@@ -62,7 +62,7 @@ export default function SubscribeForm({ domain }: Props) {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-2">
-      <p className="text-sm text-zephyr-700">
+      <p className="text-sm text-ink-700">
         Watch <span className="font-mono">{domain}</span>: we'll re-scan daily and email you when
         the score changes or a critical check flips.
       </p>
@@ -75,7 +75,7 @@ export default function SubscribeForm({ domain }: Props) {
           placeholder="you@yourstore.com"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="flex-1 px-3 py-2 rounded-md border border-zephyr-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+          className="flex-1 px-3 py-2 rounded-md border border-ink-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
           aria-label="Email address"
           disabled={state.kind === "submitting"}
         />
@@ -92,7 +92,7 @@ export default function SubscribeForm({ domain }: Props) {
           {state.message}
         </p>
       )}
-      <p className="text-xs text-zephyr-700/70">
+      <p className="text-xs text-ink-700/70">
         Free. One email per change. Unsubscribe anytime.
       </p>
     </form>

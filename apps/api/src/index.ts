@@ -1,11 +1,11 @@
 import { Hono, type Context } from "hono";
 import { cors } from "hono/cors";
-import { renderBadge, type Grade } from "@zephyr/badge";
+import { renderBadge, type Grade } from "@agent-ready/badge";
 
 import { API_VERSION, type Env } from "./env.js";
 import { renderOgSvg, renderLeaderboardOgSvg } from "./og.js";
 import { svgToPng } from "./og-png.js";
-import { upsertZephyrContact } from "./marketing.js";
+import { upsertAgentReadyContact } from "./marketing.js";
 import { runDailyJobs } from "./cron.js";
 import { checkAndIncrement } from "./rate-limit.js";
 import { cacheKeyForUrl } from "./cache-key.js";
@@ -40,7 +40,7 @@ app.get("/", (c) =>
       "/scan/latest/{domain}",
       "POST /subscribe",
     ],
-    docs: "https://github.com/Weaverse/zephyr-scanner",
+    docs: "https://github.com/Weaverse/isyourstoreagentready",
   }),
 );
 
@@ -64,7 +64,7 @@ app.get("/scan", async (c) => {
   }
 
   // Rate-limit only when we'd actually run a fresh scan — cache hits above
-  // are free. Internal callers (cron, warming) bypass via X-Zephyr-Internal.
+  // are free. Internal callers (cron, warming) bypass via X-Agent-Ready-Internal.
   const limit = await checkAndIncrement(env, c.req.raw, target.toString());
   if (!limit.allowed) {
     return c.json(
@@ -251,7 +251,7 @@ app.post("/subscribe", async (c) => {
   if (!domain) return c.json({ error: "invalid domain" }, 400);
 
   try {
-    await upsertZephyrContact(c.env, {
+    await upsertAgentReadyContact(c.env, {
       email,
       shopDomain: domain,
       event: "zephyr_subscribed",

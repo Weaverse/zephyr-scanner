@@ -1,4 +1,4 @@
-# zephyr-scanner
+# isyourstoreagentready
 
 > **Is your store agent-ready?** A commerce-focused agent readiness scanner.
 > Built by [Weaverse](https://weaverse.io).
@@ -35,7 +35,7 @@ curl "http://localhost:8787/scan?url=https://scoutshop.com"
 ## Project structure
 
 ```
-zephyr-scanner/
+isyourstoreagentready/
 ├── apps/
 │   ├── api/          # Hono on Cloudflare Workers — scan engine
 │   └── web/          # Astro static site — landing + scan results
