@@ -36,7 +36,7 @@ export default function ShareButtons({ domain, score, grade }: Props) {
   const [showEmbed, setShowEmbed] = useState(false);
 
   const url = `https://isyourstoreagentready.com/scan/${domain}`;
-  const tweet = `My Shopify store scored ${score}/100 on Agent Ready — the agent-readiness scanner for commerce.\n\nCheck yours: ${url}`;
+  const tweet = `My Shopify store scored ${score}/100 on Agent Ready, the agent-readiness scanner for commerce.\n\nCheck yours: ${url}`;
   const embed = `<a href="${url}">\n  <img src="https://isyourstoreagentready.com/badge/${domain}.svg" alt="Agent readiness: ${grade} ${score}" />\n</a>`;
 
   async function copy(text: string, key: "link" | "embed") {

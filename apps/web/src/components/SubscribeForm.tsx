@@ -63,7 +63,7 @@ export default function SubscribeForm({ domain }: Props) {
   return (
     <form onSubmit={submit} className="flex flex-col gap-2">
       <p className="text-sm text-zephyr-700">
-        Watch <span className="font-mono">{domain}</span> — we'll re-scan daily and email you when
+        Watch <span className="font-mono">{domain}</span>: we'll re-scan daily and email you when
         the score changes or a critical check flips.
       </p>
       <div className="flex flex-col sm:flex-row gap-2">
