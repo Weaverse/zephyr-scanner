@@ -1,4 +1,4 @@
-# Scoring Rubric (methodology v2, Dec 2026)
+# Scoring Rubric (methodology v2.1, Dec 2026)
 
 ## Severity weights
 

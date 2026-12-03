@@ -1,6 +1,6 @@
 # Check Matrix
 
-Methodology **v2, Dec 2026** (`METHODOLOGY_VERSION` in `packages/checks/src/index.ts`, stamped on every scan as `meta.methodology`). The website's `/methodology` page lists the same checks with the source each one is based on.
+Methodology **v2.1, Dec 2026** (`METHODOLOGY_VERSION` in `packages/checks/src/index.ts`, stamped on every scan as `meta.methodology`). The website's `/methodology` page lists the same checks with the source each one is based on.
 
 ## Scored checks
 

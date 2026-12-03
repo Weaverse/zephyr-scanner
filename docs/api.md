@@ -56,7 +56,7 @@ A 429 also sends `Retry-After` with the same number of seconds. Browsers hide th
   "scannedAt": "2026-05-21T00:00:00.000Z",
   "meta": {
     "apiVersion": "0.3.0",
-    "methodology": "v2",
+    "methodology": "v2.1",
     "checksCovered": 18,
     "checksTotal": 18,
     "limitedCoverage": false,
@@ -110,7 +110,7 @@ A 429 also sends `Retry-After` with the same number of seconds. Browsers hide th
 }
 ```
 
-`meta.methodology` is the scoring methodology (`"v2"` since Dec 2026; absent on older stored scans, which used v1). `score.total` counts scored checks; `score.unscored` counts checks left out (see below). Checks with severity `info` (emerging protocols) are in `results` but never in any score or count. `score.categories` lists only categories with at least one scored check. `score.incomplete` is true when less than half of the possible weight could be scored; such scans are returned and cached but not written to the leaderboard, badge or OG image.
+`meta.methodology` is the scoring methodology (`"v2.1"` since Dec 2026, after `"v2"` earlier that month; absent on older stored scans, which used v1). `score.total` counts scored checks; `score.unscored` counts checks left out (see below). Checks with severity `info` (emerging protocols) are in `results` but never in any score or count. `score.categories` lists only categories with at least one scored check. `score.incomplete` is true when less than half of the possible weight could be scored; such scans are returned and cached but not written to the leaderboard, badge or OG image.
 
 ### Per-check result schema
 

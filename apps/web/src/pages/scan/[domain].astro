@@ -100,8 +100,8 @@ const canonical = `https://isyourstoreagentready.com/scan/${domain}`;
                 </h1>
                 <p class="text-sm text-zephyr-700">
                   Scanned {new Date(data.scannedAt).toLocaleString()} ·{" "}
-                  {methodology === "v2" ? (
-                    <a href="/methodology" class="underline hover:text-brand-600">Methodology v2, Dec 2026</a>
+                  {methodology.startsWith("v2") ? (
+                    <a href="/methodology" class="underline hover:text-brand-600">Methodology {methodology}, Dec 2026</a>
                   ) : (
                     <span>
                       Scored with the{" "}
