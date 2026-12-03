@@ -27,7 +27,7 @@ const PROFILE_FIX: Record<StackKey, string> = {
   "hydrogen-oxygen":
     "On Oxygen, Shopify answers /.well-known/ucp on your domain. If it's missing or refused, check that the storefront is connected to the right Shopify store and that your server still calls handleShopifyRoutes.",
   hydrogen:
-    "Call handleShopifyRoutes in your Hydrogen server (Hydrogen 2026.10.4 or later). It serves /.well-known/ucp, adds the rel=\"ucp\" Link header and handles /buy permalinks on your domain.",
+    "Call handleShopifyRoutes in your Hydrogen server (Hydrogen 2026.10.0 or later). It serves /.well-known/ucp on your domain and forwards /buy permalinks to your Shopify store.",
   nextjs:
     "Proxy /.well-known/ucp and /buy/* from this domain to your Shopify store's domain so agents find your UCP profile and permalinks here.",
   other:
@@ -39,11 +39,10 @@ const PROFILE_FIX: Record<StackKey, string> = {
 const REL_FIX: Record<Stack, string> = {
   liquid: 'Send a Link: </.well-known/ucp>; rel="ucp" header or add <link rel="ucp" href="/.well-known/ucp"> to your theme.',
   "hydrogen-oxygen":
-    'Upgrade to Hydrogen 2026.10.4 or later: handleShopifyRoutes adds Link: </.well-known/ucp>; rel="ucp" to every response.',
+    'Upgrade to Hydrogen 2026.10.4 or later and keep the requestContext.applyResponseHeaders() call on your final response, as Shopify\'s Hydrogen template does in app/root.tsx. It adds Link: </.well-known/ucp>; rel="ucp" to every response.',
   hydrogen:
-    'Upgrade to Hydrogen 2026.10.4 or later: handleShopifyRoutes adds Link: </.well-known/ucp>; rel="ucp" to every response.',
-  nextjs:
-    'Add <link rel="ucp" href="/.well-known/ucp"> to your pages (Hydrogen\'s ShopifyScripts renders it in Next.js apps) or send a Link: </.well-known/ucp>; rel="ucp" header.',
+    'Upgrade to Hydrogen 2026.10.4 or later and keep the requestContext.applyResponseHeaders() call on your final response, as Shopify\'s Hydrogen template does in app/root.tsx. It adds Link: </.well-known/ucp>; rel="ucp" to every response.',
+  nextjs: 'Add <link rel="ucp" href="/.well-known/ucp"> to your pages or send a Link: </.well-known/ucp>; rel="ucp" header.',
   other: 'Send a Link: </.well-known/ucp>; rel="ucp" header or add <link rel="ucp" href="/.well-known/ucp"> to your pages.',
 };
 

@@ -39,7 +39,7 @@ const checklist = [
     icon: icons.bag,
     accent: "bg-brand-50 text-brand-600 ring-brand-100",
     items: [
-      "UCP profile at /.well-known/ucp on your own domain, advertised with rel=\"ucp\". Shopify themes get both by default; in Hydrogen, handleShopifyRoutes serves them.",
+      "UCP profile at /.well-known/ucp on your own domain, advertised with rel=\"ucp\". Shopify themes get both by default. In Hydrogen, handleShopifyRoutes serves the profile (on Oxygen, Shopify does) and requestContext.applyResponseHeaders() adds the rel=\"ucp\" Link header (Hydrogen 2026.10.4 or later).",
       "/buy permalinks from your UCP profile redirect to checkout.",
       "WebMCP tools load through ShopifyScripts, and the policies Shopify Catalog needs are published with no storefront password.",
     ],
