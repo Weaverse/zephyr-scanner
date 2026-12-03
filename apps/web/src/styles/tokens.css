@@ -1,0 +1,86 @@
+/*
+ * Shoreline design tokens (#13). Colors are PANTONE 14-4812 Aqua Splash, the
+ * Color of the Year 2027, and colors sampled from its 2027 palettes: Seed
+ * Pearl, Surf Spray, Niagara, Galaxy Blue, Sea of Belize, Amber Green, Spice
+ * Route, Tibetan Red and Dolphin. The other values are tints of those colors
+ * or darker steps of them that keep text at WCAG AA contrast.
+ * tailwind.config.mjs maps these to class names (bg-page, text-ink, ...).
+ */
+:root {
+  /* Surfaces */
+  --bg: #f8f4ed; /* Seed Pearl, 30% tint */
+  --surface: #ffffff;
+  --surface-sunken: #f2ece2;
+  --hero: #85ced1; /* Aqua Splash */
+  --hero-tint: #e4f4f5;
+
+  /* Text and lines */
+  --text: #122643; /* Galaxy Blue, darkened */
+  --text-muted: #3f6f8d; /* Niagara, darkened to 4.6:1 on the page */
+  --border: #b4c7c1; /* Surf Spray, decorative only */
+  --border-strong: #5586a4; /* Niagara: input borders, 3:1 on white */
+
+  /* Actions */
+  --primary: #2b4d7d; /* Galaxy Blue */
+  --primary-hover: #163765;
+  --on-primary: #ffffff;
+  --link: #2b4d7d;
+  --focus: #2b4d7d;
+
+  /* Galaxy Blue bands (embed section, CTA) */
+  --deep: #2b4d7d;
+  --on-deep: #ffffff;
+  --on-deep-muted: #c8e9ea;
+  --focus-on-deep: #85ced1;
+
+  /* Code */
+  --code-bg: #122643;
+  --code-text: #ecf1f0;
+  --code-key: #85ced1;
+  --code-string: #ebd0bb;
+
+  /* Accents */
+  --accent-sand: #e6dac4;
+  --icon-discoverability: #d4eeef;
+  --icon-content: #f3e3d6;
+  --icon-commerce: #d6e0c9;
+  --icon-product-data: #d6e0dd;
+  --icon-checkout: #e6dbd1;
+
+  /* Grades: fill for bars and meters, tint for chips, ink for text */
+  --grade-a: #296c97; /* Sea of Belize */
+  --grade-a-tint: #e5edf3;
+  --grade-a-ink: #296c97;
+  --grade-b: #5586a4; /* Niagara */
+  --grade-b-tint: #e7eef2;
+  --grade-b-ink: #3f6f8d;
+  --grade-c: #9b803b; /* Amber Green */
+  --grade-c-tint: #efebe0;
+  --grade-c-ink: #80651d;
+  --grade-d: #ba5b3f; /* Spice Route */
+  --grade-d-tint: #f7ebe8;
+  --grade-d-ink: #ac4e33;
+  --grade-f: #782a38; /* Tibetan Red */
+  --grade-f-tint: #f2eaeb;
+  --grade-f-ink: #782a38;
+
+  /* Couldn't check, not found, not checked */
+  --unknown: #9b969a; /* Dolphin */
+  --unknown-tint: #efeeef;
+  --unknown-ink: #6e696d;
+
+  --track: #f1ebdf;
+  --badge-label: #333333;
+
+  /* Type, radius and depth */
+  --font-display: "Newsreader", "Iowan Old Style", "Charter", Georgia, serif;
+  --font-body: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 28px;
+  --shadow-sm: 0 1px 2px rgba(11, 45, 90, 0.06);
+  --shadow-md: 0 2px 4px rgba(11, 45, 90, 0.04), 0 12px 28px -12px rgba(11, 45, 90, 0.18);
+  --shadow-lg: 0 24px 60px -24px rgba(11, 45, 90, 0.3);
+}
