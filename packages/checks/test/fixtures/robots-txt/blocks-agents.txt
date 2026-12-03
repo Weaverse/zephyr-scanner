@@ -1,0 +1,16 @@
+# Allows everyone except two AI agents.
+User-agent: *
+Disallow: /admin
+Disallow: /cart
+
+User-agent: OAI-SearchBot
+Disallow: /
+
+user-agent: chatgpt-user
+Disallow: /products/
+Allow: /products/gift-card
+
+User-agent: GPTBot
+Disallow: /
+
+Sitemap: https://example.com/sitemap.xml
