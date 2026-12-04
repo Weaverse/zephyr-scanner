@@ -13,7 +13,7 @@ const VISITOR_THROTTLED = "rate limit exceeded";
 const AUTO_SCAN_KEY = "agent-ready:auto-scan";
 
 export type ScanOutcome =
-  | { kind: "done" }
+  | { kind: "done"; overall?: number; grade?: string }
   | { kind: "store-throttled"; retryAfterSeconds: number | null }
   | { kind: "visitor-throttled"; retryAfterSeconds: number | null }
   | { kind: "failed" };
@@ -41,8 +41,14 @@ export async function runScan(
       return { kind: "failed" };
     }
     if (!res.ok) return { kind: "failed" };
-    const scan = (await res.json()) as { score?: unknown };
-    return scan.score ? { kind: "done" } : { kind: "failed" };
+    const scan = (await res.json()) as { score?: { overall?: unknown; grade?: unknown } };
+    if (!scan.score) return { kind: "failed" };
+    const { overall, grade } = scan.score;
+    return {
+      kind: "done",
+      ...(typeof overall === "number" ? { overall } : {}),
+      ...(typeof grade === "string" ? { grade } : {}),
+    };
   } catch {
     return { kind: "failed" };
   }

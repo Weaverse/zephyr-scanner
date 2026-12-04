@@ -6,10 +6,12 @@ import { API_VERSION, type Env } from "./env.js";
 import { renderOgSvg, renderLeaderboardOgSvg } from "./og.js";
 import { svgToPng } from "./og-png.js";
 import { upsertAgentReadyContact } from "./marketing.js";
-import { runDailyJobs } from "./cron.js";
-import { checkAndIncrement } from "./rate-limit.js";
+import { runChangeDetection } from "./cron.js";
+import { planRescans, runRescanSlot } from "./nightly-rescans.js";
 import { cacheKeyForUrl } from "./cache-key.js";
-import { persistScan, scanStore, targetFor } from "./scan.js";
+import { handleMcp } from "./mcp.js";
+import { targetFor } from "./scan.js";
+import { requestScan } from "./scan-request.js";
 import { parseStoreHost } from "./target.js";
 import {
   leaderboardEntries,
@@ -39,54 +41,38 @@ app.get("/", (c) =>
       "/scan/{id}",
       "/scan/latest/{domain}",
       "POST /subscribe",
+      "POST /mcp",
     ],
     docs: "https://github.com/Weaverse/isyourstoreagentready",
   }),
 );
 
 app.get("/scan", async (c) => {
-  const env = c.env;
-  const raw = c.req.query("url");
-  if (!raw) return c.json({ error: "missing url query param" }, 400);
-
-  // Only plausible public store hostnames are scanned, so junk such as
-  // `allbirds.com&quot` is rejected before any request or record is made.
-  const host = parseStoreHost(raw);
-  if (!host) return c.json({ error: "invalid url" }, 400);
-  const target = targetFor(host);
-
-  const fresh = c.req.query("fresh") === "true";
-  if (!fresh) {
-    const cached = await readScanCache(env, await cacheKeyForUrl(target.toString()));
-    if (cached) {
-      return c.json({ ...cached, meta: { ...cached.meta, cached: true } });
-    }
+  const outcome = await requestScan(c.env, c.req.raw, c.req.query("url"), c.req.query("fresh") === "true");
+  switch (outcome.kind) {
+    case "missing-url":
+      return c.json({ error: "missing url query param" }, 400);
+    case "invalid-url":
+      return c.json({ error: "invalid url" }, 400);
+    case "rate-limited":
+      return c.json(
+        { error: outcome.error, retryAfter: outcome.retryAfterSeconds },
+        429,
+        { "Retry-After": String(outcome.retryAfterSeconds ?? 60) },
+      );
+    case "ok":
+      return c.json(outcome.scan);
   }
-
-  // Rate-limit only when we'd actually run a fresh scan — cache hits above
-  // are free. Internal callers (cron, warming) bypass via X-Agent-Ready-Internal.
-  const limit = await checkAndIncrement(env, c.req.raw, target.toString());
-  if (!limit.allowed) {
-    return c.json(
-      {
-        error: limit.reason === "url-throttled"
-          ? "scan rate-limited for this URL"
-          : "rate limit exceeded",
-        retryAfter: limit.retryAfterSeconds,
-      },
-      429,
-      { "Retry-After": String(limit.retryAfterSeconds ?? 60) },
-    );
-  }
-
-  const scan = await scanStore(host);
-  await persistScan(env, scan);
-  return c.json(scan);
 });
+
+// MCP server (Streamable HTTP, stateless, JSON responses): see mcp.ts. It
+// opens no event streams, so GET is 405 as the transport spec asks.
+app.post("/mcp", (c) => handleMcp(c.env, c.req.raw));
+app.get("/mcp", () => new Response(null, { status: 405, headers: { Allow: "POST" } }));
 
 // Latest stored scan for a domain. Never runs a scan: result pages read this,
 // so crawlers can't trigger fresh scans by visiting them. Prefers the latest
-// ranked scan, then a partial scan from the last hour.
+// visible complete scan of any methodology, then a partial scan from the last hour.
 app.get("/scan/latest/:domain", async (c) => {
   const host = parseStoreHost(c.req.param("domain"));
   if (!host) return c.json({ error: "invalid domain" }, 400);
@@ -282,13 +268,22 @@ app.get("/leaderboard", async (c) => {
   return c.json({ period, category: category ?? null, entries });
 });
 
-// Export a Worker module so we can ship both the Hono fetch handler AND
-// a scheduled() handler for the daily cron (leaderboard rescans, then
-// change detection for alert subscribers). wrangler.toml declares the cron
-// trigger; CF invokes scheduled() at the trigger time.
 export default {
   fetch: app.fetch,
-  async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext) {
-    ctx.waitUntil(runDailyJobs(env));
+  async scheduled(controller: ScheduledController, env: Env) {
+    const minute = Math.floor(controller.scheduledTime / 60_000) * 60_000;
+    switch (controller.cron) {
+      case "45 1 * * *":
+        await planRescans(env, minute);
+        break;
+      case "*/5 2-4 * * *":
+        // Only the paired retry slot may revisit a store. Don't replay a failed scan batch.
+        controller.noRetry();
+        await runRescanSlot(env, minute);
+        break;
+      case "15 5 * * *":
+        await runChangeDetection(env, minute);
+        break;
+    }
   },
 };

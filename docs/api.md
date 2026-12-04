@@ -5,6 +5,8 @@ Base URL (dev): `http://localhost:8787`
 
 All responses are JSON unless noted. CORS open to all origins.
 
+The OpenAPI 3.1 description is at `https://isyourstoreagentready.com/openapi.json` (`packages/discovery/src/openapi.ts`); `apps/api/test/openapi.test.ts` checks that it and the API's routes match.
+
 ---
 
 ## `GET /`
@@ -17,7 +19,7 @@ Service info.
   "name": "agent-ready-scanner",
   "version": "0.3.0",
   "description": "Is your store agent-ready?",
-  "endpoints": ["/scan?url=https://example.com", "/scan/latest/{domain}", "/badge/{domain}.svg", "/leaderboard", "..."],
+  "endpoints": ["/scan?url=https://example.com", "/scan/latest/{domain}", "/badge/{domain}.svg", "/leaderboard", "...", "POST /mcp"],
   "docs": "https://github.com/Weaverse/isyourstoreagentready"
 }
 ```
@@ -56,7 +58,7 @@ A 429 also sends `Retry-After` with the same number of seconds. Browsers hide th
   "scannedAt": "2026-05-21T00:00:00.000Z",
   "meta": {
     "apiVersion": "0.3.0",
-    "methodology": "v2",
+    "methodology": "v2.1",
     "checksCovered": 18,
     "checksTotal": 18,
     "limitedCoverage": false,
@@ -110,7 +112,7 @@ A 429 also sends `Retry-After` with the same number of seconds. Browsers hide th
 }
 ```
 
-`meta.methodology` is the scoring methodology (`"v2"` since Dec 2026; absent on older stored scans, which used v1). `score.total` counts scored checks; `score.unscored` counts checks left out (see below). Checks with severity `info` (emerging protocols) are in `results` but never in any score or count. `score.categories` lists only categories with at least one scored check. `score.incomplete` is true when less than half of the possible weight could be scored; such scans are returned and cached but not written to the leaderboard, badge or OG image.
+`meta.methodology` is the scoring methodology (`"v2.1"` since Dec 2026, after `"v2"` earlier that month; absent on older stored scans, which used v1). `score.total` counts scored checks; `score.unscored` counts checks left out (see below). Checks with severity `info` (emerging protocols) are in `results` but never in any score or count. `score.categories` lists only categories with at least one scored check. `score.incomplete` is true when less than half of the possible weight could be scored; such scans are returned and cached but not written to the leaderboard, badge or OG image.
 
 ### Per-check result schema
 
@@ -125,12 +127,12 @@ A 429 also sends `Retry-After` with the same number of seconds. Browsers hide th
   detail: string;                   // human-readable summary
   evidence?: Record<string, unknown>; // raw findings for the UI to render
   fixHint?: string | null;          // markdown-ready remediation guidance
-  unscored?: "rate-limited" | "blocked" | "unreachable" | "no-sample" | "runtime-only" | "error";
+  unscored?: "rate-limited" | "blocked" | "unreachable" | "no-sample" | "runtime-only" | "password" | "error";
   durationMs: number;
 }
 ```
 
-`unscored` is set when the scanner couldn't evaluate the check, so it says nothing about the store: the store answered HTTP 429 (or 503 with `Retry-After`), refused with 401/403 or a bot challenge page, the request failed or timed out, there was nothing to test with (for example no product variant), the signal only appears after the page's JavaScript runs (`runtime-only`), or the check itself threw. Unscored results have `passed: false` and `score: 0` but are left out of every total. A 401/403 whose body is JSON is the store's own answer (for example Hydrogen's `{"error":"Shopify UCP profile unavailable"}`) and is judged normally.
+`unscored` is set when the scanner couldn't evaluate the check, so it says nothing about the store: the store answered HTTP 429 (or 503 with `Retry-After`), refused with 401/403 or a bot challenge page, the request failed or timed out, there was nothing to test with (for example no product variant), the signal only appears after the page's JavaScript runs (`runtime-only`), the Shopify store behind the storefront shows a password page that Shopify Catalog eligibility counts (`password`; a storefront password counts once, there), or the check itself threw. Unscored results have `passed: false` and `score: 0` but are left out of every total. A 401/403 whose body is JSON is the store's own answer (for example Hydrogen's `{"error":"Shopify UCP profile unavailable"}`) and is judged normally.
 
 ---
 
@@ -140,9 +142,9 @@ The latest stored scan for a domain, in the same shape as `GET /scan`. Never run
 
 | Status | Body | Cause |
 |---|---|---|
-| 200 | scan | Latest scan on the leaderboard for this domain (KV, falling back to the R2 archive) |
+| 200 | scan | Latest visible, complete scan of any methodology (KV by ID, then R2); if none exists, a cached scan from the last hour |
 | 400 | `{ "error": "invalid domain" }` | Not a plausible store hostname |
-| 404 | `{ "error": "no scan for domain" }` | Never scanned, or only incomplete scans |
+| 404 | `{ "error": "no scan for domain" }` | No stored result available |
 
 ---
 
@@ -163,16 +165,18 @@ Returns an SVG badge of the most recent cached score for `domain`.
 **Embed:**
 ```html
 <a href="https://isyourstoreagentready.com/scan/scoutshop.com">
-  <img src="https://isyourstoreagentready.com/badge/scoutshop.com.svg"
+  <img src="https://api.isyourstoreagentready.com/badge/scoutshop.com.svg"
        alt="Agent readiness: A 92" />
 </a>
 ```
+
+`https://isyourstoreagentready.com/badge/{domain}.svg` (the URL in snippets copied before Dec 2026) serves the same badge through the website.
 
 ---
 
 ## `GET /leaderboard`
 
-Top stores by overall score.
+Each domain's latest visible, complete scan in the selected period, from `2026-12-03T09:42:00.000Z` onward (the start of scoring v2). The cutoff also applies to `all` and every category. Sorting by category does not change the overall `score` field. A v1-only store stays eligible for nightly rescans and appears again after a complete scan.
 
 ### Query params
 
@@ -189,10 +193,23 @@ Top stores by overall score.
   "period": "30d",
   "category": null,
   "entries": [
-    { "rank": 1, "domain": "example.com", "score": 95, "grade": "A", "scannedAt": "2026-05-21T00:00:00Z" }
+    { "rank": 1, "domain": "example.com", "score": 95, "grade": "A", "scannedAt": "2026-12-04T02:10:00.000Z" }
   ]
 }
 ```
+
+---
+
+## `POST /mcp`
+
+MCP server over Streamable HTTP, stateless: one JSON-RPC message per POST, answered with `application/json`; a notification gets `202`. No sessions and no event streams (`GET /mcp` is `405`). No sign-in. Server card: `https://isyourstoreagentready.com/.well-known/mcp/server-card.json`.
+
+- **Protocol versions:** `2026-07-28` (version in each request's `_meta`, `server/discover`, the `MCP-Protocol-Version`, `Mcp-Method` and `Mcp-Name` headers checked against the body) and `2025-11-25`, `2025-06-18` and `2025-03-26` (`initialize` handshake).
+- **Tools** (`packages/discovery/src/mcp.ts`), each returning JSON as text and as `structuredContent`:
+  - `get_store_result` `{ domain }`: the latest stored scan, as `GET /scan/latest/{domain}` reads it, without evidence. Never scans.
+  - `scan_store` `{ domain, fresh? }`: the same as `GET /scan`, with the same cache and limits; a limited call is a tool error with `error` and `retryAfter`.
+  - `get_leaderboard` `{ period?, category?, limit? }`: the same as `GET /leaderboard`.
+- **Errors:** a body that isn't JSON is `400` (`-32700`); a batch or a message that isn't JSON-RPC 2.0 is `400` (`-32600`); an unknown tool is `-32602`. For `2026-07-28`, a missing or mismatched header is `400` (`-32020`), an unsupported version is `400` (`-32022`, with `data.supported`), and an unknown method is `404` (`-32601`).
 
 ---
 
@@ -202,12 +219,13 @@ Top stores by overall score.
 - KV `scan:{id}` → 1 week; R2 `reports/{yyyy}/{mm}/{dd}/{id}.json` keeps every scan
 - D1 `scans` → one row per complete scan; feeds the leaderboard, `/scan/latest/{domain}`, badges and OG images
 - Badges, OG images and `/scan/latest` read stored scans and never scan
-- The daily cron (02:00 UTC) rescans every leaderboard domain, least recently scanned first, two at a time, then runs change detection for alert subscribers. A scan in which the store rate-limited, blocked or timed out a scored check is inconclusive: no email and no history update, because the score was renormalized without that check. Otherwise scores are compared only when the scan counts the same checks under the same `SCORING_REVISION` (`apps/api/src/cron.ts`) as the stored history; when the revision or the set of scored checks changed (for example a check stopped being testable), the history is re-baselined without emailing. Checks that stay unscored for a lasting reason (no product sample) don't stop alerts. Both are kept per domain in KV (`cron:alert-baseline:{domain}`), so a store whose scan was inconclusive keeps its baseline until its next conclusive one
+- Nightly rescans cover visible domains, including those with only v1 rows, and subscribed domains. Between 02:00 and 05:00 UTC, each store gets a first slot and, only for an incomplete scan or a scan that ran out of time, one retry slot at least an hour later. See [the schedule and capacity](./deployment.md#nightly-rescans).
+- At 05:15 UTC change detection reads that night's stored report by ID. A missing or incomplete report, or a scored check that was rate-limited, blocked or unreachable, leaves the history unchanged and sends no email. It never substitutes an older ranking or runs another scan. A conclusive scan with a new `SCORING_REVISION` or different set of scored checks sets a new baseline quietly. Otherwise the existing score and critical-check alert rules apply. KV `cron:alert-baseline:{domain}` holds the scoring revision and scored check IDs.
 
 ## Outbound requests (scanner to store)
 
 - `User-Agent: AgentReadyBot/{API_VERSION} (+https://isyourstoreagentready.com)`; the Markdown check sends `Accept: text/markdown`
-- Within one scan every URL is requested once and shared between checks, at most 4 requests are in flight, and each request times out after 8 seconds
+- Checks share requests within a scan. A visitor scan allows 4 in flight; a scheduled scan sends one at a time with a 250 ms gap. Individual requests time out after 8 seconds.
 - A 429 pauses the scan for its `Retry-After` (1 second when absent, at most 3 seconds): no queued request is sent until the pause ends, requests already in flight finish, and the URL is retried once. A longer `Retry-After` is not retried. Pauses add up to at most 6 seconds per scan; after that a 429 isn't retried. Checks left with a 429 are unscored
 - The cart permalink check requests `/cart/{variant_id}:1` for a real variant from the sampled product page with `redirect: manual`; a redirect to a cart or checkout URL is a pass
 - No Cloudflare edge cache hint: its cache key ignores `Accept`, so a cached HTML homepage could answer the Markdown probe
@@ -217,4 +235,5 @@ Top stores by overall score.
 - 10 fresh scans / IP / hour, and 1 fresh scan / store / 5 minutes (KV counters)
 - The IP is `CF-Connecting-IP`. The website calls `/scan` from the visitor's browser so each visitor gets their own quota: a request from a Worker or Pages Function to another zone carries Cloudflare's shared Workers address instead ([Cloudflare docs](https://developers.cloudflare.com/fundamentals/reference/http-headers/#cf-connecting-ip-in-worker-subrequests))
 - Cached responses don't count against the budget
-- `X-Agent-Ready-Internal: {INTERNAL_SECRET}` bypasses both (cron, seed script)
+- The MCP `scan_store` tool runs the same code, so its scans count against the caller's same hourly quota
+- `X-Agent-Ready-Internal: {INTERNAL_SECRET}` bypasses both for internal HTTP callers such as the seed script. Nightly rescans call the scanner directly.

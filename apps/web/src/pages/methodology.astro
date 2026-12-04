@@ -280,6 +280,12 @@ const emerging: Item[] = [
 
 const changelog = [
   {
+    version: "v2.1, Dec 2026",
+    items: [
+      "A storefront password counts once, in Shopify Catalog eligibility. When the Shopify store your UCP profile hands carts to shows a password page, the checks that only reach that page, such as the cart permalink, the /buy part of Headless storefront wiring and the MCP server card, say they couldn't check it and are left out of the score.",
+    ],
+  },
+  {
     version: "v2, Dec 2026",
     items: [
       "Scores what AI shopping agents use in December 2026: the UCP 2026-08-25 profile, cart permalinks through the profile's /buy endpoint, and two new checks, Headless storefront wiring and Shopify Catalog eligibility.",
@@ -302,13 +308,14 @@ const changelog = [
 ---
 
 <Default
+  breadcrumbs={[{ name: "Methodology", path: "/methodology" }]}
   title="Methodology | Agent Ready"
-  description="How Agent Ready scores a store for AI shopping agents: every check, why it matters and its source. Methodology v2, Dec 2026."
+  description="How Agent Ready scores a store for AI shopping agents: every check, why it matters and its source. Methodology v2.1, Dec 2026."
 >
   <section class="relative overflow-hidden border-b border-ink-100 bg-gradient-to-b from-brand-50/70 via-white to-white">
     <div class="hero-grid pointer-events-none absolute inset-0" aria-hidden="true"></div>
     <div class="relative max-w-3xl mx-auto px-6 py-16 text-center">
-      <Eyebrow label="Methodology v2, Dec 2026" />
+      <Eyebrow label="Methodology v2.1, Dec 2026" />
       <h1 class="mt-6 text-4xl font-bold tracking-tight text-ink-900 mb-4">How Agent Ready scores a store</h1>
       <p class="text-lg text-ink-700">
         Every scored check, why it matters to AI shopping agents, and the source it is based on.
@@ -330,6 +337,14 @@ const changelog = [
           blocked the request, the request failed, or there was nothing to test with. The result says why. If
           less than half of the score could be checked, the result is marked partial and isn't ranked on the
           leaderboard.
+        </li>
+        <li>
+          A storefront password counts once, in Shopify Catalog eligibility. When the Shopify store your UCP profile
+          hands carts to shows a password page, the checks, or parts of checks, that only reach that page are left out
+          of the score and say so.
+          Shopify's
+          <a class="text-brand-600 underline" href="https://shopify.dev/docs/storefronts/themes/tools/development-stores">development stores</a>
+          are always password protected.
         </li>
         <li>Emerging protocols are shown on every report but never scored.</li>
       </ul>
@@ -409,7 +424,8 @@ const changelog = [
           with a link back to this site.
         </li>
         <li>
-          Each URL is requested once per scan, at most four at a time. When a store answers 429, the scanner sends
+          Checks share requests. A visitor scan makes up to four requests at a time. Nightly scans make one at
+          a time and pause between requests. When a store answers 429, the scanner sends
           nothing else for its Retry-After (up to 3 seconds), then tries once more.
         </li>
         <li>
@@ -417,8 +433,10 @@ const changelog = [
           to a permalink, it can create a cart on your store.
         </li>
         <li>
-          Result pages show the latest stored scan. Stores on the leaderboard are rescanned daily, and anyone can
-          re-scan from a result page, with a rate limit.
+          Result pages keep their stored scores, including older ones. The leaderboard ranks only complete
+          scans from scoring v2 onward. We visit stores in small batches between 02:00 and 05:00 UTC and
+          retry an incomplete scan once, at least an hour later. You can still re-scan from a result page,
+          with a rate limit.
         </li>
       </ul>
     </div>

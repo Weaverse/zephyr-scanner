@@ -1,15 +1,7 @@
 /**
- * Daily cron.
- *
- * 1. Leaderboard rescans. Result pages show stored scans and never scan, so
- *    the daily cron is what keeps the leaderboard fresh: every ranked domain
- *    is rescanned once a day, least recently scanned first, two stores at a
- *    time, and stored like any other scan.
- * 2. Change detection. Fetches the zephyr-alerts mailing list from
- *    marketing.weaverse.io, reuses (or runs) a scan per subscribed domain,
- *    diffs against the scan_history table, and POSTs a
- *    `zephyr_score_changed` event when something material shifted.
- *    marketing-tools fires the alert email via Resend.
+ * Change detection runs after the nightly rescan slots. It compares the
+ * night's stored scans with scan_history and posts a zephyr_score_changed
+ * event to marketing-tools when something material shifted. It never scans.
  *
  * "Material" = overall score moved ≥ 5 points OR a critical check flipped
  * pass↔fail. Below that threshold, we silently update scan_history and
@@ -22,20 +14,18 @@ import type { CheckResult, UnscoredReason } from "@agent-ready/checks";
 import { hasWeight, type ScanScore } from "@agent-ready/scoring";
 import { listAgentReadySubscribers, postAgentReadyEvent } from "./marketing.js";
 import type { Env } from "./env.js";
-import { persistScan, scanStore } from "./scan.js";
-import { domainsForRescan, type StoredScan } from "./storage.js";
+import { readNightScan } from "./nightly-rescans.js";
 import { parseStoreHost } from "./target.js";
 
 const SCORE_DELTA_THRESHOLD = 5;
 const CONCURRENCY = 2;
-const RESCAN_LIMIT = 100;
 
 /**
  * Bump when scores change meaning. A domain's alert history is re-baselined,
  * without an email, on its first conclusive scan under a new revision, so no
  * subscriber hears about a change in the scanner rather than in their store.
  */
-export const SCORING_REVISION = "2026-12-scoring-v2";
+export const SCORING_REVISION = "2026-12-scoring-v2.1";
 
 /**
  * Unscored reasons that come and go with the store's rate limits, bot
@@ -173,34 +163,10 @@ function computeDiff(
   };
 }
 
-/** Rescan a domain and store the result; null when the scan itself threw. */
-async function rescan(env: Env, domain: string): Promise<StoredScan | null> {
-  try {
-    const scan = await scanStore(domain);
-    await persistScan(env, scan);
-    return scan;
-  } catch (e) {
-    console.error(`[cron] rescan failed for ${domain}:`, (e as Error).message);
-    return null;
-  }
-}
-
 async function inChunks<T>(items: T[], size: number, fn: (item: T) => Promise<void>): Promise<void> {
   for (let i = 0; i < items.length; i += size) {
     await Promise.all(items.slice(i, i + size).map(fn));
   }
-}
-
-/** Rescan the leaderboard. Returns the fresh scans by domain for reuse. */
-export async function rescanLeaderboard(env: Env): Promise<Map<string, StoredScan>> {
-  const domains = await domainsForRescan(env, RESCAN_LIMIT);
-  const scans = new Map<string, StoredScan>();
-  await inChunks(domains, CONCURRENCY, async (domain) => {
-    const scan = await rescan(env, domain);
-    if (scan) scans.set(domain, scan);
-  });
-  console.log(`[cron] rescanned ${scans.size} of ${domains.length} leaderboard domains`);
-  return scans;
 }
 
 type Outcome = "alerted" | "quiet" | "first-scan" | "rebaselined" | "inconclusive" | "error";
@@ -209,14 +175,13 @@ async function processOne(
   env: Env,
   email: string,
   domain: string,
-  fresh: Map<string, StoredScan>,
+  time: number,
 ): Promise<{ status: Outcome; detail?: string }> {
   const host = parseStoreHost(domain);
   if (!host) return { status: "error", detail: "invalid domain" };
 
-  const scan = fresh.get(host) ?? (await rescan(env, host));
-  if (!scan) return { status: "error", detail: "scan failed" };
-  fresh.set(host, scan);
+  const scan = await readNightScan(env, host, time);
+  if (!scan) return { status: "inconclusive" };
 
   const results = scan.results as CheckResult[];
   const score = scan.score as ScanScore;
@@ -233,8 +198,7 @@ async function processOne(
   };
 
   const history = await readHistory(env, host);
-  // Without KV (local dev) there is nowhere to keep the baseline: compare as usual.
-  const comparable = env.SCANS ? sameBaseline(await readBaseline(env, host), current) : true;
+  const comparable = sameBaseline(await readBaseline(env, host), current);
   await writeHistory(env, host, score, critPassed);
   if (!comparable) await env.SCANS?.put(baselineKey(host), JSON.stringify(current));
 
@@ -272,10 +236,10 @@ async function processOne(
   }
 }
 
-/** Change detection for alert subscribers. Exported for manual invocation. */
+/** Compare stored results for this UTC night. No report means no change to history. */
 export async function runChangeDetection(
   env: Env,
-  fresh: Map<string, StoredScan> = new Map(),
+  time: number,
 ): Promise<{
   total: number;
   alerted: number;
@@ -298,7 +262,7 @@ export async function runChangeDetection(
   console.log(`[cron] processing ${subscribers.length} subscribers`);
 
   await inChunks(subscribers, CONCURRENCY, async (s) => {
-    const r = await processOne(env, s.email, s.shopDomain.toLowerCase(), fresh);
+    const r = await processOne(env, s.email, s.shopDomain.toLowerCase(), time);
     if (r.status === "alerted") summary.alerted++;
     else if (r.status === "quiet") summary.quiet++;
     else if (r.status === "first-scan") summary.firstScan++;
@@ -309,10 +273,4 @@ export async function runChangeDetection(
 
   console.log(`[cron] done`, summary);
   return summary;
-}
-
-/** Everything the daily cron trigger runs. */
-export async function runDailyJobs(env: Env): Promise<void> {
-  const fresh = await rescanLeaderboard(env);
-  await runChangeDetection(env, fresh);
 }

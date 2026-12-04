@@ -1,13 +1,13 @@
 -- Local-only leaderboard seed.
 -- Populates the `scans` table with curated, well-known Shopify/Hydrogen
 -- storefronts and plausible (illustrative, not real) scores so the local
--- /leaderboard renders during development.
+-- database can illustrate legacy results. These May rows predate the v2 leaderboard.
 --
 -- Apply with:
 --   wrangler d1 execute zephyr --local --file scripts/seed-local.sql
 --
 -- Grades follow the scoring rubric: A>=90, B>=75, C>=60, D>=40, F<40.
--- scanned_at values are kept recent so they fall within the 7d/30d windows.
+-- Keep the original scan dates; these are not fresh scores.
 
 DELETE FROM scans WHERE id LIKE 'seed-%';
 

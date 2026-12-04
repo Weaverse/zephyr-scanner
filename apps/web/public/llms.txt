@@ -8,8 +8,8 @@ Agent Ready checks Shopify, Hydrogen and other headless storefronts for what AI 
 
 - [Scan a store](https://isyourstoreagentready.com/): enter a store's domain to scan it. Each store's latest result is at https://isyourstoreagentready.com/scan/{domain}.
 - [Hydrogen and headless stores](https://isyourstoreagentready.com/hydrogen): what headless storefronts need to wire up for agents.
-- [Methodology](https://isyourstoreagentready.com/methodology): every check, why it matters and its source (v2, Dec 2026).
-- [Leaderboard](https://isyourstoreagentready.com/leaderboard): stores ranked by score, rescanned daily.
+- [Methodology](https://isyourstoreagentready.com/methodology): every check, why it matters and its source (v2.1, Dec 2026).
+- [Leaderboard](https://isyourstoreagentready.com/leaderboard): stores ranked by their latest complete scan since scoring v2 began. Rescans run in small batches between 02:00 and 05:00 UTC.
 - [Compare](https://isyourstoreagentready.com/compare): how Agent Ready differs from other readiness scanners.
 - [About](https://isyourstoreagentready.com/about)
 
@@ -17,5 +17,12 @@ Agent Ready checks Shopify, Hydrogen and other headless storefronts for what AI 
 
 - `GET https://api.isyourstoreagentready.com/scan/latest/{domain}` returns the latest stored scan for a store as JSON.
 - `GET https://api.isyourstoreagentready.com/scan?url={domain}` runs a scan, or returns one from the last hour. Rate-limited.
-- `GET https://api.isyourstoreagentready.com/leaderboard` returns ranked stores.
+- `GET https://api.isyourstoreagentready.com/leaderboard` ranks complete scans from scoring v2 onward for every period and category.
 - Source code and API docs: https://github.com/Weaverse/isyourstoreagentready
+
+## Agents
+
+- MCP server: https://api.isyourstoreagentready.com/mcp (Streamable HTTP, no sign-in) with the tools get_store_result, scan_store and get_leaderboard. Server card: https://isyourstoreagentready.com/.well-known/mcp/server-card.json
+- OpenAPI description of the API: https://isyourstoreagentready.com/openapi.json
+- Agent skill for checking a store: https://isyourstoreagentready.com/.well-known/agent-skills/check-store-agent-readiness/SKILL.md
+- Every page is also available as Markdown: request it with `Accept: text/markdown`.
