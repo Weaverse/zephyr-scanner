@@ -12,7 +12,7 @@
 
 **Sections, top to bottom:**
 
-1. **Nav bar** — left: Agent Ready logo and wordmark. Right: Hydrogen, Compare, Leaderboard, Methodology, About, GitHub, "Powered by Weaverse". Below 1024 px the links are one row of pills under the logo that scrolls sideways by itself, with no scrollbar: a fade marks the side with more links, and the current page's link is scrolled into view on load. The page itself never scrolls sideways.
+1. **Nav bar** — left: Agent Ready logo and wordmark. Right: Hydrogen, Leaderboard, Methodology, GitHub, "Powered by Weaverse". Below 1024 px the links are one row of pills under the logo that scrolls sideways by itself, with no scrollbar: a fade marks the side with more links, and the current page's link is scrolled into view on load. The page itself never scrolls sideways.
 2. **Hero**
    - Headline: **Shopify built the rails.**
    - Sub-headline: **Agent Ready tells you if your store is on them.**
@@ -25,7 +25,7 @@
    - We run 15 checks across 5 commerce-readiness categories
    - Get a score + fix-it action list
 6. **For developers** — short pitch for embedding the badge + open-source link
-7. **Footer** — links, MIT, GitHub, Weaverse
+7. **Footer** — The shared footer keeps the MIT and Weaverse credit. Its navigation links to How Agent Ready compares, both individual comparisons (Shopify Commerce Readiness and Cloudflare Agent Readiness), About Agent Ready and the GitHub repository.
 
 ### `/scan/[domain]` — Result page
 
@@ -134,7 +134,7 @@ Logo: `/logo.svg` next to the wordmark `Agent Ready` in Space Grotesk.
 ## For agents
 
 - **Link header** on every HTML page (`src/middleware.ts`, `src/lib/agent.ts`): the API catalog (`api-catalog`), the OpenAPI description (`service-desc`), the API docs (`service-doc`), and the sitemap and `llms.txt` (`describedby`; IANA has no `sitemap` or `llms` relation).
-- **Markdown for agents:** a page requested with `Accept: text/markdown` (preferred over `text/html`) comes back as Markdown of its `<main>` content, with the title, description and canonical URL as front matter, `Content-Type: text/markdown; charset=utf-8` and `Vary: Accept`. Browsers get HTML.
+- **Markdown for agents:** a page requested with `Accept: text/markdown` (preferred over `text/html`) comes back as Markdown of its `<main>` content, with the title, description and canonical URL as front matter, `Content-Type: text/markdown; charset=utf-8` and `Vary: Accept`. The shared header and footer are outside `<main>` and are not repeated in Markdown. Browsers get HTML.
 - **Discovery documents**, built in `packages/discovery` and served with open CORS and an hour of caching:
   - `/.well-known/api-catalog`: RFC 9727 linkset (`application/linkset+json`) for the HTTP API and the MCP server;
   - `/openapi.json`: OpenAPI 3.1 description of the API (`docs/api.md` is the contract);
