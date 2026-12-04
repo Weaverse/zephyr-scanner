@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { API_BASE } from "../src/lib/api";
-import { findModelContext, registerWebMcpTools, storeHost, webMcpTools, type WebMcpTool } from "../src/lib/webmcp";
+import { findModelContext, registerWebMcpTools, webMcpTools, type WebMcpTool } from "../src/lib/webmcp";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -73,7 +73,6 @@ describe("WebMCP tools", () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     for (const domain of ["localhost", "not a domain", "", 42]) {
-      expect(storeHost(domain)).toBeNull();
       expect(open!.execute({ domain })).toHaveProperty("error");
       expect(await scan!.execute({ domain })).toHaveProperty("error");
     }

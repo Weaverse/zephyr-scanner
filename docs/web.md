@@ -17,6 +17,7 @@
    - Headline: **Shopify built the rails.**
    - Sub-headline: **Agent Ready tells you if your store is on them.**
    - Scan input (large, centered): `[ https://yourstore.com ]  [ Scan now → ]`
+   - The field starts empty. Focus it to see up to eight recently submitted hostnames from this browser, newest first. Typing filters the list. Each site has separate scan and remove buttons. Escape closes the list and returns focus to the field.
    - Subtext: "Free. No signup. Built by [Weaverse](https://weaverse.io)."
 3. **"What we check"** — 5 category cards in a row (Discoverability, Content, Commerce, Product Data, Checkout). Each card lists 2-3 checks + a tooltip.
 4. **Leaderboard link** in the navigation. The home page does not fetch ranked rows.
@@ -88,13 +89,12 @@ Pages render on the server. Islands, built with UI SDK (`@ui-sdk/react` and `@ui
 
 | Component | Page | UI SDK parts | Hydration |
 |---|---|---|---|
-| `<ScanInput />` | `/` | Field, Input, Button, FieldError | `client:load` |
 | `<ScanButton />` | `/scan/[domain]` | Button, Progress (indeterminate) | `client:load` |
 | `<LeaderboardFilter />` | `/leaderboard` | Field with a native `<select>` (FieldControl), Segmented Control | `client:idle` |
 | `<SubscribeForm />` | `/scan/[domain]` | Field, Input, Button, FieldError | `client:visible` |
 | `<ShareButtons />` | `/scan/[domain]` | Toolbar (one tab stop, arrow keys), Collapsible for the embed code | `client:visible` |
 
-The check rows on the result page aren't an island: their markup is server-rendered and a small script binds them with `@ui-sdk/core`'s `bindPanel`. Island content is left out of the Markdown version (`src/lib/agent.ts`), so readable content stays outside islands.
+The home scan form uses native inputs and buttons with a small script instead of loading React. Its recent sites stay in `localStorage`; only the chosen hostname enters the existing scan flow. The check rows on the result page aren't an island either: their markup is server-rendered and a small script binds them with `@ui-sdk/core`'s `bindPanel`. Island content is left out of the Markdown version (`src/lib/agent.ts`), so readable content stays outside islands.
 
 UI SDK's `layer.css` is imported first in `src/styles/global.css`, so every site style wins over it.
 
@@ -158,13 +158,13 @@ Client JavaScript per page, gzip: the page's scripts and its islands with everyt
 
 | Page | Dec 2026 | Budget |
 |---|---|---|
-| Landing (`/`) | 98.9 KiB | 109 KiB |
+| Landing (`/`) | 4.6 KiB | 109 KiB |
 | Result page (`/scan/{domain}`) | 113.0 KiB | 124 KiB |
 | Result page with no scan yet | 93.5 KiB | 103 KiB |
 | Leaderboard | 103.1 KiB | 113 KiB |
 | Methodology, Hydrogen, About, Compare, 404 | 3.1 KiB | 3.4 KiB |
 
-Every page's HTML also carries the header's inline nav script (0.6 KiB gzip).
+These figures exclude inline scripts. Every page's HTML also carries the header's inline nav script (0.6 KiB gzip). On the landing page, the nav and the inline example together add 1.6 KiB gzip.
 
 Fonts: about 100 KB of WOFF2 or less per page, with only the LCP element's face preloaded. Today a page loads 44.4 KB at most (see Design tokens).
 

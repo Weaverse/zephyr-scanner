@@ -2,7 +2,7 @@
 import Default from "../layouts/Default.astro";
 import { DEFAULT_DESCRIPTION } from "../lib/site";
 import { homeStructuredData } from "../lib/structured-data";
-import ScanInput from "../components/ScanInput";
+import ScanInput from "../components/ScanInput.astro";
 import Eyebrow from "../components/Eyebrow.astro";
 import Wave from "../components/Wave.astro";
 
@@ -96,7 +96,7 @@ const categoryCards = [
         tells you if your store is on them.
       </p>
       <div class="mt-10">
-        <ScanInput client:load />
+        <ScanInput />
       </div>
       <p class="mt-[22px] flex flex-col items-center gap-0.5 text-md sm:flex-row sm:flex-wrap sm:justify-center sm:gap-x-2.5 sm:gap-y-1">
         <span>Free. No signup.</span>
