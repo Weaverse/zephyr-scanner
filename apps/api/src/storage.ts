@@ -15,7 +15,7 @@ export interface StoredScan {
   scannedAt: string;
   meta: {
     apiVersion: string;
-    /** Scoring methodology ("v2" since Dec 2026); absent on v1 scans. */
+    /** Scoring methodology ("v2" or "v2.1" since Dec 2026); absent on v1 scans. */
     methodology?: string;
     checksCovered: number;
     checksTotal: number;
