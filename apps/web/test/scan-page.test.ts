@@ -89,30 +89,35 @@ describe("result page", () => {
     expect(html).toMatch(/Scanned\s+<time\b[^>]*>Dec 4, 2026, 00:03 UTC<\/time>/);
   });
 
-  it.each([0, 1, 2])("summarizes %i default-open checks, not every non-pass", async (count) => {
-    const check = storedScan.results[0]!;
-    const withHints = [
-      { ...check, passed: false, score: 0, fixHint: "Publish a sitemap." },
-      {
-        ...check,
-        id: "robots",
-        passed: false,
-        score: 0,
-        unscored: "blocked",
-        fixHint: "Allow crawlers.",
-      },
-    ];
-    const results = [
-      { ...check, id: "legacy", passed: false, score: 0 },
-      { ...check, id: "protocol", severity: "info", fixHint: "Optional protocol." },
-      ...withHints.slice(0, count),
-    ];
-    const { html } = await renderPage({}, { status: 200, body: { ...storedScan, results } });
-    if (count === 0) {
-      expect(html).not.toContain("Fix first:");
-      return;
-    }
-    const linkText = html.match(/<a\b[^>]*href="#[^"]+"[^>]*>\s*(Fix first: [^<]*?)\s*<\/a>/)?.[1];
-    expect(linkText).toBe(count === 1 ? "Fix first: 1 check" : "Fix first: 2 checks");
-  });
+  it.each([0, 1, 2])(
+    "summarizes %i scored failures and links to the first in page order",
+    async (count) => {
+      const check = storedScan.results[0]!;
+      const failed = { ...check, passed: false, score: 0 };
+      const failures = [
+        { ...failed, fixHint: "Publish a sitemap." },
+        // Commerce renders before Discoverability, even if the API lists it last.
+        { ...failed, id: "ucp", name: "UCP profile", category: "commerce" },
+      ];
+      const results = [
+        { ...check, id: "product-jsonld", score: 95, fixHint: "Optional: add a return policy." },
+        { ...check, id: "og-twitter", score: 90, fixHint: "Add an image." },
+        { ...failed, id: "blocked", unscored: "blocked" },
+        { ...failed, id: "protocol", severity: "info" },
+        ...failures.slice(0, count),
+      ];
+      const { html } = await renderPage({}, { status: 200, body: { ...storedScan, results } });
+      if (count === 0) {
+        expect(html).not.toContain("Fix first:");
+        return;
+      }
+      const link = html.match(/<a\b[^>]*href="#([^"]+)"[^>]*>\s*(Fix first: [^<]*?)\s*<\/a>/);
+      const target = count === 1 ? "check-sitemap-toggle" : "check-ucp-toggle";
+      expect(link?.slice(1)).toEqual([
+        target,
+        count === 1 ? "Fix first: 1 check" : "Fix first: 2 checks",
+      ]);
+      expect(html).toContain(`id="${target}"`);
+    },
+  );
 });

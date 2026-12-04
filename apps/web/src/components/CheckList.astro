@@ -57,12 +57,11 @@ function fixClass(r: CheckResult): string {
   return r.score < 40 ? "border-grade-f bg-grade-f-tint" : "border-grade-c bg-grade-c-tint";
 }
 
-// Even a passing check can have a fix hint. Count the rows that open, in display order.
+// Hints open rows, including optional advice on a pass. Only scored failures need a fix.
 const opensWithPage = (r: CheckResult) => Boolean(r.fixHint);
-const fixes = orderedGroups.flatMap(([, items]) => items.filter(opensWithPage));
+const isScoredFailure = (r: CheckResult) => !r.passed && !r.unscored;
+const fixes = orderedGroups.flatMap(([, items]) => items.filter(isScoredFailure));
 const firstFix = fixes[0];
-// Raw evidence stays closed unless it explains a failure.
-const evidenceOpens = (r: CheckResult) => !r.passed && !r.unscored;
 const chevron = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="h-[18px] w-[18px]"><path d="m6 9 6 6 6-6"/></svg>`;
 ---
 
@@ -96,6 +95,7 @@ const chevron = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
             {items.map((r) => {
               const pill = statusPill(r);
               const open = opensWithPage(r);
+              const openEvidence = isScoredFailure(r);
               const panelId = `check-${r.id}`;
               const evidenceId = `check-${r.id}-evidence`;
               return (
@@ -139,7 +139,7 @@ const chevron = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
                               type="button"
                               class="inline-flex h-6 w-6 items-center justify-center rounded-sm"
                               data-disclosure-trigger
-                              aria-expanded={evidenceOpens(r) ? "true" : "false"}
+                              aria-expanded={openEvidence ? "true" : "false"}
                               aria-controls={evidenceId}
                               aria-labelledby={`${evidenceId}-label`}
                             >
@@ -147,7 +147,7 @@ const chevron = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
                             </button>
                             <span id={`${evidenceId}-label`}>Raw evidence</span>
                           </div>
-                          <div id={evidenceId} data-disclosure-panel hidden={evidenceOpens(r) ? undefined : "until-found"}>
+                          <div id={evidenceId} data-disclosure-panel hidden={openEvidence ? undefined : "until-found"}>
                             <pre class="evidence mt-2.5 max-h-[300px] max-w-full overflow-auto rounded-md bg-surface-sunken px-[18px] py-4 text-xs leading-relaxed text-ink [overflow-wrap:normal]"><code set:html={jsonToHtml(r.evidence)} /></pre>
                           </div>
                         </div>
