@@ -1,0 +1,22 @@
+---
+// The band at the top of inner pages: an Aqua Splash tint above the sand,
+// with the shoreline under it. Pages put their eyebrow, title and lead inside.
+import Wave from "./Wave.astro";
+
+interface Props {
+  /** Center the content (the default) or start it on the left. */
+  align?: "center" | "start";
+  /** Extra bottom room, for a panel that overlaps the band. */
+  overlap?: boolean;
+}
+const { align = "center", overlap = false } = Astro.props;
+---
+
+<section class:list={["relative overflow-hidden bg-aqua-tint pt-10 md:pt-14", overlap ? "pb-28 md:pb-36" : "pb-20 md:pb-28"]}>
+  <div class:list={["wrap relative", align === "center" && "text-center"]}>
+    <div class:list={["max-w-3xl", align === "center" && "mx-auto"]}>
+      <slot />
+    </div>
+  </div>
+  <Wave />
+</section>

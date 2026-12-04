@@ -6,7 +6,8 @@ import About from "../src/pages/about.astro";
 
 // The header used to keep its seven links on one line, so pages laid out
 // about 716 px wide on a 390 px phone. Measured in a browser for the PR; this
-// pins the rendered markup that lets the header and footer wrap.
+// pins the rendered markup that keeps the header and footer inside a narrow
+// screen: their rows wrap, and the nav's single row of links scrolls by itself.
 let container: AstroContainer;
 beforeAll(async () => {
   container = await AstroContainer.create({ renderers: await loadRenderers([getContainerRenderer()]) });
@@ -15,11 +16,12 @@ beforeAll(async () => {
 const render = () => container.renderToString(About, { request: new Request("https://isyourstoreagentready.com/about") });
 
 describe("layout on phones", () => {
-  it("lets the header nav and the footer wrap instead of overflowing a narrow screen", async () => {
+  it("wraps the header and footer and scrolls the nav's row inside itself instead of overflowing a narrow screen", async () => {
     const html = await render();
-    const header = /<header[^>]*>\s*<div class="([^"]*)"/.exec(html)?.[1] ?? "";
-    const nav = /<nav aria-label="Main" class="([^"]*)"/.exec(html)?.[1] ?? "";
-    const footer = /<footer[^>]*>\s*<div class="([^"]*)"/.exec(html)?.[1] ?? "";
-    for (const classes of [header, nav, footer]) expect(classes.split(/\s+/)).toContain("flex-wrap");
+    const classes = (pattern: RegExp) => (pattern.exec(html)?.[1] ?? "").split(/\s+/);
+    for (const row of [/<header[^>]*>\s*<div class="([^"]*)"/, /<footer[^>]*>\s*<div class="([^"]*)"/]) {
+      expect(classes(row)).toContain("flex-wrap");
+    }
+    expect(classes(/<nav aria-label="Main"[^>]*class="([^"]*)"/)).toContain("overflow-x-auto");
   });
 });

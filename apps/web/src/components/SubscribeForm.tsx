@@ -1,3 +1,6 @@
+import { Button } from "@ui-sdk/react/button";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@ui-sdk/react/field";
+import { Input } from "@ui-sdk/react/input";
 import { useState } from "react";
 import { API_BASE } from "../lib/api";
 
@@ -15,7 +18,7 @@ export default function SubscribeForm({ domain }: Props) {
   const [email, setEmail] = useState("");
   const [state, setState] = useState<State>({ kind: "idle" });
 
-  async function submit(e: React.FormEvent) {
+  async function submit(e: React.SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!email.trim()) {
       setState({ kind: "error", message: "Please enter your email." });
@@ -50,10 +53,7 @@ export default function SubscribeForm({ domain }: Props) {
 
   if (state.kind === "success") {
     return (
-      <div
-        className="rounded-md border border-grade-a/30 bg-grade-a/10 text-grade-a px-4 py-3 text-sm"
-        role="status"
-      >
+      <div className="rounded-lg bg-grade-a-tint px-4 py-3.5 text-sm text-grade-a-ink" role="status">
         <strong>You're in.</strong> We'll email <span className="font-mono">{state.email}</span>{" "}
         whenever {domain}'s agent-readiness score moves more than 5 points or a critical check flips.
       </div>
@@ -62,37 +62,36 @@ export default function SubscribeForm({ domain }: Props) {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-2">
-      <p className="text-sm text-ink-700">
-        Watch <span className="font-mono">{domain}</span>: we'll re-scan daily and email you when
+      <p className="text-md text-ink-muted">
+        Watch <span className="font-mono text-ink">{domain}</span>: we'll re-scan daily and email you when
         the score changes or a critical check flips.
       </p>
-      <div className="flex flex-col sm:flex-row gap-2">
-        <input
-          type="email"
-          required
-          inputMode="email"
-          autoComplete="email"
-          placeholder="you@yourstore.com"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className="flex-1 px-3 py-2 rounded-md border border-ink-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
-          aria-label="Email address"
-          disabled={state.kind === "submitting"}
-        />
-        <button
-          type="submit"
-          disabled={state.kind === "submitting"}
-          className="px-4 py-2 rounded-md bg-brand-600 text-white text-sm font-medium hover:bg-brand-700 disabled:opacity-60 disabled:cursor-not-allowed transition"
-        >
-          {state.kind === "submitting" ? "Subscribing…" : "Watch this store →"}
-        </button>
-      </div>
-      {state.kind === "error" && (
-        <p className="text-sm text-grade-f" role="alert">
-          {state.message}
-        </p>
-      )}
-      <p className="text-xs text-ink-700/70">
+      <Field invalid={state.kind === "error" ? true : undefined}>
+        <FieldLabel className="sr-only">Email address</FieldLabel>
+        <FieldDescription className="sr-only" />
+        <div className="mb-1 mt-2 flex flex-col gap-2 sm:flex-row">
+          <Input
+            type="email"
+            required
+            inputMode="email"
+            autoComplete="email"
+            placeholder="you@yourstore.com"
+            value={email}
+            onValueChange={(next) => setEmail(next)}
+            className="min-w-0 flex-1 rounded-full border-[1.5px] border-line-strong bg-surface px-4 py-3 text-md leading-tight text-ink placeholder:text-ink-muted placeholder:opacity-100 data-[invalid]:border-grade-f"
+            disabled={state.kind === "submitting"}
+          />
+          <Button type="submit" disabled={state.kind === "submitting"} className="btn btn-primary">
+            {state.kind === "submitting" ? "Subscribing…" : "Watch this store →"}
+          </Button>
+        </div>
+        {state.kind === "error" && (
+          <FieldError match role="alert" className="text-sm font-semibold text-grade-f-ink">
+            {state.message}
+          </FieldError>
+        )}
+      </Field>
+      <p className="text-xs text-ink-muted">
         Free. One email per change. Unsubscribe anytime.
       </p>
     </form>

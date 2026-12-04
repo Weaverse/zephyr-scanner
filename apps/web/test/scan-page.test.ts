@@ -77,4 +77,47 @@ describe("result page", () => {
     expect(page.html).toMatch(/<astro-island[^>]*ScanButton/);
     expect(page.html).toContain("Scanning needs JavaScript.");
   });
+
+  it("shows the stored instant in UTC, including the date change at midnight", async () => {
+    const { html } = await renderPage(
+      {},
+      {
+        status: 200,
+        body: { ...storedScan, scannedAt: "2026-12-03T19:03:52-05:00" },
+      },
+    );
+    expect(html).toMatch(/Scanned\s+<time\b[^>]*>Dec 4, 2026, 00:03 UTC<\/time>/);
+  });
+
+  it.each([0, 1, 2])(
+    "summarizes %i scored failures and links to the first in page order",
+    async (count) => {
+      const check = storedScan.results[0]!;
+      const failed = { ...check, passed: false, score: 0 };
+      const failures = [
+        { ...failed, fixHint: "Publish a sitemap." },
+        // Commerce renders before Discoverability, even if the API lists it last.
+        { ...failed, id: "ucp", name: "UCP profile", category: "commerce" },
+      ];
+      const results = [
+        { ...check, id: "product-jsonld", score: 95, fixHint: "Optional: add a return policy." },
+        { ...check, id: "og-twitter", score: 90, fixHint: "Add an image." },
+        { ...failed, id: "blocked", unscored: "blocked" },
+        { ...failed, id: "protocol", severity: "info" },
+        ...failures.slice(0, count),
+      ];
+      const { html } = await renderPage({}, { status: 200, body: { ...storedScan, results } });
+      if (count === 0) {
+        expect(html).not.toContain("Fix first:");
+        return;
+      }
+      const link = html.match(/<a\b[^>]*href="#([^"]+)"[^>]*>\s*(Fix first: [^<]*?)\s*<\/a>/);
+      const target = count === 1 ? "check-sitemap-toggle" : "check-ucp-toggle";
+      expect(link?.slice(1)).toEqual([
+        target,
+        count === 1 ? "Fix first: 1 check" : "Fix first: 2 checks",
+      ]);
+      expect(html).toContain(`id="${target}"`);
+    },
+  );
 });

@@ -1,6 +1,7 @@
 ---
 import Default from "../layouts/Default.astro";
 import Eyebrow from "../components/Eyebrow.astro";
+import PageHero from "../components/PageHero.astro";
 
 const title = "Is your Hydrogen store agent-ready? | Agent Ready";
 const description =
@@ -8,18 +9,18 @@ const description =
 const canonical = "https://isyourstoreagentready.com/hydrogen";
 
 const icons = {
-  search: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="m21 21-5.2-5.2m0 0A7.5 7.5 0 1 0 5.2 5.2a7.5 7.5 0 0 0 10.6 10.6Z"/></svg>`,
-  doc: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.6a1 1 0 0 1 .7.3l5.4 5.4a1 1 0 0 1 .3.7V19a2 2 0 0 1-2 2Z"/></svg>`,
-  bag: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5M4.4 8.5h15.2l1.1 11.2a1.1 1.1 0 0 1-1.1 1.3H4.4a1.1 1.1 0 0 1-1.1-1.3L4.4 8.5Z"/></svg>`,
-  cube: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="m21 7.5-9-5.25L3 7.5m18 0-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9"/></svg>`,
-  card: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="M2.5 9h19M6 14.5h4.5M4.5 18.75h15A2.25 2.25 0 0 0 21.75 16.5v-9A2.25 2.25 0 0 0 19.5 5.25h-15A2.25 2.25 0 0 0 2.25 7.5v9A2.25 2.25 0 0 0 4.5 18.75Z"/></svg>`,
+  search: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="m21 21-5.2-5.2m0 0A7.5 7.5 0 1 0 5.2 5.2a7.5 7.5 0 0 0 10.6 10.6Z"/></svg>`,
+  doc: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.6a1 1 0 0 1 .7.3l5.4 5.4a1 1 0 0 1 .3.7V19a2 2 0 0 1-2 2Z"/></svg>`,
+  bag: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5M4.4 8.5h15.2l1.1 11.2a1.1 1.1 0 0 1-1.1 1.3H4.4a1.1 1.1 0 0 1-1.1-1.3L4.4 8.5Z"/></svg>`,
+  cube: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="m21 7.5-9-5.25L3 7.5m18 0-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9"/></svg>`,
+  card: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M2.5 9h19M6 14.5h4.5M4.5 18.75h15A2.25 2.25 0 0 0 21.75 16.5v-9A2.25 2.25 0 0 0 19.5 5.25h-15A2.25 2.25 0 0 0 2.25 7.5v9A2.25 2.25 0 0 0 4.5 18.75Z"/></svg>`,
 };
 
 const checklist = [
   {
     cat: "Discoverability",
     icon: icons.search,
-    accent: "bg-sky-50 text-sky-600 ring-sky-100",
+    accent: "bg-icon-discoverability",
     items: [
       "robots.txt is served by your Hydrogen app, not Shopify's online store, so check that it lets AI search and user-triggered agents reach your products.",
       "sitemap.xml routes resolve on your custom domain, not the myshopify.com origin.",
@@ -28,7 +29,7 @@ const checklist = [
   {
     cat: "Content",
     icon: icons.doc,
-    accent: "bg-violet-50 text-violet-600 ring-violet-100",
+    accent: "bg-icon-content",
     items: [
       "agents.md or llms.txt at the domain root, as Markdown that points agents to your UCP profile, policies and sitemap. Shopify themes serve one by default; headless builds rarely do.",
       "Markdown content negotiation (Accept: text/markdown) for product and policy pages.",
@@ -37,7 +38,7 @@ const checklist = [
   {
     cat: "Agent commerce wiring",
     icon: icons.bag,
-    accent: "bg-brand-50 text-brand-600 ring-brand-100",
+    accent: "bg-icon-commerce",
     items: [
       "UCP profile at /.well-known/ucp on your own domain, advertised with rel=\"ucp\". Shopify themes get both by default. In Hydrogen, handleShopifyRoutes serves the profile (on Oxygen, Shopify does) and requestContext.applyResponseHeaders() adds the rel=\"ucp\" Link header (Hydrogen 2026.10.4 or later).",
       "/buy permalinks from your UCP profile redirect to checkout.",
@@ -47,7 +48,7 @@ const checklist = [
   {
     cat: "Product data",
     icon: icons.cube,
-    accent: "bg-emerald-50 text-emerald-600 ring-emerald-100",
+    accent: "bg-icon-product-data",
     items: [
       "Product JSON-LD rendered server-side. Client-only React hydration means agents that don't run JS see nothing.",
       "ProductGroup + variant/pricing clarity for variant families.",
@@ -57,7 +58,7 @@ const checklist = [
   {
     cat: "Checkout",
     icon: icons.card,
-    accent: "bg-amber-50 text-amber-600 ring-amber-100",
+    accent: "bg-icon-checkout",
     items: [
       "Cart permalinks for a real variant redirect to checkout.",
     ],
@@ -66,44 +67,34 @@ const checklist = [
 ---
 
 <Default
+  lcpFont="body"
   title={title}
   description={description}
   ogUrl={canonical}
   canonical={canonical}
   breadcrumbs={[{ name: "Hydrogen", path: "/hydrogen" }]}
 >
-  <section class="relative overflow-hidden border-b border-ink-100 bg-gradient-to-b from-brand-50/70 via-white to-white">
-    <div class="hero-grid pointer-events-none absolute inset-0" aria-hidden="true"></div>
-    <div class="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-brand-500/20 blur-3xl" aria-hidden="true"></div>
-    <div class="pointer-events-none absolute -right-20 top-0 h-72 w-72 rounded-full bg-sky-400/20 blur-3xl" aria-hidden="true"></div>
-    <div class="relative max-w-3xl mx-auto px-6 py-20 text-center">
-      <Eyebrow label="For Hydrogen & headless stores" />
-      <h1 class="mt-6 text-4xl sm:text-5xl font-bold tracking-tight text-ink-900 mb-4">
-        Is your Hydrogen store
-        <span class="bg-gradient-to-r from-brand-600 to-sky-500 bg-clip-text text-transparent">
-          agent-ready?
-        </span>
-      </h1>
-      <p class="text-lg text-ink-700 mb-8">
-        Generic readiness scanners assume a classic Liquid storefront. Headless
-        Hydrogen builds split robots, sitemaps, structured data, and protocol
-        endpoints across your own app, so the things Shopify serves for free are
-        suddenly yours to wire up. Agent Ready checks the headless reality.
-      </p>
-      <a
-        href="/"
-        class="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-6 py-3 font-medium text-white shadow-sm shadow-brand-600/20 transition-all hover:-translate-y-0.5 hover:bg-brand-700 hover:shadow-lg hover:shadow-brand-600/30"
-      >
-        Scan your store →
-      </a>
-    </div>
-  </section>
+  <PageHero>
+    <Eyebrow label="For Hydrogen & headless stores" />
+    <h1 class="mt-6 text-[36px] tracking-[-0.02em] md:text-5xl">
+      Is your Hydrogen store agent-ready?
+    </h1>
+    <p class="mt-4 text-lg text-ink-muted">
+      Generic readiness scanners assume a classic Liquid storefront. Headless
+      Hydrogen builds split robots, sitemaps, structured data, and protocol
+      endpoints across your own app, so the things Shopify serves for free are
+      suddenly yours to wire up. Agent Ready checks the headless reality.
+    </p>
+    <a href="/" class="btn btn-primary btn-lg mt-8">
+      Scan your store →
+    </a>
+  </PageHero>
 
-  <section class="max-w-3xl mx-auto px-6 py-12 prose prose-ink">
-    <h2 class="text-2xl font-bold text-ink-900 mb-3">
+  <section class="wrap max-w-3xl pt-4">
+    <h2 class="mb-3 text-2xl md:text-3xl">
       Why headless changes the answer
     </h2>
-    <p class="text-ink-700">
+    <p>
       On a hosted Shopify theme, the platform emits a usable robots.txt, a
       sitemap, product JSON-LD, and (increasingly) agentic-commerce protocol
       surfaces for you. Go headless with Hydrogen and you own the request path:
@@ -114,30 +105,30 @@ const checklist = [
       should be.
     </p>
 
-    <h2 class="text-2xl font-bold text-ink-900 mt-10 mb-3">
+    <h2 class="mb-3 mt-10 text-2xl md:text-3xl">
       The Hydrogen agent-readiness checklist
     </h2>
-    <p class="text-ink-700 mb-6">
+    <p class="mb-6">
       Twelve scored checks across five categories. The ones most often missed
       on headless builds are called out below.
     </p>
   </section>
 
-  <section class="max-w-3xl mx-auto px-6 pb-12 space-y-6">
+  <section class="wrap max-w-3xl space-y-5 pb-12 md:pb-[72px]">
     {
       checklist.map((group) => (
-        <div class="group rounded-xl border border-ink-100 bg-white p-6 transition-all duration-200 hover:-translate-y-1 hover:border-brand-100 hover:shadow-lg hover:shadow-ink-900/5">
-          <div class="flex items-center gap-3 mb-4">
+        <div class="rounded-lg border border-line bg-surface p-5 shadow-sm md:p-6">
+          <div class="mb-4 flex items-center gap-3">
             <span
-              class={`inline-flex h-10 w-10 items-center justify-center rounded-lg ring-1 ring-inset transition-transform duration-200 group-hover:scale-110 ${group.accent}`}
+              class={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink ${group.accent}`}
               set:html={group.icon}
             />
-            <h3 class="font-semibold text-ink-900">{group.cat}</h3>
+            <h3 class="text-[22px]">{group.cat}</h3>
           </div>
-          <ul class="space-y-2.5 text-sm text-ink-700">
+          <ul class="space-y-2.5 text-md [overflow-wrap:anywhere]">
             {group.items.map((item) => (
               <li class="flex items-start gap-2.5">
-                <svg viewBox="0 0 20 20" fill="currentColor" class="mt-0.5 h-4 w-4 shrink-0 text-brand-500">
+                <svg viewBox="0 0 20 20" fill="currentColor" class="mt-1 h-4 w-4 shrink-0 text-primary" aria-hidden="true">
                   <path fill-rule="evenodd" d="M16.7 5.3a1 1 0 0 1 0 1.4l-7.5 7.5a1 1 0 0 1-1.4 0L3.3 9.7a1 1 0 0 1 1.4-1.4l3.8 3.8 6.8-6.8a1 1 0 0 1 1.4 0Z" clip-rule="evenodd" />
                 </svg>
                 <span>{item}</span>
@@ -149,24 +140,18 @@ const checklist = [
     }
   </section>
 
-  <section class="relative overflow-hidden bg-ink-900 text-white">
-    <div class="hero-grid-dark pointer-events-none absolute inset-0" aria-hidden="true"></div>
-    <div class="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-brand-500/20 blur-3xl" aria-hidden="true"></div>
-    <div class="pointer-events-none absolute -right-24 bottom-0 h-72 w-72 rounded-full bg-sky-500/15 blur-3xl" aria-hidden="true"></div>
-    <div class="relative max-w-3xl mx-auto px-6 py-16 text-center">
-      <h2 class="text-2xl font-bold mb-3">
+  <section class="on-deep bg-deep text-deep-on">
+    <div class="wrap max-w-3xl py-12 text-center md:py-16">
+      <h2 class="mb-3 text-[28px] md:text-3xl">
         Built on Hydrogen? Don't guess. Measure.
       </h2>
-      <p class="text-ink-100/80 mb-6">
+      <p class="mb-7 text-deep-muted">
         Agent Ready is open source and built by
-        <a href="https://weaverse.io" class="underline hover:text-white">Weaverse</a>, the team
+        <a href="https://weaverse.io" class="text-deep-on">Weaverse</a>, the team
         behind Hydrogen theme tooling. Scan once, subscribe, and we'll re-check
         weekly and email you when a deploy changes your score.
       </p>
-      <a
-        href="/"
-        class="inline-flex items-center gap-2 rounded-lg bg-white px-6 py-3 font-medium text-ink-900 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg"
-      >
+      <a href="/" class="btn btn-light btn-lg">
         Run a free scan →
       </a>
     </div>

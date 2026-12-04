@@ -1,9 +1,10 @@
 ---
 import Default from "../../layouts/Default.astro";
 import Eyebrow from "../../components/Eyebrow.astro";
+import PageHero from "../../components/PageHero.astro";
 
-const checkSvg = `<svg viewBox="0 0 20 20" fill="currentColor" class="h-5 w-5"><path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.7-9.3a1 1 0 0 0-1.4-1.4L9 10.6 7.7 9.3a1 1 0 0 0-1.4 1.4l2 2a1 1 0 0 0 1.4 0l4-4Z" clip-rule="evenodd"/></svg>`;
-const dashSvg = `<svg viewBox="0 0 20 20" fill="currentColor" class="h-5 w-5"><path fill-rule="evenodd" d="M4 10a1 1 0 0 1 1-1h10a1 1 0 1 1 0 2H5a1 1 0 0 1-1-1Z" clip-rule="evenodd"/></svg>`;
+const checkSvg = `<svg viewBox="0 0 20 20" fill="currentColor" class="h-5 w-5" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.7-9.3a1 1 0 0 0-1.4-1.4L9 10.6 7.7 9.3a1 1 0 0 0-1.4 1.4l2 2a1 1 0 0 0 1.4 0l4-4Z" clip-rule="evenodd"/></svg>`;
+const dashSvg = `<svg viewBox="0 0 20 20" fill="currentColor" class="h-5 w-5" aria-hidden="true"><path fill-rule="evenodd" d="M4 10a1 1 0 0 1 1-1h10a1 1 0 1 1 0 2H5a1 1 0 0 1-1-1Z" clip-rule="evenodd"/></svg>`;
 
 const title = "Agent Ready vs Cloudflare Agent Readiness | Compare";
 const description =
@@ -47,6 +48,7 @@ const rows = [
 ---
 
 <Default
+  lcpFont="body"
   title={title}
   description={description}
   ogUrl={canonical}
@@ -56,70 +58,65 @@ const rows = [
     { name: "Cloudflare Agent Readiness", path: "/compare/cloudflare-agent-readiness" },
   ]}
 >
-  <section class="relative overflow-hidden border-b border-ink-100 bg-gradient-to-b from-brand-50/60 via-white to-white">
-    <div class="hero-grid pointer-events-none absolute inset-0" aria-hidden="true"></div>
-    <div class="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-brand-500/20 blur-3xl" aria-hidden="true"></div>
-    <div class="relative max-w-3xl mx-auto px-6 py-16">
-      <a
-        href="/compare"
-        class="group mb-5 flex w-fit items-center gap-1.5 text-sm font-medium text-ink-700 transition-colors hover:text-brand-600"
-      >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 transition-transform group-hover:-translate-x-0.5"><path d="M19 12H5m0 0 7 7m-7-7 7-7" /></svg>
-        Back to Compare
-      </a>
+  <PageHero align="start">
+    <a href="/compare" class="mb-5 inline-flex items-center gap-1.5 text-sm font-medium text-ink-muted">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><path d="M19 12H5m0 0 7 7m-7-7 7-7" /></svg>
+      Back to Compare
+    </a>
+    <div>
       <Eyebrow label="Comparison" />
-      <h1 class="mt-5 text-3xl sm:text-4xl font-bold tracking-tight text-ink-900 mb-4">
-        Agent Ready vs Cloudflare Agent Readiness
-      </h1>
-      <p class="text-lg text-ink-700">
-        Cloudflare's <code class="font-mono text-sm">isitagentready.com</code> is
+    </div>
+    <h1 class="mt-5 text-[32px] tracking-[-0.02em] md:text-5xl">
+      Agent Ready vs Cloudflare Agent Readiness
+    </h1>
+    <p class="mt-4 text-lg text-ink-muted">
+        Cloudflare's <code class="rounded-sm bg-surface px-1.5 py-0.5 text-sm">isitagentready.com</code> is
         the broadest agent-readiness scanner out there: 50+ signals across six
         dimensions, plus an internet-wide adoption dataset on Cloudflare Radar. If
         you want a general read on a content site or API, it's excellent. The
         catch for merchants: Cloudflare checks commerce protocols but
         <strong>doesn't count them toward your score.</strong> That's exactly what
         Agent Ready scores.
-        <span class="text-ink-500">(Public information as of May 2026.)</span>
-      </p>
-    </div>
-  </section>
+        <span class="text-ink-muted">(Public information as of May 2026.)</span>
+    </p>
+  </PageHero>
 
-  <section class="max-w-3xl mx-auto px-6 py-12">
-    <div class="overflow-hidden rounded-xl border border-ink-100 bg-white shadow-sm">
+  <section class="wrap max-w-3xl pb-12 pt-4 md:pb-[72px]">
+    <div class="overflow-x-auto rounded-xl border border-line bg-surface shadow-sm">
       <table class="w-full text-sm">
         <thead>
-          <tr class="border-b border-ink-100 text-left">
-            <th class="px-4 py-3.5 font-semibold text-ink-500">Capability</th>
-            <th class="px-4 py-3.5 bg-brand-50 font-semibold text-brand-700">
+          <tr class="border-b border-line text-left">
+            <th class="px-4 py-3.5 font-semibold text-ink-muted">Capability</th>
+            <th class="bg-aqua-tint px-4 py-3.5 font-semibold text-ink">
               <span class="inline-flex items-center gap-1.5">
-                <span class="h-2 w-2 rounded-full bg-brand-500" />
+                <span class="h-2 w-2 rounded-full bg-primary shadow-[0_0_0_3px_var(--hero)]" aria-hidden="true" />
                 Agent Ready
               </span>
             </th>
-            <th class="px-4 py-3.5 font-semibold text-ink-600">
+            <th class="px-4 py-3.5 font-semibold text-ink-muted">
               Cloudflare Agent Readiness
             </th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-ink-100">
+        <tbody class="divide-y divide-line">
           {
             rows.map((r) => (
-              <tr class="align-top transition-colors hover:bg-ink-50/70">
-                <td class="px-4 py-3 font-medium text-ink-900">{r.feature}</td>
-                <td class="bg-brand-50/40 px-4 py-3 text-ink-900">
+              <tr class="align-top">
+                <td class="px-4 py-3 font-medium">{r.feature}</td>
+                <td class="bg-aqua-tint px-4 py-3">
                   {r.agentReady === true ? (
-                    <span class="text-grade-a" set:html={checkSvg} />
+                    <span class="inline-flex text-grade-a-ink" set:html={checkSvg} />
                   ) : r.agentReady === false ? (
-                    <span class="text-ink-300" set:html={dashSvg} />
+                    <span class="inline-flex text-unknown-ink" set:html={dashSvg} />
                   ) : (
                     r.agentReady
                   )}
                 </td>
-                <td class="px-4 py-3 text-ink-700">
+                <td class="px-4 py-3">
                   {r.them === true ? (
-                    <span class="text-grade-a" set:html={checkSvg} />
+                    <span class="inline-flex text-grade-a-ink" set:html={checkSvg} />
                   ) : r.them === false ? (
-                    <span class="text-ink-300" set:html={dashSvg} />
+                    <span class="inline-flex text-unknown-ink" set:html={dashSvg} />
                   ) : (
                     r.them
                   )}
@@ -131,21 +128,21 @@ const rows = [
       </table>
     </div>
 
-    <div class="prose prose-ink mt-10">
-      <h2 class="text-2xl font-bold text-ink-900 mb-3">
+    <div class="mt-10">
+      <h2 class="mb-3 text-2xl md:text-3xl">
         Use Cloudflare when…
       </h2>
-      <p class="text-ink-700">
+      <p>
         You want the widest possible signal coverage, you're auditing a content
         site or API rather than a store, or you want to see how your readiness
         compares across the whole internet via Radar. Cloudflare's breadth and
         data are unmatched.
       </p>
 
-      <h2 class="text-2xl font-bold text-ink-900 mt-8 mb-3">
+      <h2 class="mb-3 mt-8 text-2xl md:text-3xl">
         Use Agent Ready when…
       </h2>
-      <ul class="text-ink-700 list-disc pl-6 space-y-2">
+      <ul class="list-disc space-y-2 pl-6 marker:text-ink-muted">
         <li>
           <strong>You sell things.</strong> Agent commerce wiring (UCP, cart
           permalinks, WebMCP) is the whole point of your readiness, and the part a
@@ -162,20 +159,13 @@ const rows = [
       </ul>
     </div>
 
-    <div class="relative mt-10 overflow-hidden rounded-xl bg-ink-900 p-8 text-center text-white">
-      <div class="hero-grid-dark pointer-events-none absolute inset-0" aria-hidden="true"></div>
-      <div class="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-brand-500/20 blur-3xl" aria-hidden="true"></div>
-      <div class="relative">
-        <p class="text-lg font-semibold mb-4">
-          Get the commerce score the general scanners leave out.
-        </p>
-        <a
-          href="/"
-          class="inline-flex items-center gap-2 rounded-lg bg-white px-6 py-3 font-medium text-ink-900 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg"
-        >
-          Run a free scan →
-        </a>
-      </div>
+    <div class="on-deep mt-10 rounded-xl bg-deep p-8 text-center text-deep-on">
+      <p class="mb-5 font-display text-2xl leading-snug">
+        Get the commerce score the general scanners leave out.
+      </p>
+      <a href="/" class="btn btn-light btn-lg">
+        Run a free scan →
+      </a>
     </div>
   </section>
 </Default>

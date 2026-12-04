@@ -125,36 +125,6 @@ export async function fetchLeaderboard(
   }
 }
 
-export function gradeColor(grade: Grade): string {
-  switch (grade) {
-    case "A":
-      return "text-grade-a";
-    case "B":
-      return "text-grade-b";
-    case "C":
-      return "text-grade-c";
-    case "D":
-      return "text-grade-d";
-    case "F":
-      return "text-grade-f";
-  }
-}
-
-export function gradeBg(grade: Grade): string {
-  switch (grade) {
-    case "A":
-      return "bg-grade-a";
-    case "B":
-      return "bg-grade-b";
-    case "C":
-      return "bg-grade-c";
-    case "D":
-      return "bg-grade-d";
-    case "F":
-      return "bg-grade-f";
-  }
-}
-
 export const CATEGORY_LABELS: Record<CheckCategory, string> = {
   discoverability: "Discoverability",
   content: "Content",

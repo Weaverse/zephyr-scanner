@@ -1,5 +1,6 @@
 ---
 import "../styles/global.css";
+import { FONT_FILES, type FontRole } from "../lib/fonts";
 import { DEFAULT_DESCRIPTION, DEFAULT_TITLE } from "../lib/site";
 import { breadcrumbList, jsonLdScript, type Crumb } from "../lib/structured-data";
 
@@ -17,6 +18,8 @@ interface Props {
   breadcrumbs?: Crumb[];
   /** More schema.org JSON-LD for this page. */
   structuredData?: unknown[];
+  /** The type role of the page's largest text above the fold, whose font is preloaded. */
+  lcpFont?: FontRole;
 }
 
 const SITE = "https://isyourstoreagentready.com";
@@ -28,6 +31,7 @@ const {
   noindex = false,
   breadcrumbs,
   structuredData = [],
+  lcpFont = "display",
 } = Astro.props;
 const jsonLd = [...structuredData, ...(breadcrumbs && !noindex ? [breadcrumbList(breadcrumbs)] : [])];
 
@@ -42,6 +46,8 @@ const navItems = [
   { href: "/about", label: "About" },
 ];
 const isActive = (href: string) => path === href || path.startsWith(`${href}/`);
+// Below lg the header's links are one row of pills under the logo that
+// scrolls sideways by itself, so the page never does.
 ---
 
 <!doctype html>
@@ -66,71 +72,91 @@ const isActive = (href: string) => path === href || path.startsWith(`${href}/`);
     {canonical && <link rel="canonical" href={canonical} />}
     {noindex && <meta name="robots" content="noindex" />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preload" href={FONT_FILES[lcpFont]} as="font" type="font/woff2" crossorigin />
     <link rel="ard" href="/.well-known/ard.json" type="application/json" />
     <link rel="ai-catalog" href="/.well-known/ai-catalog.json" type="application/json" />
     {jsonLd.map((data) => <script is:inline type="application/ld+json" set:html={jsonLdScript(data)} />)}
   </head>
-  <body class="bg-ink-50 text-ink-900 min-h-screen flex flex-col">
-    <header class="bg-gradient-to-r from-brand-700 to-brand-600 text-white shadow-sm">
-      <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 sm:px-6 sm:py-4">
-        <a href="/" class="flex items-center gap-2.5">
+  <body class="flex min-h-screen flex-col bg-page text-ink">
+    <a href="#main-content" class="btn btn-primary fixed left-3 top-0 z-50 -translate-y-full focus:translate-y-3">
+      Skip to content
+    </a>
+    <header class="bg-aqua">
+      <div class="wrap flex flex-wrap items-center justify-between gap-x-6 gap-y-1 pb-1 pt-3.5 lg:min-h-[76px] lg:py-2">
+        <a href="/" class="inline-flex items-center gap-2.5 text-ink no-underline">
           <img
             src="/logo.svg"
             alt="Agent Ready logo"
             width="32"
             height="32"
-            class="h-8 w-8 shrink-0 drop-shadow-sm"
+            class="h-8 w-8 shrink-0 rounded-sm shadow-sm"
           />
-          <span class="font-mono text-xl font-bold text-white">Agent Ready</span>
+          <span class="font-display text-[24px] leading-none tracking-[-0.01em]">Agent Ready</span>
         </a>
-        <nav aria-label="Main" class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm font-medium sm:gap-x-6">
+        <nav
+          aria-label="Main"
+          tabindex="-1"
+          class="nav-row relative -mx-5 flex w-[calc(100%+2.5rem)] items-center gap-1 overflow-x-auto px-4 py-1.5 md:-mx-8 md:w-[calc(100%+4rem)] md:px-7 lg:-mx-1.5 lg:w-auto lg:max-w-full lg:px-1.5"
+        >
           {
-            navItems.map((item) => (
+            [...navItems, { href: "https://github.com/Weaverse/isyourstoreagentready", label: "GitHub" }, { href: "https://weaverse.io", label: "Powered by Weaverse" }].map((item) => (
               <a
                 href={item.href}
                 aria-current={isActive(item.href) ? "page" : undefined}
                 class:list={[
-                  "relative transition-colors",
-                  isActive(item.href)
-                    ? "font-semibold text-white after:absolute after:-bottom-1.5 after:left-0 after:right-0 after:h-0.5 after:rounded-full after:bg-white"
-                    : "text-white/80 hover:text-white",
+                  "whitespace-nowrap rounded-full px-3 py-[7px] text-sm font-medium text-ink no-underline transition-colors hover:bg-surface md:py-2 md:text-md",
+                  isActive(item.href) ? "bg-surface" : "bg-white/55 md:bg-transparent",
                 ]}
               >
                 {item.label}
               </a>
             ))
           }
-          <a
-            href="https://github.com/Weaverse/isyourstoreagentready"
-            class="text-white/80 transition-colors hover:text-white"
-          >
-            GitHub
-          </a>
-          <a
-            href="https://weaverse.io"
-            class="text-white/80 transition-colors hover:text-white"
-          >
-            Powered by Weaverse
-          </a>
         </nav>
       </div>
     </header>
-    <main class="flex-1">
+    <main id="main-content" tabindex="-1" class="flex-1">
       <slot />
     </main>
-    <footer class="border-t border-ink-100 bg-white">
-      <div
-        class="max-w-6xl mx-auto flex flex-wrap justify-between gap-x-6 gap-y-2 px-4 py-6 text-sm text-ink-700 sm:px-6"
-      >
+    <footer class="border-t border-line bg-page">
+      <div class="wrap flex flex-wrap justify-between gap-x-6 gap-y-2 py-7 text-sm text-ink-muted">
         <span>MIT licensed · Built by Weaverse</span>
-        <a
-          href="https://github.com/Weaverse/isyourstoreagentready"
-          class="hover:text-brand-600"
-        >
+        <a href="https://github.com/Weaverse/isyourstoreagentready" class="text-ink-muted">
           github.com/Weaverse/isyourstoreagentready
         </a>
       </div>
     </footer>
+    <script is:inline>
+      // The header's links below lg are one row that scrolls sideways: bring the
+      // current page's link into view, mark the side with more links so the CSS
+      // fades it (global.css), and keep a focused link in view. It sits at the
+      // end of the body so the page is parsed while the stylesheet loads.
+      (() => {
+        const row = document.querySelector(".nav-row");
+        if (!row) return;
+        const current = row.querySelector('[aria-current="page"]');
+        if (current && current.offsetLeft + current.offsetWidth > row.clientWidth - 40) {
+          row.scrollLeft = current.offsetLeft - (row.clientWidth - current.offsetWidth) / 2;
+        }
+        const mark = () => {
+          const before = row.scrollLeft > 1;
+          const after = row.scrollWidth - row.clientWidth - row.scrollLeft > 1;
+          row.dataset.overflow = before && after ? "both" : before ? "start" : after ? "end" : "none";
+        };
+        mark();
+        row.addEventListener("scroll", mark, { passive: true });
+        addEventListener("resize", mark);
+        // Browsers scroll a focused link into view only when it is hidden
+        // completely; show all of a part-hidden one, focus ring included.
+        row.addEventListener("focusin", (event) => {
+          if (event.target === row) return;
+          const start = event.target.offsetLeft - 8;
+          const end = event.target.offsetLeft + event.target.offsetWidth + 8;
+          if (start < row.scrollLeft) row.scrollLeft = start;
+          else if (end > row.scrollLeft + row.clientWidth) row.scrollLeft = end - row.clientWidth;
+        });
+      })();
+    </script>
     <script>
       // WebMCP tools for agents in the visitor's browser, when it supports them.
       import { registerWebMcpTools } from "../lib/webmcp";

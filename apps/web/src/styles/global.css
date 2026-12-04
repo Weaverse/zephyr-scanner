@@ -1,62 +1,268 @@
+/* UI SDK's cascade layer comes first, so every style below wins over it. */
+@import "@ui-sdk/core/layer.css";
+@import "./tokens.css";
+@import "./fonts.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-html {
-  font-family: theme("fontFamily.sans");
-  background: white;
-  color: #0b1220;
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  body {
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: var(--font-display-weight);
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+  }
+
+  /* Links in text are underlined, so they never depend on color alone. */
+  a {
+    color: var(--link);
+    text-decoration-line: underline;
+    text-underline-offset: 3px;
+  }
+
+  code,
+  pre {
+    font-family: var(--font-mono);
+  }
+
+  /* A 2 px Galaxy Blue ring 3 px off every focused control, Aqua Splash on
+     the Galaxy Blue bands: at least 3:1 against both neighbors. */
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 3px;
+  }
+
+  .on-deep :focus-visible {
+    outline-color: var(--focus-on-deep);
+  }
 }
 
-body {
-  min-height: 100vh;
+@layer utilities {
+  /* The display face always sets in its own weight; numbers set in tabular figures. */
+  .font-display {
+    font-weight: var(--font-display-weight);
+  }
+  .font-num {
+    font-variant-numeric: tabular-nums;
+  }
 }
 
-/* Breathing glow behind the hero scan input — gently pulses to draw the eye. */
-@keyframes scan-glow-pulse {
-  0%,
-  100% {
-    opacity: 0.3;
+@layer components {
+  .wrap {
+    @apply mx-auto w-full max-w-wrap px-5 md:px-8;
   }
-  50% {
-    opacity: 0.6;
+
+  /* Buttons */
+  .btn {
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full border-[1.5px] border-transparent px-5 py-3 text-md font-semibold leading-none no-underline transition-colors;
+  }
+  .btn-lg {
+    @apply px-[26px] py-4 text-[17px];
+  }
+  .btn-sm {
+    @apply px-3.5 py-2 text-xs;
+  }
+  .btn-primary {
+    @apply bg-primary text-primary-on hover:bg-primary-hover;
+  }
+  .btn-secondary {
+    @apply border-line-strong bg-surface text-primary hover:border-primary;
+  }
+  .btn-ink {
+    @apply bg-ink text-primary-on hover:bg-primary-hover;
+  }
+  .btn-light {
+    @apply bg-surface text-primary;
+  }
+  .btn:disabled,
+  .btn[aria-disabled="true"] {
+    @apply cursor-not-allowed opacity-70;
+  }
+
+  /* Status pills and grade chips: tint behind ink, never color alone. */
+  .pill {
+    @apply inline-flex items-center justify-center whitespace-nowrap rounded-full px-2.5 py-[5px] text-2xs font-bold uppercase tracking-[0.04em];
+  }
+  .pill-pass {
+    @apply bg-grade-a-tint text-grade-a-ink;
+  }
+  .pill-partial {
+    @apply bg-grade-c-tint text-grade-c-ink;
+  }
+  .pill-fail {
+    @apply bg-grade-f-tint text-grade-f-ink;
+  }
+  .pill-unknown {
+    @apply border border-dashed border-unknown bg-unknown-tint px-[9px] py-1 text-unknown-ink;
+  }
+
+  .tone-a {
+    @apply bg-grade-a-tint text-grade-a-ink;
+  }
+  .tone-b {
+    @apply bg-grade-b-tint text-grade-b-ink;
+  }
+  .tone-c {
+    @apply bg-grade-c-tint text-grade-c-ink;
+  }
+  .tone-d {
+    @apply bg-grade-d-tint text-grade-d-ink;
+  }
+  .tone-f {
+    @apply bg-grade-f-tint text-grade-f-ink;
+  }
+
+  .card {
+    @apply rounded-lg border border-line bg-surface shadow-sm;
+  }
+
+  /* Disclosure panels on the result page (src/lib/disclosure.ts): UI SDK's
+     bindPanel writes --panel-height while a panel opens or closes. */
+  [data-disclosure-panel] {
+    height: var(--panel-height, auto);
+    transition: height 200ms ease-out;
+  }
+  [data-disclosure-panel][data-starting-style],
+  [data-disclosure-panel][data-ending-style] {
+    height: 0;
+  }
+  [data-disclosure-trigger] [data-chevron] {
+    transition: transform 200ms;
+  }
+  [data-disclosure-trigger][aria-expanded="true"] [data-chevron] {
+    transform: rotate(180deg);
   }
 }
-.scan-glow {
-  animation: scan-glow-pulse 3.5s ease-in-out infinite;
+
+/* A check row on the result page. On phones: status and score, then the
+   check's name, then its severity. The chevron is the disclosure button; a
+   click anywhere on the row presses it (src/lib/disclosure.ts). */
+.check-row {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) auto 32px;
+  grid-template-areas:
+    "pill score chev"
+    "name name name"
+    "sev sev sev";
+  align-items: center;
+  gap: 6px 10px;
+  padding: 12px 12px 14px 18px;
+  cursor: pointer;
 }
-.group:focus-within .scan-glow {
-  opacity: 0.7;
-  animation: none;
+.check-row:hover {
+  background: var(--bg);
 }
+@media (min-width: 768px) {
+  .check-row {
+    grid-template-columns: 128px minmax(0, 1fr) auto auto 32px;
+    grid-template-areas: "pill name sev score chev";
+    gap: 16px;
+    padding: 12px 22px 12px 28px;
+  }
+}
+.check-row-pill {
+  grid-area: pill;
+  justify-self: start;
+}
+.check-row-name {
+  grid-area: name;
+}
+.check-row-sev {
+  grid-area: sev;
+}
+.check-row-score {
+  grid-area: score;
+}
+.check-row-chev {
+  grid-area: chev;
+  display: inline-flex;
+}
+
+/* The header's links below lg: one row that scrolls sideways without a
+   scrollbar. A fade marks each side with more links; the script after the nav
+   in Default.astro sets data-overflow. Without it, phones fade the end. */
+.nav-row {
+  scrollbar-width: none;
+}
+.nav-row::-webkit-scrollbar {
+  display: none;
+}
+.nav-row[data-overflow="end"] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+}
+.nav-row[data-overflow="start"] {
+  mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent);
+}
+.nav-row[data-overflow="both"] {
+  mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+}
+@media (max-width: 1023.98px) {
+  .nav-row:not([data-overflow]) {
+    mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+  }
+}
+/* A focused link is scrolled into view; drop the fade so its ring shows whole. */
+.nav-row:focus-within {
+  mask-image: none;
+}
+
+/* Raw evidence: JSON colored by src/lib/json-html.ts. */
+.evidence .k {
+  color: var(--grade-a-ink);
+}
+.evidence .s {
+  color: var(--text);
+}
+.evidence .n {
+  color: var(--grade-d-ink);
+}
+.evidence .p {
+  color: var(--text-muted);
+}
+
+/* The scan's indeterminate progress bar (ScanButton). */
+@keyframes scan-progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(270%);
+  }
+}
+.scan-progress {
+  animation: scan-progress 1.4s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .scan-glow {
-    animation: none;
+  .scan-progress {
+    animation: none !important;
+    transform: translateX(60%);
   }
-}
 
-/* Decorative grid patterns — shared across page heroes and dark CTAs. */
-.hero-grid {
-  background-image:
-    linear-gradient(rgba(36, 86, 216, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(36, 86, 216, 0.06) 1px, transparent 1px);
-  background-size: 34px 34px;
-  mask-image: radial-gradient(ellipse 75% 60% at 50% 0%, #000 35%, transparent 80%);
-  -webkit-mask-image: radial-gradient(
-    ellipse 75% 60% at 50% 0%,
-    #000 35%,
-    transparent 80%
-  );
-}
-.hero-grid-dark {
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
-  background-size: 34px 34px;
-  mask-image: radial-gradient(ellipse 75% 70% at 50% 0%, #000 30%, transparent 80%);
-  -webkit-mask-image: radial-gradient(
-    ellipse 75% 70% at 50% 0%,
-    #000 30%,
-    transparent 80%
-  );
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

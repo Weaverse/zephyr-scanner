@@ -3,34 +3,31 @@ import Default from "../layouts/Default.astro";
 import { DEFAULT_DESCRIPTION } from "../lib/site";
 import { homeStructuredData } from "../lib/structured-data";
 import ScanInput from "../components/ScanInput";
+import Eyebrow from "../components/Eyebrow.astro";
+import Wave from "../components/Wave.astro";
 
 // Inline outline icons (Heroicons), colored via the wrapper's text color.
 const icons = {
-  search: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="m21 21-5.2-5.2m0 0A7.5 7.5 0 1 0 5.2 5.2a7.5 7.5 0 0 0 10.6 10.6Z"/></svg>`,
-  doc: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.6a1 1 0 0 1 .7.3l5.4 5.4a1 1 0 0 1 .3.7V19a2 2 0 0 1-2 2Z"/></svg>`,
-  bag: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5M4.4 8.5h15.2l1.1 11.2a1.1 1.1 0 0 1-1.1 1.3H4.4a1.1 1.1 0 0 1-1.1-1.3L4.4 8.5Z"/></svg>`,
-  cube: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="m21 7.5-9-5.25L3 7.5m18 0-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9"/></svg>`,
-  card: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="M2.5 9h19M6 14.5h4.5M4.5 18.75h15A2.25 2.25 0 0 0 21.75 16.5v-9A2.25 2.25 0 0 0 19.5 5.25h-15A2.25 2.25 0 0 0 2.25 7.5v9A2.25 2.25 0 0 0 4.5 18.75Z"/></svg>`,
-  link: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="M13.2 10.8a4 4 0 0 0-5.7 0l-3 3a4 4 0 1 0 5.7 5.7l1.3-1.3m-1.7-3.9a4 4 0 0 0 5.7 0l3-3a4 4 0 1 0-5.7-5.7L11.5 6.9"/></svg>`,
-  clipboardCheck: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2m-6 9 2 2 4-4"/></svg>`,
+  search: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="m21 21-5.2-5.2m0 0A7.5 7.5 0 1 0 5.2 5.2a7.5 7.5 0 0 0 10.6 10.6Z"/></svg>`,
+  doc: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.6a1 1 0 0 1 .7.3l5.4 5.4a1 1 0 0 1 .3.7V19a2 2 0 0 1-2 2Z"/></svg>`,
+  bag: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5M4.4 8.5h15.2l1.1 11.2a1.1 1.1 0 0 1-1.1 1.3H4.4a1.1 1.1 0 0 1-1.1-1.3L4.4 8.5Z"/></svg>`,
+  cube: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="m21 7.5-9-5.25L3 7.5m18 0-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9"/></svg>`,
+  card: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M2.5 9h19M6 14.5h4.5M4.5 18.75h15A2.25 2.25 0 0 0 21.75 16.5v-9A2.25 2.25 0 0 0 19.5 5.25h-15A2.25 2.25 0 0 0 2.25 7.5v9A2.25 2.25 0 0 0 4.5 18.75Z"/></svg>`,
 };
 
 const steps = [
   {
     num: "01",
-    icon: icons.link,
     title: "Paste your URL",
     desc: "Any commerce store: Shopify, Hydrogen, custom storefront.",
   },
   {
     num: "02",
-    icon: icons.search,
     title: "12 checks, 5 categories",
     desc: "Discoverability, content, commerce protocols, product data, and checkout.",
   },
   {
     num: "03",
-    icon: icons.clipboardCheck,
     title: "Get a fix-it list",
     desc: "Every failing check ships with a remediation hint.",
   },
@@ -40,21 +37,21 @@ const categoryCards = [
   {
     title: "Discoverability",
     icon: icons.search,
-    accent: "bg-sky-50 text-sky-600 ring-sky-100",
+    accent: "bg-icon-discoverability",
     blurb: "Can agents find and crawl your store?",
     checks: ["robots.txt allows AI agents", "sitemap.xml"],
   },
   {
     title: "Content",
     icon: icons.doc,
-    accent: "bg-violet-50 text-violet-600 ring-violet-100",
+    accent: "bg-icon-content",
     blurb: "Is your content readable by machines?",
     checks: ["agents.md or llms.txt", "Markdown for agents"],
   },
   {
     title: "Commerce",
     icon: icons.bag,
-    accent: "bg-brand-50 text-brand-600 ring-brand-100",
+    accent: "bg-icon-commerce",
     blurb: "Is your store wired for agent commerce?",
     checks: [
       "UCP profile",
@@ -66,14 +63,14 @@ const categoryCards = [
   {
     title: "Product Data",
     icon: icons.cube,
-    accent: "bg-emerald-50 text-emerald-600 ring-emerald-100",
+    accent: "bg-icon-product-data",
     blurb: "Is your catalog structured and unambiguous?",
     checks: ["Product JSON-LD", "variants & pricing clarity", "OG / Twitter cards"],
   },
   {
     title: "Checkout",
     icon: icons.card,
-    accent: "bg-amber-50 text-amber-600 ring-amber-100",
+    accent: "bg-icon-checkout",
     blurb: "Can an agent hand a cart to checkout?",
     checks: ["cart permalink to checkout"],
   },
@@ -81,30 +78,19 @@ const categoryCards = [
 ---
 
 <Default structuredData={[homeStructuredData(DEFAULT_DESCRIPTION)]}>
-  <!-- Hero -->
-  <section class="relative overflow-hidden border-b border-ink-100 bg-gradient-to-b from-brand-50/70 via-white to-white">
-    <div class="hero-grid pointer-events-none absolute inset-0" aria-hidden="true"></div>
+  <!-- Hero: Aqua Splash, the scan bar and nothing else. -->
+  <section class="relative overflow-hidden bg-aqua pb-[110px] pt-10 text-center md:pb-[150px] md:pt-[72px]">
     <div
-      class="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-brand-500/20 blur-3xl"
+      class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_70%_at_15%_10%,rgba(255,255,255,0.35),transparent_60%),radial-gradient(ellipse_50%_60%_at_90%_30%,rgba(255,255,255,0.22),transparent_60%)]"
       aria-hidden="true"
     ></div>
-    <div
-      class="pointer-events-none absolute -right-20 top-0 h-80 w-80 rounded-full bg-sky-400/20 blur-3xl"
-      aria-hidden="true"
-    ></div>
-    <div class="relative max-w-4xl mx-auto px-6 py-24 text-center">
-      <span class="inline-flex items-center gap-2 rounded-full border border-brand-100 bg-white/70 px-3.5 py-1.5 text-xs font-medium text-brand-700 shadow-sm backdrop-blur">
-        <span class="relative flex h-2 w-2">
-          <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-500 opacity-75"></span>
-          <span class="relative inline-flex h-2 w-2 rounded-full bg-brand-600"></span>
-        </span>
-        Agent-readiness scanner for commerce
-      </span>
-      <h1 class="mt-6 text-5xl sm:text-6xl font-bold tracking-tight text-ink-900">
+    <div class="wrap relative max-w-[880px]">
+      <Eyebrow label="Agent-readiness scanner for commerce" />
+      <h1 class="mt-7 text-[44px] leading-[1.02] tracking-[-0.025em] md:text-hero md:tracking-[-0.025em]">
         Shopify built the rails.
       </h1>
-      <p class="mt-4 text-2xl sm:text-3xl font-medium text-ink-700">
-        <span class="bg-gradient-to-r from-brand-600 to-sky-500 bg-clip-text text-transparent">
+      <p class="mt-[18px] text-[19px] leading-[1.4] md:text-[24px]">
+        <span class="rounded-[10px] bg-surface px-2.5 pb-0.5 font-display [box-decoration-break:clone]">
           Agent Ready
         </span>
         tells you if your store is on them.
@@ -112,54 +98,49 @@ const categoryCards = [
       <div class="mt-10">
         <ScanInput client:load />
       </div>
-      <p class="mt-6 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm text-ink-700">
+      <p class="mt-[22px] flex flex-col items-center gap-0.5 text-md sm:flex-row sm:flex-wrap sm:justify-center sm:gap-x-2.5 sm:gap-y-1">
         <span>Free. No signup.</span>
-        <span class="text-ink-200">·</span>
+        <span class="hidden sm:inline" aria-hidden="true">·</span>
         <span>12 scored checks across 5 categories.</span>
-        <span class="text-ink-200">·</span>
+        <span class="hidden sm:inline" aria-hidden="true">·</span>
         <span>
           Built by
-          <a href="https://weaverse.io" class="underline hover:text-brand-600">
-            Weaverse
-          </a>
+          <a href="https://weaverse.io" class="text-ink">Weaverse</a>
         </span>
       </p>
     </div>
+    <Wave />
   </section>
 
   <!-- What we check -->
-  <section class="max-w-6xl mx-auto px-6 py-16">
-    <div class="mb-8">
-      <h2 class="text-2xl font-bold text-ink-900">What we check</h2>
-      <p class="mt-1 text-ink-700">
+  <section class="wrap py-12 md:py-[72px]">
+    <div class="mb-9 max-w-[760px]">
+      <h2 class="text-[32px] md:text-4xl">What we check</h2>
+      <p class="mt-3 text-lg text-ink-muted">
         12 scored checks across 5 categories: the signals AI shopping agents use. Emerging
         protocols are shown on every report but not scored.
-        <a href="/methodology" class="font-medium text-brand-600 underline">How we score</a>.
+        <a href="/methodology">How we score</a>.
       </p>
     </div>
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
       {
         categoryCards.map((c) => (
-          <div class="group relative flex flex-col rounded-xl border border-ink-100 bg-white p-5 transition-all duration-200 hover:-translate-y-1 hover:border-brand-100 hover:shadow-lg hover:shadow-ink-900/5">
-            <div class="flex items-start justify-between mb-4">
+          <div class="flex flex-col rounded-lg border border-line bg-surface px-5 pb-5 pt-[22px] shadow-sm">
+            <div class="mb-[18px] flex items-start justify-between">
               <span
-                class={`inline-flex items-center justify-center w-10 h-10 rounded-lg ring-1 ring-inset transition-transform duration-200 group-hover:scale-110 ${c.accent}`}
+                class={`inline-flex h-11 w-11 items-center justify-center rounded-full text-ink ${c.accent}`}
                 set:html={c.icon}
               />
-              <span class="text-[11px] font-semibold uppercase tracking-wide text-ink-500 bg-ink-50 rounded-full px-2 py-1">
+              <span class="pt-1 text-2xs font-semibold uppercase tracking-[0.06em] text-ink-muted">
                 {c.checks.length} {c.checks.length === 1 ? "check" : "checks"}
               </span>
             </div>
-            <h3 class="font-semibold text-ink-900">{c.title}</h3>
-            <p class="mt-1 mb-4 min-h-[2.5rem] text-sm text-ink-700 leading-snug">{c.blurb}</p>
-            <ul class="space-y-1.5 border-t border-ink-100 pt-3 text-sm text-ink-700">
+            <h3 class="text-[22px]">{c.title}</h3>
+            <p class="mt-1.5 text-md leading-[1.45] text-ink-muted lg:min-h-[44px]">{c.blurb}</p>
+            <ul class="mt-4 grid gap-2 border-t border-line pt-3.5 text-sm leading-[1.4]">
               {c.checks.map((check) => (
-                <li class="flex items-start gap-2">
-                  <svg
-                    viewBox="0 0 20 20"
-                    fill="currentColor"
-                    class="mt-0.5 w-3.5 h-3.5 shrink-0 text-brand-500"
-                  >
+                <li class="flex gap-2">
+                  <svg viewBox="0 0 20 20" fill="currentColor" class="mt-[3px] h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true">
                     <path
                       fill-rule="evenodd"
                       d="M16.7 5.3a1 1 0 0 1 0 1.4l-7.5 7.5a1 1 0 0 1-1.4 0L3.3 9.7a1 1 0 0 1 1.4-1.4l3.8 3.8 6.8-6.8a1 1 0 0 1 1.4 0Z"
@@ -177,97 +158,64 @@ const categoryCards = [
   </section>
 
   <!-- How it works -->
-  <section class="relative overflow-hidden border-y border-ink-100 bg-gradient-to-b from-white to-brand-50/50">
-    <div class="howto-dots pointer-events-none absolute inset-0" aria-hidden="true"></div>
-    <div class="relative max-w-6xl mx-auto px-6 py-16">
-    <h2 class="text-2xl font-bold text-ink-900 mb-8">How it works</h2>
-    <ol class="grid grid-cols-1 md:grid-cols-3 gap-6">
-      {
-        steps.map((s, i) => (
-          <li class="group relative rounded-xl border border-ink-100 bg-gradient-to-br from-brand-50/60 via-white to-white p-6 transition-all duration-200 hover:-translate-y-1 hover:border-brand-100 hover:shadow-lg hover:shadow-ink-900/5">
-            <div class="howto-card-grid pointer-events-none absolute inset-0 rounded-xl" aria-hidden="true" />
-            <span class="pointer-events-none absolute top-3 right-4 select-none font-mono text-6xl font-bold leading-none text-ink-100 transition-colors duration-200 group-hover:text-brand-100">
-              {s.num}
-            </span>
-            <span
-              class="relative inline-flex h-11 w-11 items-center justify-center rounded-lg bg-brand-50 text-brand-600 ring-1 ring-inset ring-brand-100 transition-transform duration-200 group-hover:scale-110"
-              set:html={s.icon}
-            />
-            <p class="relative mt-4 font-semibold text-ink-900">{s.title}</p>
-            <p class="relative mt-1 text-sm leading-snug text-ink-700">
-              {s.desc}
-            </p>
-            {i < steps.length - 1 && (
-              <span class="pointer-events-none absolute right-0 top-1/2 z-10 hidden -translate-y-1/2 translate-x-1/2 md:flex">
-                <span class="flex h-9 w-9 items-center justify-center rounded-full border border-brand-100 bg-white text-brand-600 shadow-md ring-4 ring-white">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5">
-                    <path d="m9 6 6 6-6 6" />
-                  </svg>
-                </span>
+  <section class="border-y border-line bg-surface">
+    <div class="wrap py-12 md:py-[72px]">
+      <h2 class="text-[32px] md:text-4xl">How it works</h2>
+      <ol class="relative mt-9 grid grid-cols-1 gap-6 before:absolute before:bottom-[34px] before:left-[33px] before:top-[34px] before:border-l-2 before:border-dashed before:border-line md:grid-cols-3 md:gap-8 md:before:bottom-auto md:before:left-16 md:before:right-16 md:before:border-l-0 md:before:border-t-2">
+        {
+          steps.map((s) => (
+            <li class="relative flex flex-row items-start gap-4 md:flex-col">
+              <span class="relative inline-flex h-[68px] w-[68px] shrink-0 items-center justify-center rounded-full bg-aqua font-display text-[28px] text-ink shadow-[0_0_0_8px_var(--surface)]">
+                {s.num}
               </span>
-            )}
-          </li>
-        ))
-      }
-    </ol>
+              <div>
+                <p class="font-display text-[24px] leading-tight">{s.title}</p>
+                <p class="mt-1 max-w-[300px] text-ink-muted">{s.desc}</p>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
     </div>
   </section>
 
-  <!-- Developer CTA -->
-  <section class="relative overflow-hidden bg-ink-900 text-white">
-    <div class="hero-grid-dark pointer-events-none absolute inset-0" aria-hidden="true"></div>
-    <div
-      class="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-brand-500/20 blur-3xl"
-      aria-hidden="true"
-    ></div>
-    <div
-      class="pointer-events-none absolute -right-24 bottom-0 h-80 w-80 rounded-full bg-sky-500/15 blur-3xl"
-      aria-hidden="true"
-    ></div>
-    <div class="relative max-w-6xl mx-auto px-6 py-16">
-      <div class="max-w-2xl mb-10">
-        <h2 class="text-2xl font-bold mb-2">Embed your score</h2>
-        <p class="text-ink-100/80">
+  <!-- Embed your score -->
+  <section class="on-deep bg-deep text-deep-on">
+    <div class="wrap py-12 md:py-[72px]">
+      <div class="max-w-[640px]">
+        <h2 class="text-[32px] md:text-4xl">Embed your score</h2>
+        <p class="mt-3 text-lg text-deep-muted">
           Drop a live badge on your site. It re-grades on every scan. Open
           source: fork the scanner on GitHub.
         </p>
       </div>
 
-      <div class="grid lg:grid-cols-2 gap-6 items-stretch">
-        <!-- Left: animated badge demo -->
-        <div class="embed-demo relative flex flex-col items-center justify-center overflow-hidden rounded-xl ring-1 ring-white/10 bg-gradient-to-br from-white/[0.06] to-transparent p-8 min-h-[280px]">
-          <div class="embed-demo-grid" aria-hidden="true"></div>
-          <div class="embed-float relative">
-            <div id="demo-badge" class="demo-badge" role="img" aria-label="agent ready: A 92">
-              <span class="db-label">agent ready</span>
-              <span id="db-value" class="db-value">
-                <span id="db-grade">A</span>&nbsp;<span id="db-score">92</span>
-              </span>
-              <span class="db-shine" aria-hidden="true"></span>
-            </div>
+      <div class="mt-9 grid gap-6 lg:grid-cols-2">
+        <div class="flex min-h-[260px] flex-col items-center justify-center gap-6 rounded-xl border border-dashed border-deep-muted p-8">
+          <div id="demo-badge" class="demo-badge" role="img" aria-label="agent ready: A 92">
+            <span class="db-label">agent ready</span>
+            <span id="db-value" class="db-value">
+              <span id="db-grade">A</span>&nbsp;<span id="db-score">92</span>
+            </span>
           </div>
-          <p class="relative mt-7 text-sm text-ink-100/60">
+          <p class="text-sm text-deep-muted">
             Live SVG badge · grades A to F at a glance
           </p>
         </div>
 
-        <!-- Right: code window with copy -->
-        <div class="overflow-hidden rounded-xl ring-1 ring-white/10 bg-white/[0.04]">
-          <div class="flex items-center gap-2 border-b border-white/10 bg-white/[0.04] px-4 py-3">
-            <span class="h-3 w-3 rounded-full bg-[#ff5f56]" />
-            <span class="h-3 w-3 rounded-full bg-[#ffbd2e]" />
-            <span class="h-3 w-3 rounded-full bg-[#27c93f]" />
-            <span class="ml-2 font-mono text-xs text-ink-100/50">embed.html</span>
+        <div class="min-w-0 overflow-hidden rounded-xl bg-code-bg shadow-lg">
+          <div class="flex items-center justify-between border-b border-white/10 py-3.5 pl-[22px] pr-4">
+            <span class="font-mono text-xs text-code-text">embed.html</span>
             <button
               id="embed-copy"
               type="button"
-              class="ml-auto inline-flex items-center gap-1.5 rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-brand-700"
+              class="btn btn-sm bg-aqua text-ink hover:bg-aqua-tint"
             >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
               <span id="embed-copy-label">Copy</span>
             </button>
           </div>
-          <pre class="code-pre whitespace-pre-wrap break-all p-5 font-mono text-xs leading-relaxed sm:text-sm"><code id="embed-code"></code></pre>
+          <pre class="m-0 whitespace-pre-wrap break-all p-[22px] font-mono text-sm leading-[1.7] text-code-text"><code id="embed-code"></code></pre>
         </div>
       </div>
     </div>
@@ -275,154 +223,37 @@ const categoryCards = [
 
   <style>
     .demo-badge {
-      position: relative;
       display: inline-flex;
       overflow: hidden;
-      border-radius: 6px;
-      font-family: theme("fontFamily.mono");
-      font-size: 20px;
-      line-height: 1;
-      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.6);
+      border-radius: 8px;
+      font: 600 22px/1 var(--font-num);
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 16px 36px -14px rgba(0, 0, 0, 0.55);
     }
     .db-label {
-      background: #1f2937;
+      background: var(--badge-label);
       color: #fff;
-      padding: 10px 16px;
-      letter-spacing: 0.02em;
+      padding: 12px 18px;
     }
     .db-value {
-      background: var(--grade-color, #059669);
+      background: var(--grade-color, var(--grade-a-ink));
       color: #fff;
-      padding: 10px 16px;
-      font-weight: 700;
-      transition: background-color 0.25s ease;
+      padding: 12px 18px;
       white-space: nowrap;
-    }
-    .db-shine {
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(
-        100deg,
-        transparent 30%,
-        rgba(255, 255, 255, 0.45) 50%,
-        transparent 70%
-      );
-      transform: translateX(-120%);
-      animation: db-sweep 3.2s ease-in-out infinite;
-    }
-    .embed-float {
-      animation: db-float 5s ease-in-out infinite;
-    }
-    .embed-demo-grid {
-      position: absolute;
-      inset: 0;
-      background-image:
-        linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
-      background-size: 28px 28px;
-      mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%);
-      -webkit-mask-image: radial-gradient(
-        ellipse at center,
-        #000 30%,
-        transparent 75%
-      );
-    }
-    @keyframes db-sweep {
-      0% {
-        transform: translateX(-120%);
-      }
-      55%,
-      100% {
-        transform: translateX(220%);
-      }
-    }
-    @keyframes db-float {
-      0%,
-      100% {
-        transform: translateY(-4px);
-      }
-      50% {
-        transform: translateY(4px);
-      }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .db-shine,
-      .embed-float {
-        animation: none;
-      }
-    }
-    .howto-dots {
-      background-image: radial-gradient(
-        rgba(100, 116, 139, 0.18) 1px,
-        transparent 1px
-      );
-      background-size: 22px 22px;
-      mask-image: radial-gradient(ellipse at center, #000 35%, transparent 85%);
-      -webkit-mask-image: radial-gradient(
-        ellipse at center,
-        #000 35%,
-        transparent 85%
-      );
-    }
-    .hero-grid {
-      background-image:
-        linear-gradient(rgba(36, 86, 216, 0.06) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(36, 86, 216, 0.06) 1px, transparent 1px);
-      background-size: 34px 34px;
-      mask-image: radial-gradient(
-        ellipse 75% 60% at 50% 0%,
-        #000 35%,
-        transparent 80%
-      );
-      -webkit-mask-image: radial-gradient(
-        ellipse 75% 60% at 50% 0%,
-        #000 35%,
-        transparent 80%
-      );
-    }
-    .howto-card-grid {
-      background-image:
-        linear-gradient(rgba(36, 86, 216, 0.07) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(36, 86, 216, 0.07) 1px, transparent 1px);
-      background-size: 22px 22px;
-      mask-image: radial-gradient(
-        ellipse at top left,
-        #000 0%,
-        transparent 70%
-      );
-      -webkit-mask-image: radial-gradient(
-        ellipse at top left,
-        #000 0%,
-        transparent 70%
-      );
-    }
-    .hero-grid-dark {
-      background-image:
-        linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
-      background-size: 34px 34px;
-      mask-image: radial-gradient(
-        ellipse 75% 70% at 50% 0%,
-        #000 30%,
-        transparent 80%
-      );
-      -webkit-mask-image: radial-gradient(
-        ellipse 75% 70% at 50% 0%,
-        #000 30%,
-        transparent 80%
-      );
+      transition: background-color 0.25s ease;
     }
   </style>
 
   <script>
     // Animated "grading" demo: score counts up and the badge color/grade
     // shifts D → A, mirroring the real scoring thresholds.
+    // The darker grade inks keep the white text at 5.4:1 or more in every frame.
     const GRADES = [
-      { min: 90, grade: "A", color: "#059669" },
-      { min: 75, grade: "B", color: "#16a34a" },
-      { min: 60, grade: "C", color: "#ca8a04" },
-      { min: 40, grade: "D", color: "#ea580c" },
-      { min: 0, grade: "F", color: "#dc2626" },
+      { min: 90, grade: "A", color: "var(--grade-a-ink)" },
+      { min: 75, grade: "B", color: "var(--grade-b-ink)" },
+      { min: 60, grade: "C", color: "var(--grade-c-ink)" },
+      { min: 40, grade: "D", color: "var(--grade-d-ink)" },
+      { min: 0, grade: "F", color: "var(--grade-f-ink)" },
     ];
     const scoreEl = document.getElementById("db-score");
     const gradeEl = document.getElementById("db-grade");
@@ -475,9 +306,9 @@ const categoryCards = [
     if (codeEl) {
       const esc = (t: string) =>
         t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-      const tag = (t: string) => `<span class="text-ink-100/40">${esc(t)}</span>`;
+      const tag = (t: string) => `<span class="text-code-text">${esc(t)}</span>`;
       const attr = (name: string, value: string) =>
-        `<span class="text-sky-300">${name}</span>${tag("=")}<span class="text-emerald-300">"${esc(value)}"</span>`;
+        `<span class="text-code-key">${name}</span>${tag("=")}<span class="text-code-string">"${esc(value)}"</span>`;
       codeEl.innerHTML = [
         `${tag("<a")} ${attr("href", `${SITE}/scan/yourstore.com`)}${tag(">")}`,
         `  ${tag("<img")} ${attr("src", `${SITE}/badge/yourstore.com.svg`)}`,

@@ -1,0 +1,105 @@
+/* The Weaverse type: Space Grotesk for headings and the wordmark, Geist for body
+   and UI, Geist Mono for numbers and code. All three are under the SIL Open Font
+   License 1.1 (OFL.txt next to each family's files in public/fonts) and
+   self-hosted as Latin WOFF2 subsets that also carry the characters the pages
+   use (· … → and the quotes and dashes in store data).
+
+   Each family has a fallback face: a local system font scaled to the web font's
+   average width (size-adjust) with its ascent and descent, so swapping in the
+   web font barely moves the text. Switching the type means swapping these files
+   and rules, the font tokens in tokens.css and the file map in src/lib/fonts.ts
+   (each page preloads only its LCP element's file). */
+
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("/fonts/space-grotesk/space-grotesk-700-latin.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Geist";
+  src: url("/fonts/geist/geist-latin-wght.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  src: url("/fonts/geist-mono/geist-mono-latin-wght.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Space Grotesk Fallback";
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  font-weight: 700;
+  size-adjust: 102.28%;
+  ascent-override: 96.21%;
+  descent-override: 28.55%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Geist Fallback";
+  src: local("Arial"), local("ArialMT");
+  font-weight: 400;
+  size-adjust: 104.64%;
+  ascent-override: 96.05%;
+  descent-override: 28.19%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Geist Fallback";
+  src: local("Arial"), local("ArialMT");
+  font-weight: 500;
+  size-adjust: 107.05%;
+  ascent-override: 93.89%;
+  descent-override: 27.56%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Geist Fallback";
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  font-weight: 600;
+  size-adjust: 101.42%;
+  ascent-override: 99.09%;
+  descent-override: 29.09%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Geist Fallback";
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  font-weight: 700;
+  size-adjust: 103.62%;
+  ascent-override: 96.99%;
+  descent-override: 28.47%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Geist Mono Fallback";
+  src: local("Courier New"), local("CourierNewPSMT");
+  font-weight: 400;
+  size-adjust: 99.98%;
+  ascent-override: 100.52%;
+  descent-override: 29.5%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Geist Mono Fallback";
+  src: local("Courier New Bold"), local("CourierNewPS-BoldMT");
+  font-weight: 700;
+  size-adjust: 99.98%;
+  ascent-override: 100.52%;
+  descent-override: 29.5%;
+  line-gap-override: 0%;
+}
