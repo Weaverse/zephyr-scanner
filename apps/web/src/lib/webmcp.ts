@@ -1,5 +1,5 @@
 import { resultPageUrl } from "@agent-ready/discovery";
-import { runScan, scanMessage } from "./scan-client";
+import { runScan, scanMessage, storeHost } from "./scan-client";
 
 /**
  * WebMCP tools (webmachinelearning.github.io/webmcp): an agent in the
@@ -27,19 +27,6 @@ export function findModelContext(): ModelContext | undefined {
     typeof navigator === "undefined" ? undefined : (navigator as unknown as { modelContext?: ModelContext }).modelContext;
   const context = fromDocument ?? fromNavigator;
   return typeof context?.registerTool === "function" ? context : undefined;
-}
-
-/** A store's hostname from a domain or URL, or null when it can't be one. The API checks it again. */
-export function storeHost(input: unknown): string | null {
-  if (typeof input !== "string" || input.trim() === "") return null;
-  const raw = input.trim().toLowerCase();
-  let host: string;
-  try {
-    host = new URL(raw.includes("://") ? raw : `https://${raw}`).hostname.replace(/\.$/, "");
-  } catch {
-    return null;
-  }
-  return host.length <= 253 && /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host) ? host : null;
 }
 
 const NOT_A_DOMAIN = "That isn't a store domain. Use one such as allbirds.com.";

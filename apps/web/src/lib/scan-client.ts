@@ -12,6 +12,19 @@ const VISITOR_THROTTLED = "rate limit exceeded";
 /** Set by the homepage form so the result page it opens starts the scan. */
 const AUTO_SCAN_KEY = "agent-ready:auto-scan";
 
+/** A store's hostname from a domain or URL. The API checks it again. */
+export function storeHost(input: unknown): string | null {
+  if (typeof input !== "string" || input.trim() === "") return null;
+  const raw = input.trim().toLowerCase();
+  let host: string;
+  try {
+    host = new URL(raw.includes("://") ? raw : `https://${raw}`).hostname.replace(/\.$/, "");
+  } catch {
+    return null;
+  }
+  return host.length <= 253 && /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host) ? host : null;
+}
+
 export type ScanOutcome =
   | { kind: "done"; overall?: number; grade?: string }
   | { kind: "store-throttled"; retryAfterSeconds: number | null }
