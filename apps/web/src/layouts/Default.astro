@@ -78,6 +78,9 @@ const isActive = (href: string) => path === href || path.startsWith(`${href}/`);
     {jsonLd.map((data) => <script is:inline type="application/ld+json" set:html={jsonLdScript(data)} />)}
   </head>
   <body class="flex min-h-screen flex-col bg-page text-ink">
+    <a href="#main-content" class="btn btn-primary fixed left-3 top-0 z-50 -translate-y-full focus:translate-y-3">
+      Skip to content
+    </a>
     <header class="bg-aqua">
       <div class="wrap flex flex-wrap items-center justify-between gap-x-6 gap-y-1 pb-1 pt-3.5 lg:min-h-[76px] lg:py-2">
         <a href="/" class="inline-flex items-center gap-2.5 text-ink no-underline">
@@ -112,7 +115,7 @@ const isActive = (href: string) => path === href || path.startsWith(`${href}/`);
         </nav>
       </div>
     </header>
-    <main class="flex-1">
+    <main id="main-content" tabindex="-1" class="flex-1">
       <slot />
     </main>
     <footer class="border-t border-line bg-page">

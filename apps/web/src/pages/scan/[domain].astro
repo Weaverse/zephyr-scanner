@@ -34,6 +34,14 @@ const notScanned = stored.kind === "none";
 const unscored = data?.score.unscored ?? 0;
 const methodology = data?.meta.methodology ?? "v1";
 const host = data ? new URL(data.target).hostname : domain;
+
+function formatScanTime(value: string): string {
+  const date = new Date(value);
+  const day = date.toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
+  const clock = date.toLocaleTimeString("en-GB", { timeZone: "UTC", hourCycle: "h23", hour: "2-digit", minute: "2-digit" });
+  return `${day}, ${clock} UTC`;
+}
+
 // Long domains fall back to shorter wording: titles stay within 60
 // characters and descriptions within 160.
 const title = fitText(60, `${domain}: Agent Ready scan`, domain);
@@ -115,7 +123,7 @@ const structuredData =
                 {new URL(data.target).hostname}
               </h1>
               <p class="mt-2 text-md text-ink-muted">
-                Scanned <span class="tabular-nums">{new Date(data.scannedAt).toLocaleString()}</span> ·{" "}
+                Scanned <time datetime={data.scannedAt} class="tabular-nums">{formatScanTime(data.scannedAt)}</time> ·{" "}
                 {methodology.startsWith("v2") ? (
                   <a href="/methodology" class="text-ink-muted">Methodology {methodology}, Dec 2026</a>
                 ) : (

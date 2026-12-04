@@ -76,35 +76,35 @@ const periods = [
 
   <div class="wrap mb-12 max-w-4xl md:mb-[72px]">
     <div class="relative -mt-12 rounded-xl border border-line bg-surface p-4 shadow-md md:-mt-16 md:p-6">
-      <div id="leaderboard-filter">
+      <div id="leaderboard-filter" role="group" aria-label="Leaderboard filters">
         <LeaderboardFilter
           client:idle
           initialCategory={category}
           initialPeriod={period}
         />
+        <noscript>
+          <style is:inline>
+            #leaderboard-filter > astro-island {
+              display: none;
+            }
+          </style>
+          <form method="get" action="/leaderboard" class="flex flex-wrap items-end gap-3">
+            <label class="text-sm">
+              <span class="mb-1 block text-xs font-semibold text-ink-muted">Category</span>
+              <select name="category" class="rounded-full border-[1.5px] border-line-strong bg-surface px-3 py-2">
+                {categories.map((c) => <option value={c.value} selected={c.value === category}>{c.label}</option>)}
+              </select>
+            </label>
+            <label class="text-sm">
+              <span class="mb-1 block text-xs font-semibold text-ink-muted">Period</span>
+              <select name="period" class="rounded-full border-[1.5px] border-line-strong bg-surface px-3 py-2">
+                {periods.map((p) => <option value={p.value} selected={p.value === period}>{p.label}</option>)}
+              </select>
+            </label>
+            <button type="submit" class="btn btn-primary">Apply</button>
+          </form>
+        </noscript>
       </div>
-      <noscript>
-        <style>
-          #leaderboard-filter {
-            display: none;
-          }
-        </style>
-        <form method="get" action="/leaderboard" class="flex flex-wrap items-end gap-3">
-          <label class="text-sm">
-            <span class="mb-1 block text-xs font-semibold text-ink-muted">Category</span>
-            <select name="category" class="rounded-full border-[1.5px] border-line-strong bg-surface px-3 py-2">
-              {categories.map((c) => <option value={c.value} selected={c.value === category}>{c.label}</option>)}
-            </select>
-          </label>
-          <label class="text-sm">
-            <span class="mb-1 block text-xs font-semibold text-ink-muted">Period</span>
-            <select name="period" class="rounded-full border-[1.5px] border-line-strong bg-surface px-3 py-2">
-              {periods.map((p) => <option value={p.value} selected={p.value === period}>{p.label}</option>)}
-            </select>
-          </label>
-          <button type="submit" class="btn btn-primary">Apply</button>
-        </form>
-      </noscript>
 
       <div id="leaderboard-results" class="mt-5 overflow-x-auto">
         {

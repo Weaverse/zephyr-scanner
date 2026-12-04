@@ -57,13 +57,22 @@ function fixClass(r: CheckResult): string {
   return r.score < 40 ? "border-grade-f bg-grade-f-tint" : "border-grade-c bg-grade-c-tint";
 }
 
-// A check with a fix hint opens with the page; passing checks stay one line.
+// Even a passing check can have a fix hint. Count the rows that open, in display order.
 const opensWithPage = (r: CheckResult) => Boolean(r.fixHint);
+const fixes = orderedGroups.flatMap(([, items]) => items.filter(opensWithPage));
+const firstFix = fixes[0];
 // Raw evidence stays closed unless it explains a failure.
 const evidenceOpens = (r: CheckResult) => !r.passed && !r.unscored;
 const chevron = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="h-[18px] w-[18px]"><path d="m6 9 6 6 6-6"/></svg>`;
 ---
 
+{firstFix && (
+  <p class="mb-5">
+    <a href={`#check-${firstFix.id}-toggle`} class="font-semibold">
+      {`Fix first: ${fixes.length} ${fixes.length === 1 ? "check" : "checks"}`}
+    </a>
+  </p>
+)}
 <div class="space-y-5">
   {
     orderedGroups.map(([category, items]) => {
@@ -104,6 +113,7 @@ const chevron = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
                       </span>
                     )}
                     <button
+                      id={`${panelId}-toggle`}
                       type="button"
                       class="check-row-chev inline-flex h-8 w-8 items-center justify-center rounded-full text-ink-muted"
                       data-disclosure-trigger
