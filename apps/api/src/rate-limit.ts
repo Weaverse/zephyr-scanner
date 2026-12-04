@@ -17,11 +17,13 @@
  * `retryAfter` carries the wait because browsers hide Retry-After from
  * cross-origin scripts.
  */
+import { SCAN_LIMITS } from "@agent-ready/discovery";
 import type { Env } from "./env.js";
 import { sha256Hex } from "./cache-key.js";
 
-const IP_HOURLY_LIMIT = 10;
-const URL_THROTTLE_SECONDS = 5 * 60;
+// Shared with the docs, the OpenAPI description and the MCP tool text.
+const IP_HOURLY_LIMIT = SCAN_LIMITS.perIpPerHour;
+const URL_THROTTLE_SECONDS = SCAN_LIMITS.perStoreSeconds;
 
 export interface RateLimitDecision {
   allowed: boolean;
