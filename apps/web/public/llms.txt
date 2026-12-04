@@ -8,7 +8,7 @@ Agent Ready checks Shopify, Hydrogen and other headless storefronts for what AI 
 
 - [Scan a store](https://isyourstoreagentready.com/): enter a store's domain to scan it. Each store's latest result is at https://isyourstoreagentready.com/scan/{domain}.
 - [Hydrogen and headless stores](https://isyourstoreagentready.com/hydrogen): what headless storefronts need to wire up for agents.
-- [Methodology](https://isyourstoreagentready.com/methodology): every check, why it matters and its source (v2, Dec 2026).
+- [Methodology](https://isyourstoreagentready.com/methodology): every check, why it matters and its source (v2.1, Dec 2026).
 - [Leaderboard](https://isyourstoreagentready.com/leaderboard): stores ranked by their latest complete scan since scoring v2 began. Rescans run in small batches between 02:00 and 05:00 UTC.
 - [Compare](https://isyourstoreagentready.com/compare): how Agent Ready differs from other readiness scanners.
 - [About](https://isyourstoreagentready.com/about)

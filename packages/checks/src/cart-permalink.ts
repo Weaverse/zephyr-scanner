@@ -1,8 +1,10 @@
 import type { Check } from "./types.js";
 import { blockedResult, unscoredResult } from "./util/http.js";
 import {
+  catalogPasswordHost,
   describeProbe,
   landsOnPassword,
+  leadsToPasswordPage,
   permalinkFor,
   probePermalink,
   storefrontPassword,
@@ -15,6 +17,8 @@ const LEGACY_HINT =
   "Support Shopify cart permalinks (/cart/{variant_id}:{quantity}) on your storefront domain so an agent can hand a ready-made cart to checkout.";
 const PASSWORD_HINT =
   "The cart handoff lands on your store's password page. Remove the storefront password so agents' carts reach checkout.";
+const PASSWORD_BEHIND_HINT =
+  "Remove the storefront password from the Shopify store behind your permalinks so agents' carts reach checkout. The password counts once, under Shopify Catalog eligibility.";
 
 interface Attempt {
   via: "ucp" | "cart";
@@ -96,6 +100,20 @@ export const cartPermalinkCheck: Check = {
         evidence,
       };
     }
+    // Nor for the password page of the Shopify store at the endpoint, when
+    // /buy leads there: Shopify Catalog eligibility counts that password, once.
+    // Any other /buy failure keeps its penalty.
+    const counted = ucpAttempt ? await catalogPasswordHost(ctx, endpoint) : null;
+    const passwordHost = counted && ucpAttempt && leadsToPasswordPage(ucpAttempt.probe, counted) ? counted : null;
+    if (winner && ucpAttempt && passwordHost) {
+      return {
+        passed: true,
+        score: 90,
+        detail: `GET ${winner.url} ${describeProbe(winner.probe)}. The UCP permalink ${ucpAttempt.url} couldn't be checked, because ${passwordHost} shows a storefront password page.`,
+        evidence: { ...evidence, passwordAt: passwordHost },
+        fixHint: PASSWORD_BEHIND_HINT,
+      };
+    }
     if (winner) {
       return ucpAttempt
         ? {
@@ -129,8 +147,18 @@ export const cartPermalinkCheck: Check = {
     // that request was blocked, the store's own answer is unknown. So is the
     // endpoint itself when the profile couldn't be read.
     if (ucp.kind === "blocked") return blockedResult(ucp.block, evidence);
-    const decisive = (ucpAttempt ?? attempts[0])!.probe;
-    if (decisive.kind === "blocked") return blockedResult(decisive.block, evidence);
+    const decisive = (ucpAttempt ?? attempts[0])!;
+    if (decisive.probe.kind === "blocked") return blockedResult(decisive.probe.block, evidence);
+    // /buy leads to the password page of the endpoint's store, which Shopify
+    // Catalog eligibility counts: the endpoint can't be judged here.
+    if (passwordHost) {
+      return unscoredResult(
+        "password",
+        `Couldn't check: GET ${decisive.url} ${describeProbe(decisive.probe)}, and ${passwordHost} shows a storefront password page. This check is left out of the score.`,
+        PASSWORD_BEHIND_HINT,
+        { ...evidence, passwordAt: passwordHost },
+      );
+    }
     const details = attempts.map((a) => `GET ${a.url} ${describeProbe(a.probe)}`).join("; ");
     const behindPassword =
       attempts.some((a) => landsOnPassword(a.probe)) ||

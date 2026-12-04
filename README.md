@@ -7,7 +7,7 @@ Inspired by [isitagentready.com](https://isitagentready.com) — narrowed and sh
 
 ## What it checks
 
-12 scored checks across 5 categories (methodology v2, Dec 2026), plus emerging protocols shown without a score:
+12 scored checks across 5 categories (methodology v2.1, Dec 2026), plus emerging protocols shown without a score:
 
 - **Commerce**: UCP profile (2026-08-25), headless storefront wiring (profile, `rel="ucp"` and `/buy` permalink on your own domain), Shopify Catalog eligibility, WebMCP tools
 - **Product data**: Product JSON-LD (including `ProductGroup.hasVariant`), variants and pricing, Open Graph
@@ -54,7 +54,7 @@ isyourstoreagentready/
 
 ## Status
 
-Methodology v2 (Dec 2026). The leaderboard ranks complete scans from v2 onward and refreshes in small nightly batches. Older results and badges remain available. Scans are cached in KV and archived in R2. CI runs tests and builds. Working agreement for coding agents: [`AGENTS.md`](./AGENTS.md).
+Methodology v2.1 (Dec 2026). The leaderboard ranks complete scans from v2 onward and refreshes in small nightly batches. Older results and badges remain available. Scans are cached in KV and archived in R2. CI runs tests and builds. Working agreement for coding agents: [`AGENTS.md`](./AGENTS.md).
 
 ## License
 

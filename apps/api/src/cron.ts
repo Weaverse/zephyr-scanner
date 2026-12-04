@@ -25,7 +25,7 @@ const CONCURRENCY = 2;
  * without an email, on its first conclusive scan under a new revision, so no
  * subscriber hears about a change in the scanner rather than in their store.
  */
-export const SCORING_REVISION = "2026-12-scoring-v2";
+export const SCORING_REVISION = "2026-12-scoring-v2.1";
 
 /**
  * Unscored reasons that come and go with the store's rate limits, bot

@@ -87,7 +87,7 @@ describe("GET /scan", () => {
     };
     expect(body.target).toBe("https://shop.dev/");
     expect(body.meta.apiVersion).toBe("0.3.0");
-    expect(body.meta.methodology).toBe("v2");
+    expect(body.meta.methodology).toBe("v2.1");
     expect(body.meta.checksTotal).toBe(body.results.length);
     expect(body.meta.checksCovered).toBe(body.results.length);
     expect(body.meta.cached).toBe(false);

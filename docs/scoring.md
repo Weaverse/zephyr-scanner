@@ -1,4 +1,4 @@
-# Scoring Rubric (methodology v2, Dec 2026)
+# Scoring Rubric (methodology v2.1, Dec 2026)
 
 ## Severity weights
 
@@ -70,6 +70,7 @@ A result with `unscored` set contributes **0** to the weighted sum **and 0** to 
 - `unreachable`: the request failed or timed out (8 s)
 - `no-sample`: nothing to test with, for example no product variant for the cart permalink
 - `runtime-only`: the signal only exists after the page's JavaScript runs (WebMCP tools that Hydrogen's ShopifyScripts loads in the browser)
+- `password`: the Shopify store at the UCP profile's permalink endpoint, on another host than the storefront, shows a password page, and the request leads to it (cart permalink, MCP server card; for headless storefront wiring only its `/buy` part is left out). A storefront password counts once, in Shopify Catalog eligibility, which checks that store. A password page it doesn't see, and a storefront whose own homepage is the password page, are scored as before. Shopify's development stores are always password protected ([Shopify](https://shopify.dev/docs/storefronts/themes/tools/development-stores)).
 - `error`: the check threw
 
 Such results read "Couldn't check: ..." and explain why; they never say "not found". `score.unscored` counts them and each category reports its own `unscored` count. A category with no scored checks is left out of `score.categories`.
