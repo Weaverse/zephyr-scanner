@@ -1,4 +1,5 @@
 import type { CheckContext } from "../types.js";
+import { fetchHome } from "./home.js";
 import { blockOf, fetchText, isPasswordPage, redactLocation, type Block, type Fetched } from "./http.js";
 
 const CART_OR_CHECKOUT_RE = /(?:^|\/)(?:carts?|checkouts?)(?:\/|$)/i;
@@ -7,7 +8,8 @@ const MAX_HOPS = 3;
 export type PermalinkProbe =
   | { kind: "blocked"; block: Block }
   | { kind: "handoff"; status: number; location: string }
-  | { kind: "elsewhere"; status: number; location: string }
+  /** `password`: the redirect goes to a storefront password page, read from the full URL before redaction. */
+  | { kind: "elsewhere"; status: number; location: string; password: boolean }
   | { kind: "status"; status: number };
 
 /**
@@ -38,7 +40,7 @@ export async function probePermalink(
     }
     return CART_OR_CHECKOUT_RE.test(next.pathname)
       ? { kind: "handoff", status: res.status, location: redactLocation(next) }
-      : { kind: "elsewhere", status: res.status, location: redactLocation(next) };
+      : { kind: "elsewhere", status: res.status, location: redactLocation(next), password: isPasswordPage(next.toString()) };
   }
   return { kind: "status", status: lastStatus };
 }
@@ -70,11 +72,24 @@ export function describeProbe(probe: PermalinkProbe): string {
   }
 }
 
-/** The permalink redirected to a storefront password page. */
+/**
+ * The permalink redirected to a storefront password page, with or without a
+ * locale prefix (`/password`, `/en/password`). The redacted location shortens
+ * `/en/password` to `/en/…`, so this reads the flag set before redaction.
+ */
 export function landsOnPassword(probe: PermalinkProbe): boolean {
+  return probe.kind === "elsewhere" && probe.password;
+}
+
+/**
+ * The permalink redirected to the homepage or the password page of the store at
+ * `host`, which is where a password-protected Shopify store sends /buy links.
+ * Any other answer (a 404, a redirect elsewhere) is the permalink's own failure.
+ */
+export function leadsToPasswordPage(probe: PermalinkProbe, host: string): boolean {
   if (probe.kind !== "elsewhere") return false;
-  const path = probe.location.replace(/^https?:\/\/[^/]+/, "").replace(/\/…$/, "");
-  return path.endsWith("/password");
+  const target = new URL(probe.location);
+  return target.host === host && (target.pathname === "/" || landsOnPassword(probe));
 }
 
 /** What a store's homepage says about a storefront password. */
@@ -106,4 +121,26 @@ export function passwordStateOf(home: Fetched): PasswordState {
  */
 export async function storefrontPassword(ctx: Pick<CheckContext, "fetch">, origin: string): Promise<PasswordState> {
   return passwordStateOf(await fetchText(ctx, `${origin}/`));
+}
+
+/**
+ * The host of the Shopify store behind the storefront when Shopify Catalog
+ * eligibility counts its storefront password: the store at the UCP profile's
+ * permalink endpoint, on another origin than the storefront, whose homepage is
+ * the password page. These are the same requests and conditions Catalog
+ * eligibility uses, so a check left out for this password is always counted
+ * there, once. Null otherwise: no endpoint, a password Catalog eligibility
+ * doesn't see, or a storefront homepage that is itself the password page or
+ * couldn't be read (those are scored as before).
+ */
+export async function catalogPasswordHost(
+  ctx: Pick<CheckContext, "origin" | "fetch">,
+  endpoint: string | undefined,
+): Promise<string | null> {
+  if (!endpoint) return null;
+  const home = await fetchHome(ctx);
+  if (blockOf(home) || passwordStateOf(home).state === "password") return null;
+  const shop = new URL(endpoint);
+  if (shop.origin === new URL(home.finalUrl || ctx.origin).origin) return null;
+  return (await storefrontPassword(ctx, shop.origin)).state === "password" ? shop.host : null;
 }

@@ -19,7 +19,7 @@
    - Scan input (large, centered): `[ https://yourstore.com ]  [ Scan now → ]`
    - Subtext: "Free. No signup. Built by [Weaverse](https://weaverse.io)."
 3. **"What we check"** — 5 category cards in a row (Discoverability, Content, Commerce, Product Data, Checkout). Each card lists 2-3 checks + a tooltip.
-4. **Live leaderboard preview** — top 5 scores, "See full leaderboard →"
+4. **Leaderboard link** in the navigation. The home page does not fetch ranked rows.
 5. **How it works** — 3 steps with icons:
    - Paste your URL
    - We run 15 checks across 5 commerce-readiness categories
@@ -53,7 +53,7 @@ Scans run in the visitor's browser (`src/components/ScanButton.tsx`, `src/lib/sc
    - Embed badge code (copy button; the code is only rendered after a click, so crawlers never read its URLs)
 7. **CTA card** — "Built on Hydrogen? Get these issues fixed automatically with [Weaverse →]"
 
-Information-only checks (severity `info`) are listed in an "Emerging protocols" panel under the check list, with notes for x402/MPP and signed agents. The header links the scan's methodology: "Methodology v2, Dec 2026", or a re-scan prompt for scans stored before v2.
+Information-only checks (severity `info`) are listed in an "Emerging protocols" panel under the check list, with notes for x402/MPP and signed agents. The header links the scan's methodology: "Methodology v2.1, Dec 2026" (or "Methodology v2, Dec 2026" for scans stored under v2), or a re-scan prompt for scans stored before v2.
 
 ### `/methodology`
 
@@ -61,7 +61,7 @@ Static. Every scored check with what it checks, why it matters and its primary s
 
 ### `/leaderboard`
 
-Fetches `GET /leaderboard`. Sortable table:
+Fetches `GET /leaderboard` for up to 50 stores. Every filter ranks only complete scans from scoring v2 onward:
 - Rank, Domain (linked to `/scan/{domain}`), Score, Grade, Scanned at. Below 640 px the Scanned column is hidden with CSS; it stays in the HTML and the Markdown version.
 - Category: a native `<select>` in a UI SDK Field (All / Commerce / Product Data / Checkout / Discoverability / Content)
 - Period: a UI SDK Segmented Control (Last 7 days / Last 30 days / All time)
@@ -125,7 +125,7 @@ Logo: `/logo.svg` next to the wordmark `Agent Ready` in Space Grotesk.
 - Every page has its own `<title>` (60 characters or fewer) and meta description (160 or fewer). Result pages for long domains fall back to shorter wording (`src/lib/site.ts`).
 - Share image on every page: the store's `/og/{domain}.png` from the API on result pages, the leaderboard's on `/leaderboard`, otherwise `public/og.png` (1200 by 630). Its source is `scripts/og-image.svg` in the Shoreline colors and the site's type: its words are outlined paths, shaped with HarfBuzz from the files in `public/fonts`, so any SVG renderer (resvg, for one) gives the same PNG without fonts installed. Each text group keeps its words in `aria-label`. Every line of text meets WCAG AA on the pixels under it.
 - JSON-LD (`src/lib/structured-data.ts`): Organization (Weaverse), WebSite and WebApplication on `/`; BreadcrumbList on inner pages; a WebPage about the store's website, dated by its latest scan, on result pages with a stored scan. No rating or review markup.
-- `sitemap.xml` is rendered on request: the site's pages plus every leaderboard store's result page with `<lastmod>` from its latest scan (`/leaderboard?period=all&limit=100`; if the API is down, only the site's pages).
+- `sitemap.xml` is rendered on request. It lists the site's pages plus up to 100 result pages from `/leaderboard?period=all&limit=100`, with `<lastmod>` from each store's latest complete scan since scoring v2 began. If the API is down, only the site's pages are listed.
 - Canonical URL for `/scan/{domain}` strips query params except `?fresh`
 
 ---

@@ -28,11 +28,10 @@ type = "Data"
 globs = ["**/*.ttf"]
 fallthrough = true
 
-# Daily change-detection cron — re-scans every zephyr-alerts subscriber's
-# domain, diffs against scan_history, posts zephyr_score_changed events
-# back to marketing.weaverse.io when regression/improvement/critical flip.
+# UTC: freeze the roster; visit small batches, then retry incomplete scans;
+# compare the stored results with subscriber history after the last batch.
 [triggers]
-crons = ["0 2 * * *"]
+crons = ["45 1 * * *", "*/5 2-4 * * *", "15 5 * * *"]
 
 # ─── Storage bindings ────────────────────────────────────────────────
 # Provisioned 2026-05-21 via wrangler create commands.

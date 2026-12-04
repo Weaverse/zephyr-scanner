@@ -40,8 +40,8 @@ export async function requestScan(
     if (cached) return { kind: "ok", scan: { ...cached, meta: { ...cached.meta, cached: true } } };
   }
 
-  // Rate-limit only when we'd actually run a fresh scan. Internal callers
-  // (cron, warming) bypass via X-Agent-Ready-Internal.
+  // Cache hits are free. Internal HTTP callers such as the seed script can
+  // use X-Agent-Ready-Internal; nightly rescans call scanStore directly.
   const limit = await checkAndIncrement(env, req, target.toString());
   if (!limit.allowed) {
     return {
