@@ -59,9 +59,7 @@ Same formula scoped to each category, over its scored checks. Each category's su
 
 ## Tie-breakers (leaderboard)
 
-When scores are equal, rank by:
-1. Highest `commerce` sub-score
-2. Most recent scan timestamp
+Rank each domain's latest visible, complete scan in the selected period, from scoring v2 onward. Sort by overall score (or the selected category's score), then by most recent scan time. A domain with only v1 scores returns to the leaderboard after a complete rescan. Its existing result page and badge are still available.
 
 ## Checks the scanner couldn't evaluate
 

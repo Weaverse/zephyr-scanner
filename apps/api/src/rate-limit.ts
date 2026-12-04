@@ -8,8 +8,8 @@
  *     scan the same hot domain in a short window.
  *
  * The internal-bypass header `X-Agent-Ready-Internal: ${INTERNAL_SECRET}` lets
- * the daily cron (and future warming jobs) scan without tripping the
- * counter — otherwise the cron's own re-scans would be rate-limited.
+ * the seed script use this HTTP endpoint without consuming visitor quota.
+ * Nightly rescans call scanStore directly, not this endpoint.
  *
  * When throttled we return 429 + Retry-After with `{ error, retryAfter }`.
  * The result page scans from the visitor's browser and reads both fields

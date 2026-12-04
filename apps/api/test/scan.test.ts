@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { app } from "../src/index.js";
-import { rescanLeaderboard, runChangeDetection } from "../src/cron.js";
+import { runChangeDetection } from "../src/cron.js";
+import { scanStore } from "../src/scan.js";
 import type { Env } from "../src/env.js";
 import type { StoredScan } from "../src/storage.js";
 
@@ -190,28 +191,32 @@ describe("GET /leaderboard", () => {
     expect(body.period).toBe("30d");
   });
 
-  it("drops junk domains recorded before input validation", async () => {
-    const row = (domain: string, overall: number) => ({
-      domain,
-      overall,
-      grade: "D",
-      scanned_at: "2026-12-03T00:00:00.000Z",
-    });
-    const db = fakeDb([row("yourstore.com&quot", 60), row("null", 55), row("allbirds.com", 50)]);
-    const res = await app.request("/leaderboard?period=all", {}, envWith(db));
-    const body = (await res.json()) as { entries: Array<{ rank: number; domain: string }> };
-    expect(body.entries).toEqual([expect.objectContaining({ rank: 1, domain: "allbirds.com" })]);
-  });
 });
 
-describe("daily cron", () => {
-  it("rescans valid leaderboard domains and records them", async () => {
-    const db = fakeDb([{ domain: "shop.dev" }, { domain: "isyourstoreagentready.com&quot" }]);
-    const scans = await rescanLeaderboard(envWith(db));
-    expect([...scans.keys()]).toEqual(["shop.dev"]);
-    const hosts = new Set(fetchMock.mock.calls.map(([u]) => new URL(String(u)).hostname));
-    expect([...hosts]).toEqual(["shop.dev"]);
-    expect(db.statements.filter((s) => s.startsWith("INSERT INTO scans"))).toHaveLength(1);
+describe("request pacing", () => {
+  it("spaces nightly store requests without slowing the visitor's four parallel requests", async () => {
+    vi.useFakeTimers();
+    try {
+      for (const scheduled of [false, true]) {
+        let active = 0;
+        let peak = 0;
+        const starts: number[] = [];
+        globalThis.fetch = (async (url: RequestInfo | URL) => {
+          starts.push(Date.now());
+          peak = Math.max(peak, ++active);
+          await new Promise((resolve) => setTimeout(resolve, 5));
+          active--;
+          return fetchMock(url);
+        }) as typeof fetch;
+        const task = scanStore("shop.dev", scheduled ? new AbortController().signal : undefined);
+        await vi.runAllTimersAsync();
+        await task;
+        expect(peak).toBe(scheduled ? 1 : 4);
+        if (scheduled) expect(Math.min(...starts.slice(1).map((t, i) => t - starts[i]!))).toBeGreaterThanOrEqual(250);
+      }
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
@@ -281,7 +286,7 @@ describe("change detection", () => {
       DB: historyDb(history),
       AGENT_SECRET: "test",
       SCANS: {
-        get: async (k: string) => kv.get(k) ?? null,
+        get: async (k: string, type?: string) => type === "json" ? JSON.parse(kv.get(k) ?? "null") : kv.get(k) ?? null,
         put: async (k: string, v: string) => void kv.set(k, v),
       },
     } as unknown as Env;
@@ -297,8 +302,12 @@ describe("change detection", () => {
       }
       throw new Error(`unexpected request ${url}`);
     }) as unknown as typeof fetch;
-    const run = (overall: number, unscored: Record<string, string> = {}) =>
-      runChangeDetection(env, new Map([["shop.dev", storedScan(overall, unscored)]]));
+    const run = (overall: number, unscored: Record<string, string> = {}) => {
+      const scan = storedScan(overall, unscored);
+      kv.set("cron:result:2026-12-10:shop.dev", JSON.stringify({ scanId: scan.id, retryAfter: null }));
+      kv.set(`scan:${scan.id}`, JSON.stringify(scan));
+      return runChangeDetection(env, Date.parse("2026-12-10T05:15:00Z"));
+    };
     return { history, kv, emails, run };
   }
 

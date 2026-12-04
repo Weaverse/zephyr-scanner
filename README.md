@@ -54,7 +54,7 @@ isyourstoreagentready/
 
 ## Status
 
-Methodology v2 (Dec 2026). KV-backed cache, R2 report archive, D1-backed leaderboard rescanned daily, SVG badges, and the Astro site (result pages show stored scans; scans run on request). CI runs tests and builds. Working agreement for coding agents: [`AGENTS.md`](./AGENTS.md).
+Methodology v2 (Dec 2026). The leaderboard ranks complete scans from v2 onward and refreshes in small nightly batches. Older results and badges remain available. Scans are cached in KV and archived in R2. CI runs tests and builds. Working agreement for coding agents: [`AGENTS.md`](./AGENTS.md).
 
 ## License
 

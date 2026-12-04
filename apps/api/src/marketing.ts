@@ -93,14 +93,13 @@ export interface AgentReadySubscriber {
   shopDomain: string;
 }
 
-/** Pull all confirmed subscribers in the zephyr-alerts mailing list. Used
- *  by the daily cron to know which domains to re-scan. */
+/** Pull confirmed subscribers for the nightly roster and the later alert comparison. */
 export async function listAgentReadySubscribers(
   env: MarketingEnv,
 ): Promise<AgentReadySubscriber[]> {
   const res = await fetch(
     `${baseUrl(env)}/api/contacts/list?mailingList=${encodeURIComponent(MAILING_LIST)}`,
-    { headers: authHeaders(env) },
+    { headers: authHeaders(env), signal: AbortSignal.timeout(10_000) },
   );
   if (!res.ok) {
     throw new Error(

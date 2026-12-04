@@ -4,6 +4,8 @@ import { parseStoreHost } from "./target.js";
 // Junk hostnames recorded before input validation (for example
 // `allbirds.com&quot`) are filtered out after querying, so queries over-fetch.
 const JUNK_HEADROOM = 25;
+// The scans table has no methodology column; this instant separates the last v1 row from the first v2 row.
+const LEADERBOARD_V2_START = "2026-12-03T09:42:00.000Z";
 
 function isValidDomain(domain: string): boolean {
   return parseStoreHost(domain) === domain;
@@ -159,7 +161,7 @@ export async function writeScanRow(env: Env, scan: StoredScan): Promise<void> {
 }
 
 /**
- * The latest ranked scan for a domain. KV keeps scans by id for a week; older
+ * The latest visible, complete scan of any methodology. KV keeps scans by id for a week; older
  * ones are read back from the R2 archive.
  */
 export async function latestScanForDomain(
@@ -205,10 +207,11 @@ export async function leaderboardEntries(
 ): Promise<LeaderboardEntry[]> {
   if (!env.DB) return [];
   const limit = Math.min(Math.max(options.limit, 1), 100);
-  const since =
+  const periodStart =
     options.period === "all"
-      ? null
+      ? LEADERBOARD_V2_START
       : new Date(Date.now() - (options.period === "7d" ? 7 : 30) * 24 * 60 * 60 * 1000).toISOString();
+  const since = periodStart > LEADERBOARD_V2_START ? periodStart : LEADERBOARD_V2_START;
 
   const orderBy = options.category ? categoryColumn(options.category) : "overall";
   if (!orderBy) return [];
@@ -219,15 +222,14 @@ export async function leaderboardEntries(
     SELECT s.* FROM scans s
     JOIN (
       SELECT domain, MAX(scanned_at) AS latest
-      FROM scans WHERE hidden = 0 ${since ? "AND scanned_at >= ?" : ""}
+      FROM scans WHERE hidden = 0 AND scanned_at >= ?
       GROUP BY domain
     ) latest ON latest.domain = s.domain AND latest.latest = s.scanned_at
+    WHERE s.hidden = 0
     ORDER BY s.${orderBy} DESC, s.scanned_at DESC
     LIMIT ?`;
   const fetchLimit = limit + JUNK_HEADROOM;
-  const stmt = since
-    ? env.DB.prepare(sql).bind(since, fetchLimit)
-    : env.DB.prepare(sql).bind(fetchLimit);
+  const stmt = env.DB.prepare(sql).bind(since, fetchLimit);
   const { results } = await stmt.all<{
     domain: string;
     overall: number;
