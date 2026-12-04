@@ -6,6 +6,7 @@ import PageHero from "../components/PageHero.astro";
 import LeaderboardFilter from "../components/LeaderboardFilter";
 import { fetchLeaderboard, type Grade } from "../lib/api";
 import { BAND_TONE, gradeBand } from "../lib/grades";
+import { formatScanDate } from "../lib/scan-date";
 
 export const prerender = false;
 
@@ -161,7 +162,7 @@ const periods = [
                       </span>
                     </td>
                     <td class="hidden whitespace-nowrap border-b border-line px-2 py-2.5 font-num text-ink-muted sm:table-cell md:px-2.5">
-                      {new Date(e.scannedAt).toLocaleDateString()}
+                      <time datetime={e.scannedAt}>{formatScanDate(e.scannedAt)}</time>
                     </td>
                   </tr>
                 ))}
