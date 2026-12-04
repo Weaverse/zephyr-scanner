@@ -125,15 +125,16 @@ CREATE INDEX idx_scans_overall ON scans(overall DESC) WHERE hidden = 0;
 CREATE INDEX idx_scans_scanned_at ON scans(scanned_at DESC);
 ```
 
-**Leaderboard query** (top 100 by score, latest scan per domain):
+**Leaderboard query** (latest visible complete scan per domain, at most 100 results). Bind the later of the requested period's start and `2026-12-03T09:42:00.000Z`; for `all`, bind that cutoff. It separates the last v1 scan from the first v2 scan without a migration.
 
 ```sql
 SELECT s.* FROM scans s
 JOIN (
   SELECT domain, MAX(scanned_at) AS latest
-  FROM scans WHERE hidden = 0
+  FROM scans WHERE hidden = 0 AND scanned_at >= ?
   GROUP BY domain
 ) latest ON latest.domain = s.domain AND latest.latest = s.scanned_at
+WHERE s.hidden = 0
 ORDER BY s.overall DESC, s.scanned_at DESC
 LIMIT 100;
 ```
@@ -165,7 +166,27 @@ A merge to `main` deploys both apps. GitHub Actions (`ci.yml`) only tests and bu
 
 The two deploys finish separately, so each side must keep working with the other's previous version: the API keeps the routes the live site uses, and the site copes with an API that doesn't have a new route yet.
 
-The daily cron (`0 2 * * *`) rescans every leaderboard domain in one invocation, about 20 store requests per domain. That needs the Workers Paid plan's limit of 10,000 subrequests per invocation; the free plan allows 50.
+### Nightly rescans
+
+All times are UTC. The 01:45 run freezes the visible store and subscriber domain list, with no email addresses in the plan. It sorts by least recently **attempted**, not last successfully ranked. A store with only v1 results still gets a turn. Hidden-only domains are not visited.
+
+| When | Work |
+|---|---|
+| 02:00 to 03:25, every 5 minutes | 18 batches of first attempts. Hosts are divided across the slots, with at most 6 per slot, one store at a time. |
+| 03:30 to 04:55, every 5 minutes | The same 18 batches, 90 minutes later. Only an incomplete or timed-out first attempt can retry. The retry must be at least 60 minutes after that attempt finished. No third attempt. |
+| 05:15 | Read the night's stored reports and compare subscriber history. No requests to stores. Missing or inconclusive results do not change the baseline. |
+
+Capacity is 108 distinct stores per night (216 attempts if every first attempt is incomplete). With 52 stores that is 2 or 3 per batch. Visible stores have first claim on capacity; subscriber-only domains use the remaining places. Overflow is logged. Within each group an unvisited store keeps its earlier priority for the next night. A late delivery does not start an expired slot. KV is eventually consistent, not a lock: fixed slots keep adjacent runs from claiming the same store, and platform retries are disabled for scan batches.
+
+| KV key | Value | TTL |
+|---|---|---|
+| `cron:plan:{YYYY-MM-DD}` | Ordered hostnames for both passes | 24 hours |
+| `cron:last-attempt:{domain}` | Actual UTC epoch milliseconds, written before contacting the store | 7 days |
+| `cron:result:{YYYY-MM-DD}:{domain}` | Stored scan ID (null if unavailable) and earliest retry time (null if none) | 24 hours |
+
+Checks share about 20 requests per store. Scheduled scans allow one request in flight, wait 250 ms before each send, and stop store I/O after 40 seconds. A truncated scan does not overwrite a ranking. Six attempts budget at most 240 seconds of scan work in a five-minute slot; the final 10 seconds are reserved for bookkeeping. Visitor concurrency, request timeouts and 429 handling are unchanged.
+
+Budget for Workers Paid, without raising limits: roughly 120 direct store requests plus storage per full batch (allow twice the direct requests for per-URL retries; redirect hops also count). The [platform limits](https://developers.cloudflare.com/workers/platform/limits/) are 10,000 subrequests by default, 15 minutes elapsed per cron invocation, and 30 seconds default CPU for intervals under an hour. Network and pacing waits are not CPU time. The daily comparison needs one contact-list request and at most seven reads/writes or event calls per valid subscriber, not another round of store scans. Check production CPU, slot completion and deferred counts before increasing capacity.
 
 ## Local development
 
@@ -192,7 +213,7 @@ Implemented in `apps/api/src/rate-limit.ts` for `GET /scan` when it would run a 
 
 - **Per IP:** 10 scans an hour (`rl:ip:<ip>:<hour-bucket>`), keyed on `CF-Connecting-IP`. The website calls `/scan` from the visitor's browser, so each visitor has their own quota. A request from a Worker or Pages Function to another zone carries Cloudflare's shared Workers address in `CF-Connecting-IP` ([Cloudflare docs](https://developers.cloudflare.com/fundamentals/reference/http-headers/#cf-connecting-ip-in-worker-subrequests)), so a server-side caller would share one quota with every visitor.
 - **Per store:** 1 scan every 5 minutes (`rl:url:<sha256(url)>`).
-- **Bypass:** the daily cron and the seed script send `X-Agent-Ready-Internal: <INTERNAL_SECRET>`.
+- **Bypass:** the seed script can send `X-Agent-Ready-Internal: <INTERNAL_SECRET>`. Nightly rescans call the scanner directly instead of going through `GET /scan`.
 
 When throttled:
 ```http

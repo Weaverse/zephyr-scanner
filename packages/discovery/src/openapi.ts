@@ -81,12 +81,12 @@ export const OPENAPI_DOCUMENT = {
       get: {
         operationId: "getLatestScan",
         summary: "Get a store's latest stored scan",
-        description: "Never runs a scan.",
+        description: "Returns the latest visible, complete scan of any methodology, or a cached scan from the last hour if none exists. Never runs a scan.",
         parameters: [domainParam],
         responses: {
           "200": { description: "The latest scan.", content: json(ref("Scan")) },
           "400": errorResponse("Not a plausible store hostname."),
-          "404": errorResponse("The store was never scanned, or has only incomplete scans."),
+          "404": errorResponse("No stored result available."),
         },
       },
     },
@@ -129,6 +129,7 @@ export const OPENAPI_DOCUMENT = {
       get: {
         operationId: "getLeaderboard",
         summary: "List stores ranked by score",
+        description: "Each domain's latest visible, complete scan in the selected period, from 2026-12-03T09:42:00.000Z onward (the start of scoring v2). The cutoff also applies to all-time and category rankings.",
         parameters: [
           {
             name: "period",

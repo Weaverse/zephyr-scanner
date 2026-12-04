@@ -142,9 +142,9 @@ The latest stored scan for a domain, in the same shape as `GET /scan`. Never run
 
 | Status | Body | Cause |
 |---|---|---|
-| 200 | scan | Latest scan on the leaderboard for this domain (KV, falling back to the R2 archive) |
+| 200 | scan | Latest visible, complete scan of any methodology (KV by ID, then R2); if none exists, a cached scan from the last hour |
 | 400 | `{ "error": "invalid domain" }` | Not a plausible store hostname |
-| 404 | `{ "error": "no scan for domain" }` | Never scanned, or only incomplete scans |
+| 404 | `{ "error": "no scan for domain" }` | No stored result available |
 
 ---
 
@@ -176,7 +176,7 @@ Returns an SVG badge of the most recent cached score for `domain`.
 
 ## `GET /leaderboard`
 
-Top stores by overall score.
+Each domain's latest visible, complete scan in the selected period, from `2026-12-03T09:42:00.000Z` onward (the start of scoring v2). The cutoff also applies to `all` and every category. Sorting by category does not change the overall `score` field. A v1-only store stays eligible for nightly rescans and appears again after a complete scan.
 
 ### Query params
 
@@ -193,7 +193,7 @@ Top stores by overall score.
   "period": "30d",
   "category": null,
   "entries": [
-    { "rank": 1, "domain": "example.com", "score": 95, "grade": "A", "scannedAt": "2026-05-21T00:00:00Z" }
+    { "rank": 1, "domain": "example.com", "score": 95, "grade": "A", "scannedAt": "2026-12-04T02:10:00.000Z" }
   ]
 }
 ```
@@ -221,12 +221,13 @@ MCP server over Streamable HTTP, stateless: one JSON-RPC message per POST, answe
 - Badges, OG images and `/scan/latest` read stored scans and never scan
 - Store share PNGs (`/og/{domain}.png`) send `Cache-Control: public, max-age=86400`. Their R2 keys include the design version and scan ID. The object's one-year `Cache-Control` metadata is not an R2 deletion timer.
 - Store SVGs and both leaderboard share formats send `Cache-Control: public, max-age=3600` and are rendered on request. The site includes the design version in the share image URL so a new preview need not reuse the previous design's HTTP cache entry. Existing URLs remain valid.
-- The daily cron (02:00 UTC) rescans every leaderboard domain, least recently scanned first, two at a time, then runs change detection for alert subscribers. A scan in which the store rate-limited, blocked or timed out a scored check is inconclusive: no email and no history update, because the score was renormalized without that check. Otherwise scores are compared only when the scan counts the same checks under the same `SCORING_REVISION` (`apps/api/src/cron.ts`) as the stored history; when the revision or the set of scored checks changed (for example a check stopped being testable), the history is re-baselined without emailing. Checks that stay unscored for a lasting reason (no product sample) don't stop alerts. Both are kept per domain in KV (`cron:alert-baseline:{domain}`), so a store whose scan was inconclusive keeps its baseline until its next conclusive one
+- Nightly rescans cover visible domains, including those with only v1 rows, and subscribed domains. Between 02:00 and 05:00 UTC, each store gets a first slot and, only for an incomplete scan or a scan that ran out of time, one retry slot at least an hour later. See [the schedule and capacity](./deployment.md#nightly-rescans).
+- At 05:15 UTC change detection reads that night's stored report by ID. A missing or incomplete report, or a scored check that was rate-limited, blocked or unreachable, leaves the history unchanged and sends no email. It never substitutes an older ranking or runs another scan. A conclusive scan with a new `SCORING_REVISION` or different set of scored checks sets a new baseline quietly. Otherwise the existing score and critical-check alert rules apply. KV `cron:alert-baseline:{domain}` holds the scoring revision and scored check IDs.
 
 ## Outbound requests (scanner to store)
 
 - `User-Agent: AgentReadyBot/{API_VERSION} (+https://isyourstoreagentready.com)`; the Markdown check sends `Accept: text/markdown`
-- Within one scan every URL is requested once and shared between checks, at most 4 requests are in flight, and each request times out after 8 seconds
+- Checks share requests within a scan. A visitor scan allows 4 in flight; a scheduled scan sends one at a time with a 250 ms gap. Individual requests time out after 8 seconds.
 - A 429 pauses the scan for its `Retry-After` (1 second when absent, at most 3 seconds): no queued request is sent until the pause ends, requests already in flight finish, and the URL is retried once. A longer `Retry-After` is not retried. Pauses add up to at most 6 seconds per scan; after that a 429 isn't retried. Checks left with a 429 are unscored
 - The cart permalink check requests `/cart/{variant_id}:1` for a real variant from the sampled product page with `redirect: manual`; a redirect to a cart or checkout URL is a pass
 - No Cloudflare edge cache hint: its cache key ignores `Accept`, so a cached HTML homepage could answer the Markdown probe
@@ -237,4 +238,4 @@ MCP server over Streamable HTTP, stateless: one JSON-RPC message per POST, answe
 - The IP is `CF-Connecting-IP`. The website calls `/scan` from the visitor's browser so each visitor gets their own quota: a request from a Worker or Pages Function to another zone carries Cloudflare's shared Workers address instead ([Cloudflare docs](https://developers.cloudflare.com/fundamentals/reference/http-headers/#cf-connecting-ip-in-worker-subrequests))
 - Cached responses don't count against the budget
 - The MCP `scan_store` tool runs the same code, so its scans count against the caller's same hourly quota
-- `X-Agent-Ready-Internal: {INTERNAL_SECRET}` bypasses both (cron, seed script)
+- `X-Agent-Ready-Internal: {INTERNAL_SECRET}` bypasses both for internal HTTP callers such as the seed script. Nightly rescans call the scanner directly.

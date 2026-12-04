@@ -6,7 +6,8 @@ import { API_VERSION, type Env } from "./env.js";
 import { renderOgSvg, renderLeaderboardOgSvg } from "./og.js";
 import { svgToPng, withSvgFonts } from "./og-png.js";
 import { upsertAgentReadyContact } from "./marketing.js";
-import { runDailyJobs } from "./cron.js";
+import { runChangeDetection } from "./cron.js";
+import { planRescans, runRescanSlot } from "./nightly-rescans.js";
 import { cacheKeyForUrl } from "./cache-key.js";
 import { handleMcp } from "./mcp.js";
 import { targetFor } from "./scan.js";
@@ -71,7 +72,7 @@ app.get("/mcp", () => new Response(null, { status: 405, headers: { Allow: "POST"
 
 // Latest stored scan for a domain. Never runs a scan: result pages read this,
 // so crawlers can't trigger fresh scans by visiting them. Prefers the latest
-// ranked scan, then a partial scan from the last hour.
+// visible complete scan of any methodology, then a partial scan from the last hour.
 app.get("/scan/latest/:domain", async (c) => {
   const host = parseStoreHost(c.req.param("domain"));
   if (!host) return c.json({ error: "invalid domain" }, 400);
@@ -266,13 +267,22 @@ app.get("/leaderboard", async (c) => {
   return c.json({ period, category: category ?? null, entries });
 });
 
-// Export a Worker module so we can ship both the Hono fetch handler AND
-// a scheduled() handler for the daily cron (leaderboard rescans, then
-// change detection for alert subscribers). wrangler.toml declares the cron
-// trigger; CF invokes scheduled() at the trigger time.
 export default {
   fetch: app.fetch,
-  async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext) {
-    ctx.waitUntil(runDailyJobs(env));
+  async scheduled(controller: ScheduledController, env: Env) {
+    const minute = Math.floor(controller.scheduledTime / 60_000) * 60_000;
+    switch (controller.cron) {
+      case "45 1 * * *":
+        await planRescans(env, minute);
+        break;
+      case "*/5 2-4 * * *":
+        // Only the paired retry slot may revisit a store. Don't replay a failed scan batch.
+        controller.noRetry();
+        await runRescanSlot(env, minute);
+        break;
+      case "15 5 * * *":
+        await runChangeDetection(env, minute);
+        break;
+    }
   },
 };
