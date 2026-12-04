@@ -159,7 +159,7 @@ via Pages dashboard or `.env` for local.
 
 ## How it deploys
 
-A merge to `main` deploys both apps. GitHub Actions (`ci.yml`) only tests and builds.
+A merge to `main` deploys both apps. The `ci.yml` workflow only tests and builds.
 
 - **API Worker** (`apps/api`, Worker `zephyr-scanner-api`): Cloudflare Workers Builds is connected to the repository. Its "Deploy default branch" trigger runs `npx wrangler deploy` on `main` (root directory `apps/api`, build command `cd ../.. && pnpm install --frozen-lockfile`). Its "Deploy non-production branches" trigger runs `npx wrangler versions upload` on every other branch: it uploads a version without deploying it, and shows on pull requests as the "Workers Builds: zephyr-scanner-api" check.
 - **Web** (`apps/web`): Cloudflare Pages deploys `main` to production and builds a preview for every other branch. Previews call the production API, so a scan started on a preview is a real scan, stored in production.
@@ -187,6 +187,10 @@ Capacity is 108 distinct stores per night (216 attempts if every first attempt i
 Checks share about 20 requests per store. Scheduled scans allow one request in flight, wait 250 ms before each send, and stop store I/O after 40 seconds. A truncated scan does not overwrite a ranking. Six attempts budget at most 240 seconds of scan work in a five-minute slot; the final 10 seconds are reserved for bookkeeping. Visitor concurrency, request timeouts and 429 handling are unchanged.
 
 Budget for Workers Paid, without raising limits: roughly 120 direct store requests plus storage per full batch (allow twice the direct requests for per-URL retries; redirect hops also count). The [platform limits](https://developers.cloudflare.com/workers/platform/limits/) are 10,000 subrequests by default, 15 minutes elapsed per cron invocation, and 30 seconds default CPU for intervals under an hour. Network and pacing waits are not CPU time. The daily comparison needs one contact-list request and at most seven reads/writes or event calls per valid subscriber, not another round of store scans. Check production CPU, slot completion and deferred counts before increasing capacity.
+
+## MCP Registry
+
+In GitHub Actions, select **Publish to MCP Registry** and run it manually from `main`. Each publish needs a new `version` in [`server.json`](../server.json): the registry rejects a version it already has for this server.
 
 ## Local development
 

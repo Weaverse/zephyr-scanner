@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Weaverse/isyourstoreagentready",
+  "title": "Agent Ready",
+  "description": "Read and run Agent Ready scans that score online stores for AI shopping agents.",
+  "repository": {
+    "url": "https://github.com/Weaverse/isyourstoreagentready",
+    "source": "github"
+  },
+  "version": "0.3.0",
+  "websiteUrl": "https://isyourstoreagentready.com",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://api.isyourstoreagentready.com/mcp"
+    }
+  ]
+}
