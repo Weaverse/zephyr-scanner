@@ -1,3 +1,5 @@
+import { OG_FONTS } from "./og-fonts.js";
+
 // Wasm-based SVG→PNG rendering for OG images. The wasm + its JS wrapper, plus
 // the .ttf font buffers, are loaded lazily so vitest (Node) doesn't try to
 // resolve the wbg-bindgen / Data-module imports at module load — those are
@@ -6,6 +8,7 @@
 
 let initPromise: Promise<typeof import("@resvg/resvg-wasm")> | null = null;
 let fontsPromise: Promise<Uint8Array[]> | null = null;
+let svgFontStyle: string | undefined;
 
 async function loadResvg() {
   if (!initPromise) {
@@ -25,16 +28,28 @@ async function loadResvg() {
 
 async function loadFonts(): Promise<Uint8Array[]> {
   if (!fontsPromise) {
-    fontsPromise = (async () => {
-      const regular = (await import("./fonts/Roboto-Regular.ttf")).default;
-      const bold = (await import("./fonts/Roboto-Bold.ttf")).default;
-      return [new Uint8Array(regular), new Uint8Array(bold)];
-    })().catch((err) => {
+    fontsPromise = Promise.all(
+      Object.values(OG_FONTS).map(async (font) => new Uint8Array((await font.load()).default)),
+    ).catch((err) => {
       fontsPromise = null;
       throw err;
     });
   }
   return fontsPromise;
+}
+
+/** A standalone SVG must not depend on fonts installed on the reader's computer. */
+export async function withSvgFonts(svg: string): Promise<string> {
+  if (!svgFontStyle) {
+    let buffers = await loadFonts();
+    svgFontStyle = Object.values(OG_FONTS)
+      .map(({ family, weight }, i) => {
+        let data = btoa(buffers[i]!.reduce((s, byte) => s + String.fromCharCode(byte), ""));
+        return `@font-face{font-family:'${family}';font-weight:${weight};src:url(data:font/ttf;base64,${data}) format('truetype')}`;
+      })
+      .join("");
+  }
+  return svg.replace("</defs>", `<style>${svgFontStyle}</style></defs>`);
 }
 
 export async function svgToPng(svg: string): Promise<Uint8Array> {
@@ -45,8 +60,17 @@ export async function svgToPng(svg: string): Promise<Uint8Array> {
     font: {
       loadSystemFonts: false,
       fontBuffers,
-      defaultFontFamily: "Roboto",
+      defaultFontFamily: OG_FONTS.body.family,
     },
   });
-  return resvg.render().asPng();
+  try {
+    let image = resvg.render();
+    try {
+      return image.asPng();
+    } finally {
+      image.free();
+    }
+  } finally {
+    resvg.free();
+  }
 }

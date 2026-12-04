@@ -86,7 +86,7 @@ describe("page titles, descriptions and share images", () => {
     expect(meta(html, "description").length, page.path).toBeGreaterThan(0);
     expect(meta(html, "description").length, page.path).toBeLessThanOrEqual(160);
     // The site's image, or the store's from the API (API_BASE: the API origin in production).
-    expect(meta(html, "og:image")).toBe(page.params ? `${API_BASE}/og/${page.params.domain}.png` : page.path === "/leaderboard" ? "https://api.isyourstoreagentready.com/leaderboard/og.png" : `${SITE}/og.png`);
+    expect(meta(html, "og:image")).toBe(page.params ? `${API_BASE}/og/${page.params.domain}.png?v=shoreline-1` : page.path === "/leaderboard" ? "https://api.isyourstoreagentready.com/leaderboard/og.png?v=shoreline-1" : `${SITE}/og.png`);
     expect(meta(html, "twitter:image")).toBe(meta(html, "og:image"));
   }
 
