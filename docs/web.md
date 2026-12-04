@@ -159,7 +159,7 @@ Client JavaScript per page, gzip: the page's scripts and its islands with everyt
 
 | Page | Dec 2026 | Budget |
 |---|---|---|
-| Landing (`/`) | 4.7 KiB | 109 KiB |
+| Landing (`/`) | 3.5 KiB | 109 KiB |
 | Result page (`/scan/{domain}`) | 113.0 KiB | 124 KiB |
 | Result page with no scan yet | 93.5 KiB | 103 KiB |
 | Leaderboard | 103.1 KiB | 113 KiB |
