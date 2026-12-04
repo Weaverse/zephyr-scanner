@@ -219,6 +219,8 @@ MCP server over Streamable HTTP, stateless: one JSON-RPC message per POST, answe
 - KV `scan:{id}` → 1 week; R2 `reports/{yyyy}/{mm}/{dd}/{id}.json` keeps every scan
 - D1 `scans` → one row per complete scan; feeds the leaderboard, `/scan/latest/{domain}`, badges and OG images
 - Badges, OG images and `/scan/latest` read stored scans and never scan
+- Store share PNGs (`/og/{domain}.png`) send `Cache-Control: public, max-age=86400`. Their R2 keys include the design version and scan ID. The object's one-year `Cache-Control` metadata is not an R2 deletion timer.
+- Store SVGs and both leaderboard share formats send `Cache-Control: public, max-age=3600` and are rendered on request. The site includes the design version in the share image URL so a new preview need not reuse the previous design's HTTP cache entry. Existing URLs remain valid.
 - The daily cron (02:00 UTC) rescans every leaderboard domain, least recently scanned first, two at a time, then runs change detection for alert subscribers. A scan in which the store rate-limited, blocked or timed out a scored check is inconclusive: no email and no history update, because the score was renormalized without that check. Otherwise scores are compared only when the scan counts the same checks under the same `SCORING_REVISION` (`apps/api/src/cron.ts`) as the stored history; when the revision or the set of scored checks changed (for example a check stopped being testable), the history is re-baselined without emailing. Checks that stay unscored for a lasting reason (no product sample) don't stop alerts. Both are kept per domain in KV (`cron:alert-baseline:{domain}`), so a store whose scan was inconclusive keeps its baseline until its next conclusive one
 
 ## Outbound requests (scanner to store)

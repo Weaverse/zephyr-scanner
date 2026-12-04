@@ -86,19 +86,19 @@ enabled = true
 | `rl:url:<sha256(url)>`     | timestamp                      | 5 min  | Rate limit per target          |
 | `cron:alert-baseline:<domain>` | JSON `{ revision, scored }`: the `SCORING_REVISION` and the scored check ids the alert history was computed over | none | Compare scores only over the same checks; re-baseline quietly when they differ |
 
-**id format:** `nanoid(12)`. Used in URLs (`isyourstoreagentready.com/scan/<id>`),
-badges (`/badge/<id>.svg`), and OG images (`/og/<id>.png`).
+**id format:** `nanoid(12)`. The API reads a scan by ID at `/scan/<id>`.
+Public result, badge and share image URLs use the store domain.
 
 ## R2 layout (`zephyr-reports` bucket)
 
 ```
 reports/<yyyy>/<mm>/<dd>/<id>.json     # full report archive
-badges/<id>.svg                         # rendered SVG badge
-og/<id>.png                             # rendered OG image
+og/shoreline-1/<id>.png                 # store share PNG, by design version and scan
 ```
 
-R2 is write-through for badges/OG so we don't regenerate on every request. KV
-points to R2 keys via signed URLs (or proxied through the Worker).
+The API renders store PNGs on a cache miss. It no longer reads the earlier
+`og/<id>.png` objects. Neither prefix has an object expiry set by the app.
+Badges, SVG share images and leaderboard share images are not stored in R2.
 
 ## D1 schema
 

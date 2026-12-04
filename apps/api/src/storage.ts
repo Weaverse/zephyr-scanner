@@ -1,3 +1,4 @@
+import { OG_IMAGE_VERSION } from "@agent-ready/discovery";
 import type { Env } from "./env.js";
 import { parseStoreHost } from "./target.js";
 
@@ -99,9 +100,13 @@ async function readReportFromR2(
   return obj ? ((await obj.json()) as StoredScan) : null;
 }
 
+function ogKey(id: string): string {
+  return `og/${OG_IMAGE_VERSION}/${id}.png`;
+}
+
 export async function readOgPng(env: Env, id: string): Promise<ArrayBuffer | null> {
   if (!env.REPORTS) return null;
-  const obj = await env.REPORTS.get(`og/${id}.png`);
+  const obj = await env.REPORTS.get(ogKey(id));
   if (!obj) return null;
   return obj.arrayBuffer();
 }
@@ -112,7 +117,7 @@ export async function writeOgPng(
   bytes: ArrayBuffer | Uint8Array,
 ): Promise<void> {
   if (!env.REPORTS) return;
-  await env.REPORTS.put(`og/${id}.png`, bytes, {
+  await env.REPORTS.put(ogKey(id), bytes, {
     httpMetadata: { contentType: "image/png", cacheControl: "public, max-age=31536000" },
   });
 }
