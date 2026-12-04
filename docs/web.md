@@ -53,7 +53,7 @@ Scans run in the visitor's browser (`src/components/ScanButton.tsx`, `src/lib/sc
    - Embed badge code (copy button; the code is only rendered after a click, so crawlers never read its URLs)
 7. **CTA card** — "Built on Hydrogen? Get these issues fixed automatically with [Weaverse →]"
 
-Information-only checks (severity `info`) are listed in an "Emerging protocols" panel under the check list, with notes for x402/MPP and signed agents. The header links the scan's methodology: "Methodology v2, Dec 2026", or a re-scan prompt for scans stored before v2.
+Information-only checks (severity `info`) are listed in an "Emerging protocols" panel under the check list, with notes for x402/MPP and signed agents. The header links the scan's methodology: "Methodology v2.1, Dec 2026" (or "Methodology v2, Dec 2026" for scans stored under v2), or a re-scan prompt for scans stored before v2.
 
 ### `/methodology`
 
