@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
+import registryListing from "../../../server.json";
 import {
   AI_CATALOG,
   API_CATALOG,
@@ -23,11 +24,15 @@ describe("MCP server card (SEP-2127, server-card v1 schema)", () => {
     expect(MCP_SERVER_CARD.version).not.toMatch(/[\^~>=*x]/);
   });
 
-  it("points to the API's streamable HTTP endpoint with every supported protocol version, and lists no tools", () => {
+  it("points to the API's streamable HTTP endpoint and keeps the registry listing aligned with the card", () => {
     expect(MCP_SERVER_CARD.remotes).toEqual([
       { type: "streamable-http", url: MCP_ENDPOINT, supportedProtocolVersions: [...SUPPORTED_PROTOCOL_VERSIONS] },
     ]);
     expect(MCP_ENDPOINT).toBe(`${API_ORIGIN}/mcp`);
+    expect(registryListing).toMatchObject({
+      description: MCP_SERVER_CARD.description,
+      remotes: [{ type: "streamable-http", url: MCP_ENDPOINT }],
+    });
     expect(MCP_SERVER_CARD).not.toHaveProperty("tools");
     expect(MCP_SERVER_CARD).not.toHaveProperty("capabilities");
   });

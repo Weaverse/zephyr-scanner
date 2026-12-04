@@ -1,9 +1,15 @@
 # isyourstoreagentready
 
+[Scan your store](https://isyourstoreagentready.com)
+
 > **Is your store agent-ready?** A commerce-focused agent readiness scanner.
 > Built by [Weaverse](https://weaverse.io).
 
 Inspired by [isitagentready.com](https://isitagentready.com) — narrowed and sharpened for Shopify, Hydrogen, and the agentic commerce era.
+
+[![Agent Ready score for pilot.weaverse.dev](https://api.isyourstoreagentready.com/badge/pilot.weaverse.dev.svg)](https://isyourstoreagentready.com/scan/pilot.weaverse.dev)
+
+Any store can embed its own badge after a complete scan: replace `pilot.weaverse.dev` with its domain in both URLs.
 
 ## What it checks
 
@@ -31,6 +37,12 @@ Scan a store:
 ```bash
 curl "http://localhost:8787/scan?url=https://scoutshop.com"
 ```
+
+## Use it from an agent
+
+Connect your MCP client to `https://api.isyourstoreagentready.com/mcp` using Streamable HTTP. The MCP Registry name is `io.github.Weaverse/isyourstoreagentready`.
+
+The [agent skill](https://isyourstoreagentready.com/.well-known/agent-skills/check-store-agent-readiness/SKILL.md) explains how to read a result or run a scan. For the HTTP API, see the [OpenAPI description](https://isyourstoreagentready.com/openapi.json).
 
 ## Project structure
 
