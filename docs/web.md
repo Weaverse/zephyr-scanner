@@ -47,6 +47,7 @@ Scans run in the visitor's browser (`src/components/ScanButton.tsx`, `src/lib/sc
    > ⚠️ Scanner is in early development. This score reflects {checksCovered} of {checksTotal} planned checks. Full coverage coming soon.
 4. **Category breakdown** — 5 horizontal bars with sub-scores
 5. **Check list** — grouped by category, every category open. A check with a fix hint opens with the page; passing checks stay one line. Raw evidence stays closed unless the check failed. Each row's words are plain text and its chevron is the disclosure button (`aria-expanded`), opened with UI SDK's `bindPanel` (`src/lib/disclosure.ts`); closed panels are `hidden="until-found"`, so find in page opens them, and every check's text stays in the HTML and the Markdown version. Without JavaScript every panel shows open.
+   When a scored check fails, **Get a fix prompt** appears beside the Fix first link. It opens a dialog with one plain-text prompt, built from the stored report in check-list order with the methodology and sources for that scan. It makes no request. If copying is blocked, the prompt is selected for a manual copy.
 6. **Share row**
    - Twitter share button (pre-filled tweet)
    - Copy link button
