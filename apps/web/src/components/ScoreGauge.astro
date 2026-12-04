@@ -21,7 +21,7 @@ const bands: { band: Band; from: number; to: number; letter: string }[] = [
 const marker = Math.max(0, Math.min(100, score));
 ---
 
-<div class="font-display text-[104px] font-semibold leading-[0.9] tracking-[-0.04em] text-ink md:text-score md:tracking-[-0.04em]">
+<div class="font-num text-[104px] font-semibold leading-[0.9] tracking-[-0.04em] text-ink md:text-score md:tracking-[-0.04em]">
   {score}
 </div>
 <div class="mt-2 text-sm text-ink-muted">out of 100</div>
@@ -52,7 +52,7 @@ const marker = Math.max(0, Math.min(100, score));
     {
       bands.map((b) => (
         <span
-          class="absolute top-0 font-display text-sm font-semibold text-ink-muted before:content-[attr(data-letter)]"
+          class="absolute top-0 font-display text-sm text-ink-muted before:content-[attr(data-letter)]"
           data-letter={b.letter}
           style={`left:${b.from}%`}
         />

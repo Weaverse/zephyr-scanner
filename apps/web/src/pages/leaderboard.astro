@@ -142,7 +142,7 @@ const periods = [
                 {entries.map((e) => (
                   <tr class="transition-colors hover:bg-page">
                     <td class="whitespace-nowrap border-b border-line px-2 py-2.5 md:px-2.5">
-                      <span class={`inline-flex h-7 w-7 items-center justify-center rounded-full font-display text-sm font-semibold ${rankTone(e.rank)}`}>
+                      <span class={`inline-flex h-7 w-7 items-center justify-center rounded-full font-num text-sm font-semibold ${rankTone(e.rank)}`}>
                         {e.rank}
                       </span>
                     </td>
@@ -153,13 +153,13 @@ const periods = [
                     </td>
                     <td class="whitespace-nowrap border-b border-line px-2 py-2.5 md:px-2.5">
                       <span class="inline-flex items-center gap-2">
-                        <span class={`inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 font-display text-sm font-semibold ${gradeTone(e.grade)}`}>
+                        <span class={`inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 font-display text-sm ${gradeTone(e.grade)}`}>
                           {e.grade}
                         </span>
-                        <span class="font-mono font-semibold tabular-nums">{e.score}</span>
+                        <span class="font-num font-semibold">{e.score}</span>
                       </span>
                     </td>
-                    <td class="hidden whitespace-nowrap border-b border-line px-2 py-2.5 text-ink-muted sm:table-cell md:px-2.5">
+                    <td class="hidden whitespace-nowrap border-b border-line px-2 py-2.5 font-num text-ink-muted sm:table-cell md:px-2.5">
                       {new Date(e.scannedAt).toLocaleDateString()}
                     </td>
                   </tr>

@@ -1,5 +1,6 @@
 ---
 import "../styles/global.css";
+import { FONT_FILES, type FontRole } from "../lib/fonts";
 import { DEFAULT_DESCRIPTION, DEFAULT_TITLE } from "../lib/site";
 import { breadcrumbList, jsonLdScript, type Crumb } from "../lib/structured-data";
 
@@ -17,6 +18,8 @@ interface Props {
   breadcrumbs?: Crumb[];
   /** More schema.org JSON-LD for this page. */
   structuredData?: unknown[];
+  /** The type role of the page's largest text above the fold, whose font is preloaded. */
+  lcpFont?: FontRole;
 }
 
 const SITE = "https://isyourstoreagentready.com";
@@ -28,6 +31,7 @@ const {
   noindex = false,
   breadcrumbs,
   structuredData = [],
+  lcpFont = "display",
 } = Astro.props;
 const jsonLd = [...structuredData, ...(breadcrumbs && !noindex ? [breadcrumbList(breadcrumbs)] : [])];
 
@@ -68,7 +72,7 @@ const isActive = (href: string) => path === href || path.startsWith(`${href}/`);
     {canonical && <link rel="canonical" href={canonical} />}
     {noindex && <meta name="robots" content="noindex" />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="preload" href="/fonts/newsreader-600-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={FONT_FILES[lcpFont]} as="font" type="font/woff2" crossorigin />
     <link rel="ard" href="/.well-known/ard.json" type="application/json" />
     <link rel="ai-catalog" href="/.well-known/ai-catalog.json" type="application/json" />
     {jsonLd.map((data) => <script is:inline type="application/ld+json" set:html={jsonLdScript(data)} />)}
@@ -84,7 +88,7 @@ const isActive = (href: string) => path === href || path.startsWith(`${href}/`);
             height="32"
             class="h-8 w-8 shrink-0 rounded-sm shadow-sm"
           />
-          <span class="font-display text-[24px] font-semibold leading-none tracking-[-0.01em]">Agent Ready</span>
+          <span class="font-display text-[24px] leading-none tracking-[-0.01em]">Agent Ready</span>
         </a>
         <nav
           aria-label="Main"

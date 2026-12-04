@@ -21,8 +21,8 @@ const sorted = [...categories].sort(
         <div class="mb-2 flex items-baseline justify-between gap-3 text-md font-semibold">
           <span>{CATEGORY_LABELS[c.category]}</span>
           <span class="whitespace-nowrap">
-            <span class={`font-bold tabular-nums ${BAND_TEXT[scoreBand(c.score)]}`}>{c.score}</span>{" "}
-            <span class="text-xs font-normal text-ink-muted">
+            <span class={`font-num font-semibold ${BAND_TEXT[scoreBand(c.score)]}`}>{c.score}</span>{" "}
+            <span class="font-num text-xs font-normal text-ink-muted">
               · {c.passed}/{c.total}
             </span>
           </span>

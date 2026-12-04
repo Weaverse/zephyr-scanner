@@ -111,9 +111,12 @@ The palette is PANTONE 14-4812 Aqua Splash, the Color of the Year 2027, and colo
 
 Every text pair meets WCAG AA (4.5:1, 3:1 for large text). Focus is a 2 px Galaxy Blue ring 3 px off the element (Aqua Splash on the Galaxy Blue bands). `prefers-reduced-motion` turns transitions and animations off.
 
-Fonts: Newsreader 600 for headings, the wordmark and the score: one self-hosted latin WOFF2 (`public/fonts`, SIL Open Font License, `public/fonts/OFL.txt`), preloaded, `font-display: swap`. Body text uses the system sans stack and code the system mono stack.
+Fonts: the Weaverse type, as on weaverse.io. Space Grotesk 700 for headings, the wordmark and grade letters; Geist for body and UI (400 to 700); Geist Mono for scores, ranks, dates, evidence and code. All three are under the SIL Open Font License 1.1 (`OFL.txt` next to each family's files in `public/fonts`) and self-hosted as Latin WOFF2 subsets that also carry the characters the pages use (`·`, `…`, `→`, quotes and dashes): Space Grotesk 11.5 KB (static 700), Geist 18.0 KB and Geist Mono 14.0 KB (variable, 400 to 700). A page loads only the faces its text uses, 44.4 KB at most, and preloads only the face of its LCP element (the layout's `lcpFont`): Space Grotesk on the home page, the leaderboard, an unscanned store's page and 404; Geist Mono, the score numeral's face, on result pages; Geist on text pages. Every face has `font-display: swap` and a fallback face (Arial, Arial Bold or Courier New with `size-adjust` and ascent and descent overrides from the web font), so the swap doesn't shift the layout.
 
-Logo: `/logo.svg` next to the wordmark `Agent Ready` in Newsreader.
+- Roles are tokens in `src/styles/tokens.css`: `--font-display` (with `--font-display-weight`), `--font-body`, `--font-mono` and `--font-num`; Tailwind's `font-display`, `font-sans`, `font-mono` and `font-num` read them. `font-num` also sets tabular figures, so scores, ranks and dates line up.
+- To change the type, replace the files in `public/fonts`, their `@font-face` and fallback rules in `src/styles/fonts.css`, the tokens, and the file map in `src/lib/fonts.ts`.
+
+Logo: `/logo.svg` next to the wordmark `Agent Ready` in Space Grotesk.
 
 ---
 
@@ -162,6 +165,8 @@ Client JavaScript per page, gzip: the page's scripts and its islands with everyt
 | Methodology, Hydrogen, About, Compare, 404 | 3.1 KiB | 3.4 KiB |
 
 Every page's HTML also carries the header's inline nav script (0.6 KiB gzip).
+
+Fonts: about 100 KB of WOFF2 or less per page, with only the LCP element's face preloaded. Today a page loads 44.4 KB at most (see Design tokens).
 
 - LCP, TBT and CLS must not regress against the previous release (lab: mobile emulation, 4x CPU slowdown, Slow 4G).
 - Result page: SSR-rendered, <1s TTFB

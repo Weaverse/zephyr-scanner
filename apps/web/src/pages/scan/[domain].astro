@@ -58,6 +58,7 @@ const structuredData =
   ogImage={ogImage}
   canonical={data ? canonical : undefined}
   noindex={!data}
+  lcpFont={data ? "num" : "display"}
   breadcrumbs={[{ name: host, path: `/scan/${domain}` }]}
   structuredData={structuredData}
 >
@@ -114,7 +115,7 @@ const structuredData =
                 {new URL(data.target).hostname}
               </h1>
               <p class="mt-2 text-md text-ink-muted">
-                Scanned {new Date(data.scannedAt).toLocaleString()} ·{" "}
+                Scanned <span class="tabular-nums">{new Date(data.scannedAt).toLocaleString()}</span> ·{" "}
                 {methodology.startsWith("v2") ? (
                   <a href="/methodology" class="text-ink-muted">Methodology {methodology}, Dec 2026</a>
                 ) : (

@@ -90,7 +90,7 @@ const categoryCards = [
         Shopify built the rails.
       </h1>
       <p class="mt-[18px] text-[19px] leading-[1.4] md:text-[24px]">
-        <span class="rounded-[10px] bg-surface px-2.5 pb-0.5 font-display font-semibold [box-decoration-break:clone]">
+        <span class="rounded-[10px] bg-surface px-2.5 pb-0.5 font-display [box-decoration-break:clone]">
           Agent Ready
         </span>
         tells you if your store is on them.
@@ -165,11 +165,11 @@ const categoryCards = [
         {
           steps.map((s) => (
             <li class="relative flex flex-row items-start gap-4 md:flex-col">
-              <span class="relative inline-flex h-[68px] w-[68px] shrink-0 items-center justify-center rounded-full bg-aqua font-display text-[28px] font-semibold text-ink shadow-[0_0_0_8px_var(--surface)]">
+              <span class="relative inline-flex h-[68px] w-[68px] shrink-0 items-center justify-center rounded-full bg-aqua font-display text-[28px] text-ink shadow-[0_0_0_8px_var(--surface)]">
                 {s.num}
               </span>
               <div>
-                <p class="font-display text-[24px] font-semibold leading-tight">{s.title}</p>
+                <p class="font-display text-[24px] leading-tight">{s.title}</p>
                 <p class="mt-1 max-w-[300px] text-ink-muted">{s.desc}</p>
               </div>
             </li>
@@ -226,7 +226,8 @@ const categoryCards = [
       display: inline-flex;
       overflow: hidden;
       border-radius: 8px;
-      font: 600 22px/1 var(--font-mono);
+      font: 600 22px/1 var(--font-num);
+      font-variant-numeric: tabular-nums;
       box-shadow: 0 16px 36px -14px rgba(0, 0, 0, 0.55);
     }
     .db-label {

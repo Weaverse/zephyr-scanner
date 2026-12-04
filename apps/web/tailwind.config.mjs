@@ -36,10 +36,13 @@ export default {
       track: v("track"),
       "badge-label": v("badge-label"),
     },
+    // The families come from the tokens (src/styles/tokens.css), so a change of type
+    // is a token change.
     fontFamily: {
-      display: ["Newsreader", "Iowan Old Style", "Charter", "Georgia", "serif"],
-      sans: ["ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "Roboto", "Helvetica Neue", "Arial", "sans-serif"],
-      mono: ["ui-monospace", "SF Mono", "Menlo", "Consolas", "Liberation Mono", "monospace"],
+      display: "var(--font-display)",
+      sans: "var(--font-body)",
+      mono: "var(--font-mono)",
+      num: "var(--font-num)",
     },
     extend: {
       // Type scale: ratio 1.25 on 16 px, plus the hero and the score numeral.

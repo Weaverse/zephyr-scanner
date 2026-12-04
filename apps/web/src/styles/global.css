@@ -1,20 +1,11 @@
 /* UI SDK's cascade layer comes first, so every style below wins over it. */
 @import "@ui-sdk/core/layer.css";
 @import "./tokens.css";
+@import "./fonts.css";
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
-/* Newsreader 600 (SIL Open Font License 1.1, public/fonts/OFL.txt): one
-   static latin WOFF2 for headings, the wordmark and the score. */
-@font-face {
-  font-family: "Newsreader";
-  src: url("/fonts/newsreader-600-latin.woff2") format("woff2");
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
-}
 
 @layer base {
   html {
@@ -34,7 +25,7 @@
   h2,
   h3 {
     font-family: var(--font-display);
-    font-weight: 600;
+    font-weight: var(--font-display-weight);
     line-height: 1.15;
     letter-spacing: -0.01em;
   }
@@ -60,6 +51,16 @@
 
   .on-deep :focus-visible {
     outline-color: var(--focus-on-deep);
+  }
+}
+
+@layer utilities {
+  /* The display face always sets in its own weight; numbers set in tabular figures. */
+  .font-display {
+    font-weight: var(--font-display-weight);
+  }
+  .font-num {
+    font-variant-numeric: tabular-nums;
   }
 }
 

@@ -72,10 +72,15 @@
   --track: #f1ebdf;
   --badge-label: #333333;
 
-  /* Type, radius and depth */
-  --font-display: "Newsreader", "Iowan Old Style", "Charter", Georgia, serif;
-  --font-body: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  /* Type: the families and the display weight (faces and files in fonts.css).
+     --font-num sets scores, ranks, percentages and dates, with tabular figures. */
+  --font-display: "Space Grotesk", "Space Grotesk Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-display-weight: 700;
+  --font-body: "Geist", "Geist Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Geist Mono", "Geist Mono Fallback", ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --font-num: var(--font-mono);
+
+  /* Radius and depth */
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 18px;

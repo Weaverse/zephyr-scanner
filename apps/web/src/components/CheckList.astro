@@ -73,12 +73,12 @@ const chevron = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
           <header class="flex flex-wrap items-center gap-3 border-b border-line px-[18px] py-4 md:px-7 md:py-5">
             <h3 class="text-[22px] md:text-2xl">{CATEGORY_LABELS[category as keyof typeof CATEGORY_LABELS]}</h3>
             {summary && (
-              <span class={`rounded-full px-2.5 py-[3px] text-sm font-bold ${BAND_TONE[scoreBand(summary.score)]}`}>
+              <span class={`rounded-full px-2.5 py-[3px] font-num text-sm font-semibold ${BAND_TONE[scoreBand(summary.score)]}`}>
                 {summary.score}
               </span>
             )}
             {summary && (
-              <span class="ml-auto text-sm font-medium text-ink-muted">
+              <span class="ml-auto text-sm font-medium tabular-nums text-ink-muted">
                 {summary.passed}/{summary.total} passed
               </span>
             )}
@@ -99,7 +99,7 @@ const chevron = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
                     {r.unscored ? (
                       <span class="check-row-score font-mono text-sm text-unknown-ink">not scored</span>
                     ) : (
-                      <span class={`check-row-score font-mono text-sm font-bold tabular-nums ${BAND_TEXT[scoreBand(r.score)]}`}>
+                      <span class={`check-row-score font-num text-sm font-semibold ${BAND_TEXT[scoreBand(r.score)]}`}>
                         {r.score}<span class="font-normal text-ink-muted">/100</span>
                       </span>
                     )}
