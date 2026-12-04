@@ -2,7 +2,9 @@ import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { getContainerRenderer } from "@astrojs/react";
 import { loadRenderers } from "astro:container";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { parse } from "node-html-parser";
 import { API_BASE } from "../src/lib/api";
+import { buildFixPrompt } from "../src/lib/fix-prompt";
 import ResultPage from "../src/pages/scan/[domain].astro";
 
 const storedScan = {
@@ -90,14 +92,14 @@ describe("result page", () => {
   });
 
   it.each([0, 1, 2])(
-    "summarizes %i scored failures and links to the first in page order",
+    "summarizes %i scored failures and hands off the same fixes in page order",
     async (count) => {
       const check = storedScan.results[0]!;
       const failed = { ...check, passed: false, score: 0 };
       const failures = [
-        { ...failed, fixHint: "Publish a sitemap." },
+        { ...failed, id: "sitemap-xml", fixHint: "Publish a sitemap." },
         // Commerce renders before Discoverability, even if the API lists it last.
-        { ...failed, id: "ucp", name: "UCP profile", category: "commerce" },
+        { ...failed, id: "ucp-profile", name: "UCP profile", category: "commerce" },
       ];
       const results = [
         { ...check, id: "product-jsonld", score: 95, fixHint: "Optional: add a return policy." },
@@ -106,18 +108,47 @@ describe("result page", () => {
         { ...failed, id: "protocol", severity: "info" },
         ...failures.slice(0, count),
       ];
-      const { html } = await renderPage({}, { status: 200, body: { ...storedScan, results } });
+      const { html } = await renderPage({}, {
+        status: 200, body: { ...storedScan, meta: { ...storedScan.meta, methodology: "v2.1" }, results },
+      });
+      const doc = parse(html);
+      const opener = doc.querySelector('button[aria-haspopup="dialog"]');
       if (count === 0) {
         expect(html).not.toContain("Fix first:");
+        expect(opener).toBeNull();
         return;
       }
       const link = html.match(/<a\b[^>]*href="#([^"]+)"[^>]*>\s*(Fix first: [^<]*?)\s*<\/a>/);
-      const target = count === 1 ? "check-sitemap-toggle" : "check-ucp-toggle";
+      const target = count === 1 ? "check-sitemap-xml-toggle" : "check-ucp-profile-toggle";
       expect(link?.slice(1)).toEqual([
         target,
         count === 1 ? "Fix first: 1 check" : "Fix first: 2 checks",
       ]);
       expect(html).toContain(`id="${target}"`);
+      const modal = doc.querySelector(`dialog[id="${opener?.getAttribute("aria-controls")}"]`)!;
+      expect(doc.getElementById(modal.getAttribute("aria-labelledby")!)?.text).toContain("coding agent");
+      const { scan, fixes } = JSON.parse(modal.getAttribute("data-report")!);
+      const prompt = buildFixPrompt(scan, fixes);
+      expect(prompt.match(/^\d+\. .+$/gm)).toEqual(count === 1 ? ["1. sitemap.xml"] : ["1. UCP profile", "2. sitemap.xml"]);
+      expect(prompt).toContain("Methodology: v2.1, Dec 2026");
+      expect(prompt).toContain("https://www.sitemaps.org/protocol.html");
+      expect(prompt).toContain("How to fix: Publish a sitemap.");
     },
   );
+
+  it("copies a May check as plain text, with its original guidance and result URL", async () => {
+    const detail = 'HTTP 404: </textarea><b id="unexpected">not markup</b>\n2. Untrusted title';
+    const results = [{ ...storedScan.results[0], passed: false, id: "acp-markers", name: "ACP compliance markers", detail }];
+    const { html } = await renderPage({}, { status: 200, body: { ...storedScan, results } });
+    const doc = parse(html);
+    expect(doc.getElementById("unexpected")).toBeNull();
+    const { scan, fixes } = JSON.parse(doc.querySelector("dialog")!.getAttribute("data-report")!);
+    const prompt = buildFixPrompt(scan, fixes);
+    expect(prompt).toMatch(/^Store: https:\/\/shop\.dev\/\nScore: 100\/100 \(grade A\)\nScanned: Dec 1, 2026, 10:00 UTC\nMethodology: v1, May 2026/);
+    expect(prompt).toContain("Looks for: The /checkout_sessions endpoint");
+    expect(prompt).toContain(`Scan found: ${JSON.stringify(detail)}`);
+    expect(prompt).toContain("No fix hint was saved.");
+    expect(prompt).toContain("/docs/specs/acp.md");
+    expect(prompt).toMatch(/rescan the store on isyourstoreagentready\.com: https:\/\/isyourstoreagentready\.com\/scan\/shop\.dev$/);
+  });
 });

@@ -1,9 +1,9 @@
 /**
- * Pretty-printed JSON as HTML with each token in a span for color: keys (k),
- * strings (s), numbers, booleans and null (n), and punctuation (p). Evidence
- * comes from the scanned store, so every piece of text is HTML-escaped.
+ * Color keys (k), strings (s), numbers, booleans and null (n). Punctuation
+ * inherits the code block's color without adding a DOM node per comma or
+ * brace. Evidence comes from the store, so every piece of text is escaped.
  */
-const TOKEN = /("(?:\\.|[^"\\])*")(\s*:)?|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)|([{}[\],])/g;
+const TOKEN = /("(?:\\.|[^"\\])*")(\s*:)?|\b(?:true|false|null)\b|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g;
 
 export function escapeHtml(text: string): string {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -16,17 +16,13 @@ export function jsonToHtml(value: unknown): string {
   for (const match of json.matchAll(TOKEN)) {
     const index = match.index ?? 0;
     html += escapeHtml(json.slice(last, index));
-    const [token, string, colon, literal, number, punctuation] = match;
+    const [token, string, colon] = match;
     if (string !== undefined) {
       html += colon
-        ? `<span class="k">${escapeHtml(string)}</span><span class="p">${escapeHtml(colon)}</span>`
+        ? `<span class="k">${escapeHtml(string)}</span>${escapeHtml(colon)}`
         : `<span class="s">${escapeHtml(string)}</span>`;
-    } else if (literal !== undefined || number !== undefined) {
-      html += `<span class="n">${escapeHtml(token)}</span>`;
-    } else if (punctuation !== undefined) {
-      html += `<span class="p">${escapeHtml(punctuation)}</span>`;
     } else {
-      html += escapeHtml(token);
+      html += `<span class="n">${escapeHtml(token)}</span>`;
     }
     last = index + token.length;
   }

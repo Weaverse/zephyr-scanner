@@ -34,6 +34,7 @@ const errorMessage = stored.kind === "error" ? stored.message : null;
 const notScanned = stored.kind === "none";
 const unscored = data?.score.unscored ?? 0;
 const methodology = data?.meta.methodology ?? "v1";
+const methodologyLabel = methodology.startsWith("v2") ? `${methodology}, Dec 2026` : "v1, May 2026";
 const host = data ? new URL(data.target).hostname : domain;
 
 function formatScanTime(value: string): string {
@@ -55,6 +56,7 @@ const description = data
   : undefined;
 const ogImage = data ? `${API_BASE}/og/${domain}.png?v=${OG_IMAGE_VERSION}` : undefined;
 const canonical = `https://isyourstoreagentready.com/scan/${domain}`;
+const scanned = data ? formatScanTime(data.scannedAt) : "";
 const structuredData =
   data && description
     ? [resultPageStructuredData({ url: canonical, name: title, description, storeHost: host, scannedAt: data.scannedAt })]
@@ -124,9 +126,9 @@ const structuredData =
                 {new URL(data.target).hostname}
               </h1>
               <p class="mt-2 text-md text-ink-muted">
-                Scanned <time datetime={data.scannedAt} class="tabular-nums">{formatScanTime(data.scannedAt)}</time> ·{" "}
+                Scanned <time datetime={data.scannedAt} class="tabular-nums">{scanned}</time> ·{" "}
                 {methodology.startsWith("v2") ? (
-                  <a href="/methodology" class="whitespace-nowrap text-ink-muted">Methodology {methodology}, Dec 2026</a>
+                  <a href="/methodology" class="whitespace-nowrap text-ink-muted">Methodology {methodologyLabel}</a>
                 ) : (
                   <span>
                     Scored with the{" "}
@@ -184,6 +186,11 @@ const structuredData =
             <CheckList
               results={data.results}
               categories={data.score.categories}
+              methodology={methodology}
+              scan={{
+                store: data.target, score: data.score.overall, grade: data.score.grade,
+                scanned, methodology: methodologyLabel, resultUrl: canonical,
+              }}
             />
             <div class="mt-7">
               <EmergingProtocols results={data.results} />
