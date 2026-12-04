@@ -234,7 +234,7 @@
 .evidence .n {
   color: var(--grade-d-ink);
 }
-.evidence .p {
+.evidence code {
   color: var(--text-muted);
 }
 
