@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Agent Ready (isyourstoreagentready.com) scores how ready an online store is for AI shopping agents. pnpm workspace (`pnpm@9.0.0`, Node 24): `packages/checks` (the checks), `packages/scoring`, `packages/badge`, `apps/api` (Hono on Cloudflare Workers), `apps/web` (Astro on Cloudflare Pages).
+Agent Ready (isyourstoreagentready.com) scores how ready an online store is for AI shopping agents. pnpm workspace (`pnpm@9.0.0`, Node 24): `packages/checks` (the checks), `packages/scoring`, `packages/badge`, `packages/discovery` (agent-facing documents and the MCP tool contract), `apps/api` (Hono on Cloudflare Workers), `apps/web` (Astro on Cloudflare Pages).
 
 ## Gates
 
@@ -28,6 +28,7 @@ Base every check on a published source: a spec, platform documentation or a live
 - A merge to `main` deploys both apps: Workers Builds deploys the API Worker and Pages deploys the web app (`docs/deployment.md`). The two finish separately, so keep each working with the other's previous version. Pages previews call the production API: a scan started on a preview is real.
 - Visitor scans run from the browser (`apps/web/src/lib/scan-client.ts`) so the API limits each visitor by their own IP. Don't call `/scan` from the Pages Function: the API would see Cloudflare's shared Workers address, and every visitor would share one quota.
 - D1 schema changes are additive files in `apps/api/migrations`, applied by a maintainer.
+- The website serves the agent discovery documents (`/.well-known/*`, `/openapi.json`) from `packages/discovery`; the API's MCP server (`apps/api/src/mcp.ts`) reads the same tool definitions and scan limits. A change to an API route updates `docs/api.md` and the OpenAPI description together (`apps/api/test/openapi.test.ts`). MCP tools that scan go through `requestScan` (`apps/api/src/scan-request.ts`), which keeps `/scan`'s cache and limits.
 
 ## Docs
 

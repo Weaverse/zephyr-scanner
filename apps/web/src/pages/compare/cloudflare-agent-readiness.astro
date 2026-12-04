@@ -7,7 +7,7 @@ const dashSvg = `<svg viewBox="0 0 20 20" fill="currentColor" class="h-5 w-5"><p
 
 const title = "Agent Ready vs Cloudflare Agent Readiness | Compare";
 const description =
-  "Cloudflare's Agent Readiness scanner scores 50+ general signals but doesn't count commerce protocols toward your score. Agent Ready is the commerce-deep, headless-aware alternative. An honest comparison.";
+  "Cloudflare's Agent Readiness scanner scores 50+ general signals but not commerce protocols. Agent Ready is the commerce-deep, headless-aware alternative.";
 const canonical = "https://isyourstoreagentready.com/compare/cloudflare-agent-readiness";
 
 const rows = [
@@ -51,6 +51,10 @@ const rows = [
   description={description}
   ogUrl={canonical}
   canonical={canonical}
+  breadcrumbs={[
+    { name: "Compare", path: "/compare" },
+    { name: "Cloudflare Agent Readiness", path: "/compare/cloudflare-agent-readiness" },
+  ]}
 >
   <section class="relative overflow-hidden border-b border-ink-100 bg-gradient-to-b from-brand-50/60 via-white to-white">
     <div class="hero-grid pointer-events-none absolute inset-0" aria-hidden="true"></div>

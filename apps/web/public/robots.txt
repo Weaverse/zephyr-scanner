@@ -1,5 +1,6 @@
 # isyourstoreagentready.com is a public content site. We want AI agents to read it.
 User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
 Allow: /
 
 # Explicitly welcome the major AI crawlers and agents.

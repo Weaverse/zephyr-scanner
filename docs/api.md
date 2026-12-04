@@ -5,6 +5,8 @@ Base URL (dev): `http://localhost:8787`
 
 All responses are JSON unless noted. CORS open to all origins.
 
+The OpenAPI 3.1 description is at `https://isyourstoreagentready.com/openapi.json` (`packages/discovery/src/openapi.ts`); `apps/api/test/openapi.test.ts` checks that it and the API's routes match.
+
 ---
 
 ## `GET /`
@@ -17,7 +19,7 @@ Service info.
   "name": "agent-ready-scanner",
   "version": "0.3.0",
   "description": "Is your store agent-ready?",
-  "endpoints": ["/scan?url=https://example.com", "/scan/latest/{domain}", "/badge/{domain}.svg", "/leaderboard", "..."],
+  "endpoints": ["/scan?url=https://example.com", "/scan/latest/{domain}", "/badge/{domain}.svg", "/leaderboard", "...", "POST /mcp"],
   "docs": "https://github.com/Weaverse/isyourstoreagentready"
 }
 ```
@@ -163,10 +165,12 @@ Returns an SVG badge of the most recent cached score for `domain`.
 **Embed:**
 ```html
 <a href="https://isyourstoreagentready.com/scan/scoutshop.com">
-  <img src="https://isyourstoreagentready.com/badge/scoutshop.com.svg"
+  <img src="https://api.isyourstoreagentready.com/badge/scoutshop.com.svg"
        alt="Agent readiness: A 92" />
 </a>
 ```
+
+`https://isyourstoreagentready.com/badge/{domain}.svg` (the URL in snippets copied before Dec 2026) serves the same badge through the website.
 
 ---
 
@@ -196,6 +200,19 @@ Each domain's latest visible, complete scan in the selected period, from `2026-1
 
 ---
 
+## `POST /mcp`
+
+MCP server over Streamable HTTP, stateless: one JSON-RPC message per POST, answered with `application/json`; a notification gets `202`. No sessions and no event streams (`GET /mcp` is `405`). No sign-in. Server card: `https://isyourstoreagentready.com/.well-known/mcp/server-card.json`.
+
+- **Protocol versions:** `2026-07-28` (version in each request's `_meta`, `server/discover`, the `MCP-Protocol-Version`, `Mcp-Method` and `Mcp-Name` headers checked against the body) and `2025-11-25`, `2025-06-18` and `2025-03-26` (`initialize` handshake).
+- **Tools** (`packages/discovery/src/mcp.ts`), each returning JSON as text and as `structuredContent`:
+  - `get_store_result` `{ domain }`: the latest stored scan, as `GET /scan/latest/{domain}` reads it, without evidence. Never scans.
+  - `scan_store` `{ domain, fresh? }`: the same as `GET /scan`, with the same cache and limits; a limited call is a tool error with `error` and `retryAfter`.
+  - `get_leaderboard` `{ period?, category?, limit? }`: the same as `GET /leaderboard`.
+- **Errors:** a body that isn't JSON is `400` (`-32700`); a batch or a message that isn't JSON-RPC 2.0 is `400` (`-32600`); an unknown tool is `-32602`. For `2026-07-28`, a missing or mismatched header is `400` (`-32020`), an unsupported version is `400` (`-32022`, with `data.supported`), and an unknown method is `404` (`-32601`).
+
+---
+
 ## Caching and storage
 
 - KV `cache:{sha256(https://{host}/)}` → 1h TTL; `fresh=true` bypasses it and writes a new entry
@@ -218,4 +235,5 @@ Each domain's latest visible, complete scan in the selected period, from `2026-1
 - 10 fresh scans / IP / hour, and 1 fresh scan / store / 5 minutes (KV counters)
 - The IP is `CF-Connecting-IP`. The website calls `/scan` from the visitor's browser so each visitor gets their own quota: a request from a Worker or Pages Function to another zone carries Cloudflare's shared Workers address instead ([Cloudflare docs](https://developers.cloudflare.com/fundamentals/reference/http-headers/#cf-connecting-ip-in-worker-subrequests))
 - Cached responses don't count against the budget
+- The MCP `scan_store` tool runs the same code, so its scans count against the caller's same hourly quota
 - `X-Agent-Ready-Internal: {INTERNAL_SECRET}` bypasses both for internal HTTP callers such as the seed script. Nightly rescans call the scanner directly.

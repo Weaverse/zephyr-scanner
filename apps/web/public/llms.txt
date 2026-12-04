@@ -19,3 +19,10 @@ Agent Ready checks Shopify, Hydrogen and other headless storefronts for what AI 
 - `GET https://api.isyourstoreagentready.com/scan?url={domain}` runs a scan, or returns one from the last hour. Rate-limited.
 - `GET https://api.isyourstoreagentready.com/leaderboard` ranks complete scans from scoring v2 onward for every period and category.
 - Source code and API docs: https://github.com/Weaverse/isyourstoreagentready
+
+## Agents
+
+- MCP server: https://api.isyourstoreagentready.com/mcp (Streamable HTTP, no sign-in) with the tools get_store_result, scan_store and get_leaderboard. Server card: https://isyourstoreagentready.com/.well-known/mcp/server-card.json
+- OpenAPI description of the API: https://isyourstoreagentready.com/openapi.json
+- Agent skill for checking a store: https://isyourstoreagentready.com/.well-known/agent-skills/check-store-agent-readiness/SKILL.md
+- Every page is also available as Markdown: request it with `Accept: text/markdown`.

@@ -7,7 +7,7 @@ const dashSvg = `<svg viewBox="0 0 20 20" fill="currentColor" class="h-5 w-5"><p
 
 const title = "Agent Ready vs Shopify Commerce Readiness | Compare";
 const description =
-  "Shopify's Commerce Readiness tool scores Liquid storefronts in one shot. Agent Ready adds headless/Hydrogen depth, scores agent commerce wiring, and re-checks over time. An honest comparison.";
+  "Shopify's Commerce Readiness tool scores Liquid storefronts in one shot. Agent Ready adds Hydrogen and headless depth, agent commerce wiring and re-checks.";
 const canonical = "https://isyourstoreagentready.com/compare/shopify-commerce-readiness";
 
 const rows = [
@@ -43,6 +43,10 @@ const rows = [
   description={description}
   ogUrl={canonical}
   canonical={canonical}
+  breadcrumbs={[
+    { name: "Compare", path: "/compare" },
+    { name: "Shopify Commerce Readiness", path: "/compare/shopify-commerce-readiness" },
+  ]}
 >
   <section class="relative overflow-hidden border-b border-ink-100 bg-gradient-to-b from-brand-50/60 via-white to-white">
     <div class="hero-grid pointer-events-none absolute inset-0" aria-hidden="true"></div>
