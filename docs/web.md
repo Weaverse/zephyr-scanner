@@ -123,7 +123,7 @@ Logo: `/logo.svg` next to the wordmark `Agent Ready` in Space Grotesk.
 ## SEO
 
 - Every page has its own `<title>` (60 characters or fewer) and meta description (160 or fewer). Result pages for long domains fall back to shorter wording (`src/lib/site.ts`).
-- Share image on every page: the store's `/og/{domain}.png` from the API on result pages, the leaderboard's on `/leaderboard`, otherwise `public/og.png` (1200 by 630). Its source is `scripts/og-image.svg` in the Shoreline colors, rendered with resvg, Newsreader 600 (`public/fonts/newsreader-600-latin.woff2` saved as TrueType) and the Roboto fonts in `apps/api/src/fonts`. Every line of text meets WCAG AA on the pixels under it.
+- Share image on every page: the store's `/og/{domain}.png` from the API on result pages, the leaderboard's on `/leaderboard`, otherwise `public/og.png` (1200 by 630). Its source is `scripts/og-image.svg` in the Shoreline colors and the site's type: its words are outlined paths, shaped with HarfBuzz from the files in `public/fonts`, so any SVG renderer (resvg, for one) gives the same PNG without fonts installed. Each text group keeps its words in `aria-label`. Every line of text meets WCAG AA on the pixels under it.
 - JSON-LD (`src/lib/structured-data.ts`): Organization (Weaverse), WebSite and WebApplication on `/`; BreadcrumbList on inner pages; a WebPage about the store's website, dated by its latest scan, on result pages with a stored scan. No rating or review markup.
 - `sitemap.xml` is rendered on request: the site's pages plus every leaderboard store's result page with `<lastmod>` from its latest scan (`/leaderboard?period=all&limit=100`; if the API is down, only the site's pages).
 - Canonical URL for `/scan/{domain}` strips query params except `?fresh`
