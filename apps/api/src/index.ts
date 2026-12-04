@@ -4,7 +4,7 @@ import { renderBadge, type Grade } from "@agent-ready/badge";
 
 import { API_VERSION, type Env } from "./env.js";
 import { renderOgSvg, renderLeaderboardOgSvg } from "./og.js";
-import { svgToPng } from "./og-png.js";
+import { svgToPng, withSvgFonts } from "./og-png.js";
 import { upsertAgentReadyContact } from "./marketing.js";
 import { runChangeDetection } from "./cron.js";
 import { planRescans, runRescanSlot } from "./nightly-rescans.js";
@@ -137,7 +137,7 @@ async function leaderboardOg(c: Context<{ Bindings: Env }>, ext: "svg" | "png") 
   );
 
   if (ext === "svg") {
-    return new Response(svg, {
+    return new Response(await withSvgFonts(svg), {
       headers: {
         "content-type": "image/svg+xml; charset=utf-8",
         "cache-control": "public, max-age=3600",
@@ -175,7 +175,7 @@ app.get("/og/:filename", async (c) => {
 
   if (isSvg) {
     const svg = renderOgSvg(ogInputFromScan(scan));
-    return new Response(svg, {
+    return new Response(await withSvgFonts(svg), {
       headers: {
         "content-type": "image/svg+xml; charset=utf-8",
         "cache-control": "public, max-age=3600",
@@ -183,8 +183,7 @@ app.get("/og/:filename", async (c) => {
     });
   }
 
-  // PNG path — cached in R2 keyed by scan id (the OG image is invariant
-  // for a given scan, so we only render once per scan id).
+  // PNGs are reused across requests for the same design and scan.
   const cached = scan.id ? await readOgPng(c.env, scan.id) : null;
   if (cached) {
     return new Response(cached, {

@@ -219,6 +219,8 @@ MCP server over Streamable HTTP, stateless: one JSON-RPC message per POST, answe
 - KV `scan:{id}` → 1 week; R2 `reports/{yyyy}/{mm}/{dd}/{id}.json` keeps every scan
 - D1 `scans` → one row per complete scan; feeds the leaderboard, `/scan/latest/{domain}`, badges and OG images
 - Badges, OG images and `/scan/latest` read stored scans and never scan
+- Store share PNGs (`/og/{domain}.png`) send `Cache-Control: public, max-age=86400`. Their R2 keys include the design version and scan ID. The object's one-year `Cache-Control` metadata is not an R2 deletion timer.
+- Store SVGs and both leaderboard share formats send `Cache-Control: public, max-age=3600` and are rendered on request. The site includes the design version in the share image URL so a new preview need not reuse the previous design's HTTP cache entry. Existing URLs remain valid.
 - Nightly rescans cover visible domains, including those with only v1 rows, and subscribed domains. Between 02:00 and 05:00 UTC, each store gets a first slot and, only for an incomplete scan or a scan that ran out of time, one retry slot at least an hour later. See [the schedule and capacity](./deployment.md#nightly-rescans).
 - At 05:15 UTC change detection reads that night's stored report by ID. A missing or incomplete report, or a scored check that was rate-limited, blocked or unreachable, leaves the history unchanged and sends no email. It never substitutes an older ranking or runs another scan. A conclusive scan with a new `SCORING_REVISION` or different set of scored checks sets a new baseline quietly. Otherwise the existing score and critical-check alert rules apply. KV `cron:alert-baseline:{domain}` holds the scoring revision and scored check IDs.
 

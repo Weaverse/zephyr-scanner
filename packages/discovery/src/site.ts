@@ -4,6 +4,8 @@ export const API_ORIGIN = "https://api.isyourstoreagentready.com";
 export const MCP_ENDPOINT = `${API_ORIGIN}/mcp`;
 export const REPOSITORY_URL = "https://github.com/Weaverse/isyourstoreagentready";
 export const API_DOCS_URL = `${REPOSITORY_URL}/blob/main/docs/api.md`;
+/** Bump together for the API's per-scan PNG objects and the site's social image URLs. */
+export const OG_IMAGE_VERSION = "shoreline-1";
 
 /** Where the website serves each discovery document (paths on SITE_ORIGIN). */
 export const DISCOVERY_PATHS = {

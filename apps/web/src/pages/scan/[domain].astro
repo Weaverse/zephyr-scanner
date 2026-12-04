@@ -1,4 +1,5 @@
 ---
+import { OG_IMAGE_VERSION } from "@agent-ready/discovery";
 import Default from "../../layouts/Default.astro";
 import Eyebrow from "../../components/Eyebrow.astro";
 import Wave from "../../components/Wave.astro";
@@ -52,7 +53,7 @@ const description = data
       `${host} scored ${data.score.overall}/100 (grade ${data.score.grade}) on Agent Ready.`,
     )
   : undefined;
-const ogImage = data ? `${API_BASE}/og/${domain}.png` : undefined;
+const ogImage = data ? `${API_BASE}/og/${domain}.png?v=${OG_IMAGE_VERSION}` : undefined;
 const canonical = `https://isyourstoreagentready.com/scan/${domain}`;
 const structuredData =
   data && description

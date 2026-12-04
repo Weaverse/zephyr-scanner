@@ -4,5 +4,6 @@ family by Google, licensed under the Apache License, Version 2.0.
 https://fonts.google.com/specimen/Roboto
 https://www.apache.org/licenses/LICENSE-2.0
 
-Bundled here solely so the OG image renderer (resvg-wasm) has glyphs to
-draw with inside the Cloudflare Worker runtime, which has no system fonts.
+Retained for the separate, static apps/web/scripts/og-image.svg. The API
+Worker does not bundle Roboto. Its share images use the OFL faces in the
+space-grotesk, geist and geist-mono subdirectories.
