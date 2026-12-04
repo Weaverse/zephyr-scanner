@@ -23,7 +23,7 @@ import { createScanFetch, type ScanFetchOptions } from "./util/scan-fetch.js";
 export { createScanFetch, type ScanFetchOptions } from "./util/scan-fetch.js";
 
 /** Methodology version stamped on every scan; see /methodology on the website. */
-export const METHODOLOGY_VERSION = "v2";
+export const METHODOLOGY_VERSION = "v2.1";
 
 export const allChecks: Check[] = [
   // Scored
