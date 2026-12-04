@@ -28,22 +28,32 @@ export function targetFor(host: string): URL {
  * cached HTML homepage could answer the Markdown probe, and a Rescan should
  * see the store as it is now. `runAll` dedupes requests within a scan.
  */
-export function scanContext(target: URL): CheckContext {
+export function scanContext(target: URL, deadline?: AbortSignal): CheckContext {
   return {
     url: target.toString(),
     origin: target.origin,
-    fetch: ((input: RequestInfo | URL, init?: RequestInit) => {
+    fetch: (async (input: RequestInfo | URL, init?: RequestInit) => {
       const headers = new Headers(init?.headers);
       headers.set("User-Agent", USER_AGENT);
-      return fetch(input, { ...init, headers });
+      let signal = init?.signal;
+      if (deadline) {
+        deadline.throwIfAborted();
+        // Scheduled scans have one slot, including retries. Leave a gap between store requests.
+        await new Promise((resolve) => setTimeout(resolve, 250));
+        signal = signal ? AbortSignal.any([signal, deadline]) : deadline;
+        signal.throwIfAborted();
+      }
+      return fetch(input, { ...init, headers, signal });
     }) as typeof fetch,
   };
 }
 
-export async function scanStore(host: string): Promise<StoredScan> {
+export async function scanStore(host: string, deadline?: AbortSignal): Promise<StoredScan> {
   const target = targetFor(host);
   const startedAt = Date.now();
-  const results = await runAll(scanContext(target));
+  const results = await runAll(scanContext(target, deadline), deadline ? { concurrency: 1 } : {});
+  // A cron time budget is not a store signal. Never publish a score from a truncated scan.
+  deadline?.throwIfAborted();
   const score = scoreResults(results);
   const checksCovered = allChecks.length;
   const limitedCoverage = checksCovered < LIMITED_COVERAGE_THRESHOLD;

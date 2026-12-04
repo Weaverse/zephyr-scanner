@@ -424,7 +424,8 @@ const changelog = [
           with a link back to this site.
         </li>
         <li>
-          Each URL is requested once per scan, at most four at a time. When a store answers 429, the scanner sends
+          Checks share requests. A visitor scan makes up to four requests at a time. Nightly scans make one at
+          a time and pause between requests. When a store answers 429, the scanner sends
           nothing else for its Retry-After (up to 3 seconds), then tries once more.
         </li>
         <li>
@@ -432,8 +433,10 @@ const changelog = [
           to a permalink, it can create a cart on your store.
         </li>
         <li>
-          Result pages show the latest stored scan. Stores on the leaderboard are rescanned daily, and anyone can
-          re-scan from a result page, with a rate limit.
+          Result pages keep their stored scores, including older ones. The leaderboard ranks only complete
+          scans from scoring v2 onward. We visit stores in small batches between 02:00 and 05:00 UTC and
+          retry an incomplete scan once, at least an hour later. You can still re-scan from a result page,
+          with a rate limit.
         </li>
       </ul>
     </div>

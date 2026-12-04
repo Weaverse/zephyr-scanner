@@ -59,7 +59,7 @@ const errorMessage = !board
         </span>
       </h1>
       <p class="text-lg text-ink-700">
-        The highest agent-readiness scores across the network.
+        Stores ranked by their latest complete scan since scoring v2 began.
       </p>
     </div>
   </section>
@@ -83,7 +83,7 @@ const errorMessage = !board
       entries.length === 0 && !errorMessage && (
         <div class="rounded-xl border border-dashed border-ink-200 bg-white p-10 text-center">
           <p class="text-ink-700 text-sm">
-            No scans recorded yet for this filter. Be the first: scan your store
+            No complete v2 scans match this filter. You can scan your store
             from the <a href="/" class="font-medium text-brand-600 underline">homepage</a>.
           </p>
         </div>

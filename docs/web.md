@@ -19,7 +19,7 @@
    - Scan input (large, centered): `[ https://yourstore.com ]  [ Scan now → ]`
    - Subtext: "Free. No signup. Built by [Weaverse](https://weaverse.io)."
 3. **"What we check"** — 5 category cards in a row (Discoverability, Content, Commerce, Product Data, Checkout). Each card lists 2-3 checks + a tooltip.
-4. **Live leaderboard preview** — top 5 scores, "See full leaderboard →"
+4. **Leaderboard link** in the navigation. The home page does not fetch ranked rows.
 5. **How it works** — 3 steps with icons:
    - Paste your URL
    - We run 15 checks across 5 commerce-readiness categories
@@ -61,7 +61,7 @@ Static. Every scored check with what it checks, why it matters and its primary s
 
 ### `/leaderboard`
 
-Fetches `GET /leaderboard`. Sortable table:
+Fetches `GET /leaderboard` for up to 50 stores. Every filter ranks only complete scans from scoring v2 onward:
 - Rank, Domain (linked to `/scan/{domain}`), Score, Grade, Scanned at
 - Filter dropdown: All / Discoverability / Commerce / etc.
 - Period dropdown: 7d / 30d / all
@@ -132,7 +132,7 @@ Logo: `/logo.svg` next to the wordmark `Agent Ready` in the mono font.
 - Every page has its own `<title>` (60 characters or fewer) and meta description (160 or fewer). Result pages for long domains fall back to shorter wording (`src/lib/site.ts`).
 - Share image on every page: the store's `/og/{domain}.png` from the API on result pages, the leaderboard's on `/leaderboard`, otherwise `public/og.png` (1200 by 630). Its source is `scripts/og-image.svg`, rendered with resvg and the Roboto fonts in `apps/api/src/fonts`.
 - JSON-LD (`src/lib/structured-data.ts`): Organization (Weaverse), WebSite and WebApplication on `/`; BreadcrumbList on inner pages; a WebPage about the store's website, dated by its latest scan, on result pages with a stored scan. No rating or review markup.
-- `sitemap.xml` is rendered on request: the site's pages plus every leaderboard store's result page with `<lastmod>` from its latest scan (`/leaderboard?period=all&limit=100`; if the API is down, only the site's pages).
+- `sitemap.xml` is rendered on request. It lists the site's pages plus up to 100 result pages from `/leaderboard?period=all&limit=100`, with `<lastmod>` from each store's latest complete scan since scoring v2 began. If the API is down, only the site's pages are listed.
 - Canonical URL for `/scan/{domain}` strips query params except `?fresh`
 
 ---

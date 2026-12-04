@@ -85,7 +85,7 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
   {
     name: "get_leaderboard",
     title: "Get the leaderboard",
-    description: "List online stores ranked by their Agent Ready score. Stores on the leaderboard are rescanned daily.",
+    description: "List stores ranked by their latest complete scan since scoring v2 began. Rescans run in small batches between 02:00 and 05:00 UTC.",
     inputSchema: {
       type: "object",
       properties: {
@@ -93,7 +93,7 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
           type: "string",
           enum: [...LEADERBOARD_PERIODS],
           default: "30d",
-          description: "Only stores scanned in the last 7 or 30 days, or all of them.",
+          description: "Use the last 7 or 30 days, or all eligible scans since scoring v2 began.",
         },
         category: {
           type: "string",

@@ -9,7 +9,7 @@ export interface Env {
   /** Optional override for staging the marketing-tools target. */
   MARKETING_BASE_URL?: string;
   /** Shared secret for the X-Agent-Ready-Internal bypass header — lets the
-   *  daily cron and other internal callers skip rate limiting. */
+   *  seed script skip visitor rate limiting. */
   INTERNAL_SECRET?: string;
 }
 
