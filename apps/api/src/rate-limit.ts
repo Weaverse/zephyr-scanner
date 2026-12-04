@@ -7,7 +7,7 @@
  *   - Per-URL: 1 scan / 5 minutes. Forces cache hits when many users
  *     scan the same hot domain in a short window.
  *
- * The internal-bypass header `X-Zephyr-Internal: ${INTERNAL_SECRET}` lets
+ * The internal-bypass header `X-Agent-Ready-Internal: ${INTERNAL_SECRET}` lets
  * the daily cron (and future warming jobs) scan without tripping the
  * counter — otherwise the cron's own re-scans would be rate-limited.
  *
@@ -51,7 +51,7 @@ function clientIp(req: Request): string {
 }
 
 export function isInternalBypass(req: Request, env: Env): boolean {
-  const header = req.headers.get("X-Zephyr-Internal");
+  const header = req.headers.get("X-Agent-Ready-Internal");
   return !!(header && env.INTERNAL_SECRET && header === env.INTERNAL_SECRET);
 }
 

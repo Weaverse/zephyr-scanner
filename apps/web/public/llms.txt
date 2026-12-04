@@ -18,4 +18,4 @@ Agent Ready checks Shopify, Hydrogen and other headless storefronts for what AI 
 - `GET https://api.isyourstoreagentready.com/scan/latest/{domain}` returns the latest stored scan for a store as JSON.
 - `GET https://api.isyourstoreagentready.com/scan?url={domain}` runs a scan, or returns one from the last hour. Rate-limited.
 - `GET https://api.isyourstoreagentready.com/leaderboard` returns ranked stores.
-- Source code and API docs: https://github.com/Weaverse/zephyr-scanner
+- Source code and API docs: https://github.com/Weaverse/isyourstoreagentready

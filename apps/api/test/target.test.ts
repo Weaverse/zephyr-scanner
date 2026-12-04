@@ -15,7 +15,7 @@ describe("parseStoreHost", () => {
   it.each([
     "allbirds.com&quot",
     'yourstore.com"&gt',
-    "zephyr.build&quot;",
+    "isyourstoreagentready.com&quot;",
     "null",
     "",
     "localhost",

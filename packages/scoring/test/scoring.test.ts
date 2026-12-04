@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CheckResult } from "@zephyr/checks";
+import type { CheckResult } from "@agent-ready/checks";
 import { scoreResults } from "../src/index.js";
 
 const result = (

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { requestAutoScan } from "../lib/scan-client";
 
-const STORAGE_KEY = "zephyr:last-scan";
+const STORAGE_KEY = "agent-ready:last-scan";
 
 export default function ScanInput() {
   const [value, setValue] = useState("");
@@ -58,7 +58,7 @@ export default function ScanInput() {
           aria-hidden="true"
           className="scan-glow absolute -inset-1.5 rounded-2xl bg-gradient-to-r from-brand-500 via-sky-400 to-brand-500 opacity-40 blur-xl"
         />
-        <div className="relative flex flex-col gap-2 rounded-xl bg-white p-1.5 shadow-xl shadow-brand-600/10 ring-1 ring-zephyr-200 transition group-focus-within:ring-2 group-focus-within:ring-brand-500 sm:flex-row">
+        <div className="relative flex flex-col gap-2 rounded-xl bg-white p-1.5 shadow-xl shadow-brand-600/10 ring-1 ring-ink-200 transition group-focus-within:ring-2 group-focus-within:ring-brand-500 sm:flex-row">
           <div className="relative flex-1">
             <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-brand-500">
               <svg
@@ -79,7 +79,7 @@ export default function ScanInput() {
               placeholder="https://yourstore.com"
               value={value}
               onChange={(e) => setValue(e.target.value)}
-              className="w-full rounded-lg bg-transparent py-2.5 pl-11 pr-4 text-base text-zephyr-900 focus:outline-none placeholder:text-zephyr-700/40"
+              className="w-full rounded-lg bg-transparent py-2.5 pl-11 pr-4 text-base text-ink-900 focus:outline-none placeholder:text-ink-700/40"
               aria-label="Store URL to scan"
               autoComplete="url"
             />

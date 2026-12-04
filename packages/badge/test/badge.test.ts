@@ -6,7 +6,8 @@ describe("renderBadge", () => {
     const svg = renderBadge({ grade: "A", score: 92 });
     expect(svg).toContain("<svg");
     expect(svg).toContain("A 92");
-    expect(svg).toContain("zephyr");
+    expect(svg).toContain(">agent ready</text>");
+    expect(svg).toContain('aria-label="agent ready: A 92"');
   });
 
   it("uses an emerald fill for A", () => {

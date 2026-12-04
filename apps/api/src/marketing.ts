@@ -1,5 +1,5 @@
 // Thin client over marketing.weaverse.io's CRM API. Talks to the existing
-// Weaverse marketing-tools repo (`marketing.weaverse.io`) so zephyr-scanner
+// Weaverse marketing-tools repo (`marketing.weaverse.io`) so this scanner
 // doesn't reimplement contacts / Resend / lifecycle email — the marketing
 // app already owns those.
 
@@ -48,7 +48,7 @@ function authHeaders(env: MarketingEnv): Record<string, string> {
 
 /** Add or refresh a contact in marketing-tools' contacts table and tag them
  *  for zephyr-alerts. Used on the /subscribe flow. */
-export async function upsertZephyrContact(
+export async function upsertAgentReadyContact(
   env: MarketingEnv,
   payload: UpsertPayload,
 ): Promise<void> {
@@ -72,7 +72,7 @@ export async function upsertZephyrContact(
 
 /** Log a contact event (e.g. zephyr_score_changed). marketing-tools dispatches
  *  the corresponding lifecycle email when the event handler matches. */
-export async function postZephyrEvent(
+export async function postAgentReadyEvent(
   env: MarketingEnv,
   payload: EventPayload,
 ): Promise<void> {
@@ -88,16 +88,16 @@ export async function postZephyrEvent(
   }
 }
 
-export interface ZephyrSubscriber {
+export interface AgentReadySubscriber {
   email: string;
   shopDomain: string;
 }
 
 /** Pull all confirmed subscribers in the zephyr-alerts mailing list. Used
  *  by the daily cron to know which domains to re-scan. */
-export async function listZephyrSubscribers(
+export async function listAgentReadySubscribers(
   env: MarketingEnv,
-): Promise<ZephyrSubscriber[]> {
+): Promise<AgentReadySubscriber[]> {
   const res = await fetch(
     `${baseUrl(env)}/api/contacts/list?mailingList=${encodeURIComponent(MAILING_LIST)}`,
     { headers: authHeaders(env) },
@@ -107,6 +107,6 @@ export async function listZephyrSubscribers(
       `marketing-tools list failed: ${res.status} ${await res.text().catch(() => "")}`,
     );
   }
-  const data = (await res.json()) as { contacts?: ZephyrSubscriber[] };
+  const data = (await res.json()) as { contacts?: AgentReadySubscriber[] };
   return data.contacts ?? [];
 }

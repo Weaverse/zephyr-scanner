@@ -35,11 +35,11 @@ export default function LeaderboardFilter({
   return (
     <div className="flex flex-wrap items-end gap-3 mb-6">
       <label className="text-sm">
-        <span className="block mb-1 text-zephyr-700 font-medium">Category</span>
+        <span className="block mb-1 text-ink-700 font-medium">Category</span>
         <select
           value={category}
           onChange={(e) => setCategory(e.target.value)}
-          className="px-3 py-2 rounded-md border border-zephyr-200 bg-white"
+          className="px-3 py-2 rounded-md border border-ink-200 bg-white"
         >
           {CATEGORIES.map((c) => (
             <option key={c.value} value={c.value}>
@@ -49,11 +49,11 @@ export default function LeaderboardFilter({
         </select>
       </label>
       <label className="text-sm">
-        <span className="block mb-1 text-zephyr-700 font-medium">Period</span>
+        <span className="block mb-1 text-ink-700 font-medium">Period</span>
         <select
           value={period}
           onChange={(e) => setPeriod(e.target.value)}
-          className="px-3 py-2 rounded-md border border-zephyr-200 bg-white"
+          className="px-3 py-2 rounded-md border border-ink-200 bg-white"
         >
           {PERIODS.map((p) => (
             <option key={p.value} value={p.value}>

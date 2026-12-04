@@ -1,4 +1,4 @@
-# Testing — Zephyr Scanner
+# Testing
 
 ## Stack
 
@@ -176,7 +176,7 @@ Disallow: /
 ```ts
 import { describe, it, expect } from "vitest";
 import { scoreResults } from "../src/index.js";
-import type { CheckResult } from "@zephyr/checks";
+import type { CheckResult } from "@agent-ready/checks";
 
 const result = (
   partial: Partial<CheckResult> & Pick<CheckResult, "passed" | "score" | "severity" | "category">,
@@ -250,10 +250,10 @@ Add to root `package.json`:
   "scripts": {
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
-    "test:watch": "pnpm --filter @zephyr/checks test --watch",
+    "test:watch": "pnpm --filter @agent-ready/checks test --watch",
     "build": "pnpm -r build",
-    "dev:api": "pnpm --filter @zephyr/api dev",
-    "dev:web": "pnpm --filter @zephyr/web dev",
+    "dev:api": "pnpm --filter @agent-ready/api dev",
+    "dev:web": "pnpm --filter @agent-ready/web dev",
     "lint": "pnpm -r lint"
   }
 }

@@ -206,7 +206,7 @@ describe("GET /leaderboard", () => {
 
 describe("daily cron", () => {
   it("rescans valid leaderboard domains and records them", async () => {
-    const db = fakeDb([{ domain: "shop.dev" }, { domain: "zephyr.build&quot" }]);
+    const db = fakeDb([{ domain: "shop.dev" }, { domain: "isyourstoreagentready.com&quot" }]);
     const scans = await rescanLeaderboard(envWith(db));
     expect([...scans.keys()]).toEqual(["shop.dev"]);
     const hosts = new Set(fetchMock.mock.calls.map(([u]) => new URL(String(u)).hostname));

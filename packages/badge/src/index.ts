@@ -15,9 +15,9 @@ const GRADE_COLORS: Record<Grade, string> = {
 
 export function renderBadge({ grade, score }: BadgeInput): string {
   const color = GRADE_COLORS[grade];
-  const label = "zephyr";
+  const label = "agent ready";
   const value = `${grade} ${score}`;
-  const labelWidth = 56;
+  const labelWidth = 86;
   const valueWidth = 52;
   const totalWidth = labelWidth + valueWidth;
   return [

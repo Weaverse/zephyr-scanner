@@ -1,5 +1,5 @@
-import { METHODOLOGY_VERSION, allChecks, runAll, type CheckContext } from "@zephyr/checks";
-import { scoreResults } from "@zephyr/scoring";
+import { METHODOLOGY_VERSION, allChecks, runAll, type CheckContext } from "@agent-ready/checks";
+import { scoreResults } from "@agent-ready/scoring";
 import { cacheKeyForUrl, nanoid12 } from "./cache-key.js";
 import {
   API_VERSION,

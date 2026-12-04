@@ -1,4 +1,4 @@
-import type { CheckResult, CheckCategory, CheckSeverity } from "@zephyr/checks";
+import type { CheckResult, CheckCategory, CheckSeverity } from "@agent-ready/checks";
 
 const severityWeight: Record<CheckSeverity, number> = {
   critical: 3,

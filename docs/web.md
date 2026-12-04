@@ -12,10 +12,10 @@
 
 **Sections, top to bottom:**
 
-1. **Nav bar** — left: Zephyr wordmark. Right: Leaderboard, Docs, GitHub, "Powered by Weaverse" link.
+1. **Nav bar** — left: Agent Ready logo and wordmark. Right: Leaderboard, Docs, GitHub, "Powered by Weaverse" link.
 2. **Hero**
    - Headline: **Shopify built the rails.**
-   - Sub-headline: **Zephyr tells you if your store is on them.**
+   - Sub-headline: **Agent Ready tells you if your store is on them.**
    - Scan input (large, centered): `[ https://yourstore.com ]  [ Scan now → ]`
    - Subtext: "Free. No signup. Built by [Weaverse](https://weaverse.io)."
 3. **"What we check"** — 5 category cards in a row (Discoverability, Content, Commerce, Product Data, Checkout). Each card lists 2-3 checks + a tooltip.
@@ -100,11 +100,14 @@ Everything else is pure server-rendered HTML.
 
 ```ts
 colors: {
-  zephyr: {
-    50:  "#f0f9ff",
-    500: "#0ea5e9", // primary
-    600: "#0284c7",
-    900: "#0c4a6e"
+  ink: {           // neutral slate scale: text, borders, surfaces
+    50:  "#f8fafc",
+    100: "#eef2f6",
+    200: "#dde3ea",
+    500: "#64748b",
+    600: "#475569",
+    700: "#334155",
+    900: "#0f172a"
   },
   grade: {
     a: "#10b981", // emerald
@@ -120,7 +123,7 @@ fontFamily: {
 }
 ```
 
-Logo: simple wordmark, lowercase `zephyr`, with a wind/breeze glyph.
+Logo: `/logo.svg` next to the wordmark `Agent Ready` in the mono font.
 
 ---
 
@@ -152,14 +155,14 @@ Logo: simple wordmark, lowercase `zephyr`, with a wind/breeze glyph.
 
 **Twitter share (default tweet):**
 ```
-My Shopify store scored {score}/100 on @zephyrbuild — the agent-readiness scanner for commerce.
+My Shopify store scored {score}/100 on Agent Ready, the agent-readiness scanner for commerce.
 
-Check yours: https://zephyr.build/scan/{domain}
+Check yours: https://isyourstoreagentready.com/scan/{domain}
 ```
 
 **Badge embed:**
 ```html
-<a href="https://zephyr.build/scan/{domain}">
-  <img src="https://zephyr.build/badge/{domain}.svg" alt="Agent readiness: {grade} {score}" />
+<a href="https://isyourstoreagentready.com/scan/{domain}">
+  <img src="https://isyourstoreagentready.com/badge/{domain}.svg" alt="Agent readiness: {grade} {score}" />
 </a>
 ```

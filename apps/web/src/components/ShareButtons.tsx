@@ -67,26 +67,26 @@ export default function ShareButtons({ domain, score, grade }: Props) {
           href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(tweet)}`}
           target="_blank"
           rel="noreferrer noopener"
-          className="px-4 py-2 rounded-md bg-zephyr-900 text-white text-sm font-medium hover:bg-zephyr-700"
+          className="px-4 py-2 rounded-md bg-ink-900 text-white text-sm font-medium hover:bg-ink-700"
         >
           Share on Twitter
         </a>
         <button
           type="button"
           onClick={() => copy(url, "link")}
-          className="px-4 py-2 rounded-md border border-zephyr-200 bg-white text-sm font-medium hover:bg-zephyr-100"
+          className="px-4 py-2 rounded-md border border-ink-200 bg-white text-sm font-medium hover:bg-ink-100"
         >
           {label("link", "Copy link")}
         </button>
         <button
           type="button"
           onClick={() => copy(embed, "embed")}
-          className="px-4 py-2 rounded-md border border-zephyr-200 bg-white text-sm font-medium hover:bg-zephyr-100"
+          className="px-4 py-2 rounded-md border border-ink-200 bg-white text-sm font-medium hover:bg-ink-100"
         >
           {label("embed", "Copy badge embed")}
         </button>
       </div>
-      <div className="text-sm text-zephyr-700">
+      <div className="text-sm text-ink-700">
         <button
           type="button"
           aria-expanded={showEmbed}
@@ -96,7 +96,7 @@ export default function ShareButtons({ domain, score, grade }: Props) {
           {showEmbed ? "Hide badge embed code" : "Show badge embed code"}
         </button>
         {showEmbed && (
-          <pre className="mt-2 p-3 rounded bg-zephyr-900 text-zephyr-100 text-xs overflow-x-auto font-mono">
+          <pre className="mt-2 p-3 rounded bg-ink-900 text-ink-100 text-xs overflow-x-auto font-mono">
             {embed}
           </pre>
         )}

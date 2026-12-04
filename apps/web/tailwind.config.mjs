@@ -5,7 +5,7 @@ export default {
     extend: {
       colors: {
         // Neutral slate scale — text, borders, and surfaces.
-        zephyr: {
+        ink: {
           50: "#f8fafc",
           100: "#eef2f6",
           200: "#dde3ea",

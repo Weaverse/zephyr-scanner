@@ -32,19 +32,19 @@ const sorted = [...categories].sort(
     sorted.map((c) => (
       <div>
         <div class="mb-1.5 flex items-baseline justify-between gap-3">
-          <span class="text-sm font-medium text-zephyr-900">
+          <span class="text-sm font-medium text-ink-900">
             {CATEGORY_LABELS[c.category]}
           </span>
           <span class="flex items-baseline gap-1.5">
             <span class={`text-sm font-bold ${scoreText(c.score)}`}>
               {c.score}
             </span>
-            <span class="text-xs text-zephyr-500">
+            <span class="text-xs text-ink-500">
               · {c.passed}/{c.total}
             </span>
           </span>
         </div>
-        <div class="h-2 w-full overflow-hidden rounded-full bg-zephyr-100">
+        <div class="h-2 w-full overflow-hidden rounded-full bg-ink-100">
           <div
             class={`cat-bar h-full rounded-full ${barColor(c.score)}`}
             style={`width: ${c.score}%`}

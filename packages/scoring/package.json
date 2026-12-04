@@ -1,5 +1,5 @@
 {
-  "name": "@zephyr/scoring",
+  "name": "@agent-ready/scoring",
   "version": "0.0.1",
   "type": "module",
   "main": "src/index.ts",
@@ -10,7 +10,7 @@
     "build": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@zephyr/checks": "workspace:*"
+    "@agent-ready/checks": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^5.6.0",

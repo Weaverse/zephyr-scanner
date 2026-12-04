@@ -11,30 +11,30 @@ const description =
 const canonical = "https://isyourstoreagentready.com/compare/shopify-commerce-readiness";
 
 const rows = [
-  { feature: "Free, no signup", zephyr: true, them: true },
-  { feature: "Works on classic Liquid storefronts", zephyr: true, them: true },
+  { feature: "Free, no signup", agentReady: true, them: true },
+  { feature: "Works on classic Liquid storefronts", agentReady: true, them: true },
   {
     feature: "Headless / Hydrogen-aware checks",
-    zephyr: "Built for it",
+    agentReady: "Built for it",
     them: "Assumes hosted theme",
   },
   {
     feature: "Scores agent commerce wiring (UCP profile, cart permalinks, WebMCP)",
-    zephyr: "Scored, with a cited source for every check",
+    agentReady: "Scored, with a cited source for every check",
     them: "Partial",
   },
   {
     feature: "Per-check remediation hints",
-    zephyr: "Every failing check",
+    agentReady: "Every failing check",
     them: "Ranks gaps, doesn't fix",
   },
   {
     feature: "Re-scan over time + email on score change",
-    zephyr: "Daily change detection",
+    agentReady: "Daily change detection",
     them: false,
   },
-  { feature: "Embeddable badge", zephyr: true, them: false },
-  { feature: "Open source", zephyr: true, them: false },
+  { feature: "Embeddable badge", agentReady: true, them: false },
+  { feature: "Open source", agentReady: true, them: false },
 ];
 ---
 
@@ -44,68 +44,68 @@ const rows = [
   ogUrl={canonical}
   canonical={canonical}
 >
-  <section class="relative overflow-hidden border-b border-zephyr-100 bg-gradient-to-b from-brand-50/60 via-white to-white">
+  <section class="relative overflow-hidden border-b border-ink-100 bg-gradient-to-b from-brand-50/60 via-white to-white">
     <div class="hero-grid pointer-events-none absolute inset-0" aria-hidden="true"></div>
     <div class="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-brand-500/20 blur-3xl" aria-hidden="true"></div>
     <div class="relative max-w-3xl mx-auto px-6 py-16">
       <a
         href="/compare"
-        class="group mb-5 flex w-fit items-center gap-1.5 text-sm font-medium text-zephyr-700 transition-colors hover:text-brand-600"
+        class="group mb-5 flex w-fit items-center gap-1.5 text-sm font-medium text-ink-700 transition-colors hover:text-brand-600"
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 transition-transform group-hover:-translate-x-0.5"><path d="M19 12H5m0 0 7 7m-7-7 7-7" /></svg>
         Back to Compare
       </a>
       <Eyebrow label="Comparison" />
-      <h1 class="mt-5 text-3xl sm:text-4xl font-bold tracking-tight text-zephyr-900 mb-4">
+      <h1 class="mt-5 text-3xl sm:text-4xl font-bold tracking-tight text-ink-900 mb-4">
         Agent Ready vs Shopify Commerce Readiness
       </h1>
-      <p class="text-lg text-zephyr-700">
+      <p class="text-lg text-ink-700">
         Shopify quietly shipped its own scanner at
         <code class="font-mono text-sm">commerce-readiness.shopify.io</code>: 31
         checks across five categories, free, no login. It's a solid diagnostic.
         But it's built for the classic hosted-theme world and stops at the
         snapshot. Here's where Agent Ready goes further.
-        <span class="text-zephyr-500">(Public information as of May 2026.)</span>
+        <span class="text-ink-500">(Public information as of May 2026.)</span>
       </p>
     </div>
   </section>
 
   <section class="max-w-3xl mx-auto px-6 py-12">
-    <div class="overflow-hidden rounded-xl border border-zephyr-100 bg-white shadow-sm">
+    <div class="overflow-hidden rounded-xl border border-ink-100 bg-white shadow-sm">
       <table class="w-full text-sm">
         <thead>
-          <tr class="border-b border-zephyr-100 text-left">
-            <th class="px-4 py-3.5 font-semibold text-zephyr-500">Capability</th>
+          <tr class="border-b border-ink-100 text-left">
+            <th class="px-4 py-3.5 font-semibold text-ink-500">Capability</th>
             <th class="px-4 py-3.5 bg-brand-50 font-semibold text-brand-700">
               <span class="inline-flex items-center gap-1.5">
                 <span class="h-2 w-2 rounded-full bg-brand-500" />
                 Agent Ready
               </span>
             </th>
-            <th class="px-4 py-3.5 font-semibold text-zephyr-600">
+            <th class="px-4 py-3.5 font-semibold text-ink-600">
               Shopify Commerce Readiness
             </th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-zephyr-100">
+        <tbody class="divide-y divide-ink-100">
           {
             rows.map((r) => (
-              <tr class="align-top transition-colors hover:bg-zephyr-50/70">
-                <td class="px-4 py-3 font-medium text-zephyr-900">{r.feature}</td>
-                <td class="bg-brand-50/40 px-4 py-3 text-zephyr-900">
-                  {r.zephyr === true ? (
+              <tr class="align-top transition-colors hover:bg-ink-50/70">
+                <td class="px-4 py-3 font-medium text-ink-900">{r.feature}</td>
+                <td class="bg-brand-50/40 px-4 py-3 text-ink-900">
+                  {r.agentReady === true ? (
                     <span class="text-grade-a" set:html={checkSvg} />
-                  ) : r.zephyr === false ? (
-                    <span class="text-zephyr-300" set:html={dashSvg} />
+                  ) : r.agentReady === false ? (
+                    <span class="text-ink-300" set:html={dashSvg} />
                   ) : (
-                    r.zephyr
+                    r.agentReady
                   )}
                 </td>
-                <td class="px-4 py-3 text-zephyr-700">
+                <td class="px-4 py-3 text-ink-700">
                   {r.them === true ? (
                     <span class="text-grade-a" set:html={checkSvg} />
                   ) : r.them === false ? (
-                    <span class="text-zephyr-300" set:html={dashSvg} />
+                    <span class="text-ink-300" set:html={dashSvg} />
                   ) : (
                     r.them
                   )}
@@ -117,11 +117,11 @@ const rows = [
       </table>
     </div>
 
-    <div class="prose prose-zephyr mt-10">
-      <h2 class="text-2xl font-bold text-zephyr-900 mb-3">
+    <div class="prose prose-ink mt-10">
+      <h2 class="text-2xl font-bold text-ink-900 mb-3">
         Where Shopify's tool is great
       </h2>
-      <p class="text-zephyr-700">
+      <p class="text-ink-700">
         If you run a standard Shopify theme, Shopify's scanner is the most native
         read you can get. It knows the platform's own structured-data output and
         flags the universal misses (absent llms.txt, incomplete product JSON-LD,
@@ -129,10 +129,10 @@ const rows = [
         you.
       </p>
 
-      <h2 class="text-2xl font-bold text-zephyr-900 mt-8 mb-3">
+      <h2 class="text-2xl font-bold text-ink-900 mt-8 mb-3">
         Where Agent Ready is the better fit
       </h2>
-      <ul class="text-zephyr-700 list-disc pl-6 space-y-2">
+      <ul class="text-ink-700 list-disc pl-6 space-y-2">
         <li>
           <strong>You're headless / Hydrogen.</strong> Once you decouple the
           storefront, robots, sitemaps, JSON-LD, and protocol endpoints become
@@ -153,7 +153,7 @@ const rows = [
       </ul>
     </div>
 
-    <div class="relative mt-10 overflow-hidden rounded-xl bg-zephyr-900 p-8 text-center text-white">
+    <div class="relative mt-10 overflow-hidden rounded-xl bg-ink-900 p-8 text-center text-white">
       <div class="hero-grid-dark pointer-events-none absolute inset-0" aria-hidden="true"></div>
       <div class="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-brand-500/20 blur-3xl" aria-hidden="true"></div>
       <div class="relative">
@@ -162,7 +162,7 @@ const rows = [
         </p>
         <a
           href="/"
-          class="inline-flex items-center gap-2 rounded-lg bg-white px-6 py-3 font-medium text-zephyr-900 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg"
+          class="inline-flex items-center gap-2 rounded-lg bg-white px-6 py-3 font-medium text-ink-900 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg"
         >
           Run a free scan →
         </a>

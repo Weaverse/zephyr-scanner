@@ -71,19 +71,19 @@ const checklist = [
   ogUrl={canonical}
   canonical={canonical}
 >
-  <section class="relative overflow-hidden border-b border-zephyr-100 bg-gradient-to-b from-brand-50/70 via-white to-white">
+  <section class="relative overflow-hidden border-b border-ink-100 bg-gradient-to-b from-brand-50/70 via-white to-white">
     <div class="hero-grid pointer-events-none absolute inset-0" aria-hidden="true"></div>
     <div class="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-brand-500/20 blur-3xl" aria-hidden="true"></div>
     <div class="pointer-events-none absolute -right-20 top-0 h-72 w-72 rounded-full bg-sky-400/20 blur-3xl" aria-hidden="true"></div>
     <div class="relative max-w-3xl mx-auto px-6 py-20 text-center">
       <Eyebrow label="For Hydrogen & headless stores" />
-      <h1 class="mt-6 text-4xl sm:text-5xl font-bold tracking-tight text-zephyr-900 mb-4">
+      <h1 class="mt-6 text-4xl sm:text-5xl font-bold tracking-tight text-ink-900 mb-4">
         Is your Hydrogen store
         <span class="bg-gradient-to-r from-brand-600 to-sky-500 bg-clip-text text-transparent">
           agent-ready?
         </span>
       </h1>
-      <p class="text-lg text-zephyr-700 mb-8">
+      <p class="text-lg text-ink-700 mb-8">
         Generic readiness scanners assume a classic Liquid storefront. Headless
         Hydrogen builds split robots, sitemaps, structured data, and protocol
         endpoints across your own app, so the things Shopify serves for free are
@@ -98,11 +98,11 @@ const checklist = [
     </div>
   </section>
 
-  <section class="max-w-3xl mx-auto px-6 py-12 prose prose-zephyr">
-    <h2 class="text-2xl font-bold text-zephyr-900 mb-3">
+  <section class="max-w-3xl mx-auto px-6 py-12 prose prose-ink">
+    <h2 class="text-2xl font-bold text-ink-900 mb-3">
       Why headless changes the answer
     </h2>
-    <p class="text-zephyr-700">
+    <p class="text-ink-700">
       On a hosted Shopify theme, the platform emits a usable robots.txt, a
       sitemap, product JSON-LD, and (increasingly) agentic-commerce protocol
       surfaces for you. Go headless with Hydrogen and you own the request path:
@@ -113,10 +113,10 @@ const checklist = [
       should be.
     </p>
 
-    <h2 class="text-2xl font-bold text-zephyr-900 mt-10 mb-3">
+    <h2 class="text-2xl font-bold text-ink-900 mt-10 mb-3">
       The Hydrogen agent-readiness checklist
     </h2>
-    <p class="text-zephyr-700 mb-6">
+    <p class="text-ink-700 mb-6">
       Twelve scored checks across five categories. The ones most often missed
       on headless builds are called out below.
     </p>
@@ -125,15 +125,15 @@ const checklist = [
   <section class="max-w-3xl mx-auto px-6 pb-12 space-y-6">
     {
       checklist.map((group) => (
-        <div class="group rounded-xl border border-zephyr-100 bg-white p-6 transition-all duration-200 hover:-translate-y-1 hover:border-brand-100 hover:shadow-lg hover:shadow-zephyr-900/5">
+        <div class="group rounded-xl border border-ink-100 bg-white p-6 transition-all duration-200 hover:-translate-y-1 hover:border-brand-100 hover:shadow-lg hover:shadow-ink-900/5">
           <div class="flex items-center gap-3 mb-4">
             <span
               class={`inline-flex h-10 w-10 items-center justify-center rounded-lg ring-1 ring-inset transition-transform duration-200 group-hover:scale-110 ${group.accent}`}
               set:html={group.icon}
             />
-            <h3 class="font-semibold text-zephyr-900">{group.cat}</h3>
+            <h3 class="font-semibold text-ink-900">{group.cat}</h3>
           </div>
-          <ul class="space-y-2.5 text-sm text-zephyr-700">
+          <ul class="space-y-2.5 text-sm text-ink-700">
             {group.items.map((item) => (
               <li class="flex items-start gap-2.5">
                 <svg viewBox="0 0 20 20" fill="currentColor" class="mt-0.5 h-4 w-4 shrink-0 text-brand-500">
@@ -148,7 +148,7 @@ const checklist = [
     }
   </section>
 
-  <section class="relative overflow-hidden bg-zephyr-900 text-white">
+  <section class="relative overflow-hidden bg-ink-900 text-white">
     <div class="hero-grid-dark pointer-events-none absolute inset-0" aria-hidden="true"></div>
     <div class="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-brand-500/20 blur-3xl" aria-hidden="true"></div>
     <div class="pointer-events-none absolute -right-24 bottom-0 h-72 w-72 rounded-full bg-sky-500/15 blur-3xl" aria-hidden="true"></div>
@@ -156,7 +156,7 @@ const checklist = [
       <h2 class="text-2xl font-bold mb-3">
         Built on Hydrogen? Don't guess. Measure.
       </h2>
-      <p class="text-zephyr-100/80 mb-6">
+      <p class="text-ink-100/80 mb-6">
         Agent Ready is open source and built by
         <a href="https://weaverse.io" class="underline hover:text-white">Weaverse</a>, the team
         behind Hydrogen theme tooling. Scan once, subscribe, and we'll re-check
@@ -164,7 +164,7 @@ const checklist = [
       </p>
       <a
         href="/"
-        class="inline-flex items-center gap-2 rounded-lg bg-white px-6 py-3 font-medium text-zephyr-900 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg"
+        class="inline-flex items-center gap-2 rounded-lg bg-white px-6 py-3 font-medium text-ink-900 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg"
       >
         Run a free scan →
       </a>
